@@ -751,7 +751,8 @@ let timer = null, lastH = '', fresh = true, tt = null;
 const ui = { q:'', subj:'সব', confirm:false, board:'all', boardRowsCache:{}, trash:false,
   flashPin:null, next:null, authTab:'login', justRegistered:null, lastSubject:'',
   examId:null, qkey:'', editQid:null, userQ:'', resQ:'', review:{}, busy:false,
-  bulkSubject:'', bulkText:'', bulkParsed:null, showReview:false, adminTab:'login', teacherQ:'', expiredFor:null, submitFailed:false };
+  bulkSubject:'', bulkText:'', bulkParsed:null, showReview:false, adminTab:'login', teacherQ:'', expiredFor:null, submitFailed:false,
+  qbImport:null, qbBusy:false, qbProgress:null };
 const app = $('#app');
 /* Clean URL routing (hash নয়): GitHub Pages-এ /QuizBari/ subpath,
    নিজের ডোমেইনে root, দুটোতেই চলবে। 404.html এই ফাইলের হুবহু কপি
@@ -2013,6 +2014,129 @@ const fmtBytes = b => b < 1024 ? bn(b) + ' B'
   : b < 1024 * 1024 ? num(r1(b / 1024)) + ' KB'
   : num(r1(b / 1024 / 1024)) + ' MB';
 
+
+/* ---------- প্রশ্ন ব্যাংক আমদানি (শুধু সুপার অ্যাডমিন) ---------- */
+function parseQuestionBank(data) {
+  const errors = [], sets = [];
+  if (!Array.isArray(data)) return { sets, errors:['ফাইলে সেটের তালিকা পাওয়া যায়নি। JSON ফাইলটি তালিকা আকারে সাজানো থাকতে হবে।'] };
+  data.forEach((raw, si) => {
+    const at = bn(si + 1) + ' নম্বর সেট';
+    if (!raw || typeof raw !== 'object') { errors.push(at + ': তথ্য ঠিক নেই।'); return; }
+    const subject = String(raw.subject || '').trim();
+    const title = String(raw.title || '').trim();
+    const level = String(raw.level || '').trim();
+    if (!subject) { errors.push(at + ': বিষয় লেখা নেই।'); return; }
+    if (!title) { errors.push(at + ': পরীক্ষার নাম লেখা নেই।'); return; }
+    if (!Array.isArray(raw.questions) || !raw.questions.length) { errors.push(at + ' (' + title + '): প্রশ্ন নেই।'); return; }
+    const questions = [];
+    let bad = '';
+    raw.questions.forEach((q, qi) => {
+      if (bad) return;
+      const text = String((q && q.q) || '').trim();
+      const options = Array.isArray(q && q.options) ? q.options.map(o => String(o ?? '').trim()) : [];
+      const answer = q ? q.answer : null;
+      if (!text) bad = bn(qi + 1) + ' নম্বর প্রশ্ন লেখা নেই';
+      else if (options.length !== 4 || options.some(o => !o)) bad = bn(qi + 1) + ' নম্বর প্রশ্নে চারটি অপশন ঠিকমতো নেই';
+      else if (!Number.isInteger(answer) || answer < 0 || answer > 3) bad = bn(qi + 1) + ' নম্বর প্রশ্নের সঠিক উত্তর ঠিক নেই';
+      else questions.push({ text, options, answer, explanation: String(q.explanation || '').trim() });
+    });
+    if (bad) { errors.push(at + ' (' + title + '): ' + bad + '।'); return; }
+    sets.push({ subject, title, level, questions });
+  });
+  return { sets, errors };
+}
+function qbImportPanel() {
+  if (!isSuper()) return '';
+  const imp = ui.qbImport, prog = ui.qbProgress;
+  const subjects = imp ? [...new Set(imp.sets.map(s => s.subject))] : [];
+  const totalQ = imp ? imp.sets.reduce((n, s) => n + s.questions.length, 0) : 0;
+  const pct = prog && prog.total ? Math.round(prog.done / prog.total * 100) : 0;
+  return `<div class="panel stack" style="margin-bottom:22px">
+    <div><p class="kicker">প্রশ্ন ব্যাংক</p><h2 style="font-size:20px">প্রশ্ন ব্যাংক আমদানি</h2>
+    <p class="hint" style="margin:6px 0 0">JSON ফাইল বেছে নিলে প্রতিটি সেট আলাদা পরীক্ষা হয়ে প্রকাশ পাবে। প্রতিটি পরীক্ষায় ১০ মিনিট সময় থাকবে, PIN লাগবে না, মেয়াদ শেষের তারিখ থাকবে না। একই নামের পরীক্ষা আগেই থাকলে সেটি বাদ যাবে।</p></div>
+    <label class="f">JSON ফাইল বেছে নিন<input type="file" id="qbImportFile" accept=".json,application/json" ${ui.qbBusy ? 'disabled' : ''}></label>
+    ${imp ? `<div class="notice" style="align-items:flex-start">${icon('info')}<span>
+      <b>${esc(imp.fileName)}</b><br>
+      তৈরি হওয়ার মতো সেট: <b>${bn(imp.sets.length)}টি</b>, মোট প্রশ্ন: <b>${bn(totalQ)}টি</b>${subjects.length ? `<br>বিষয়: ${subjects.map(esc).join(', ')}` : ''}
+      ${imp.errors.length ? `<br><b>${bn(imp.errors.length)}টি সেটে সমস্যা আছে, সেগুলো বাদ যাবে:</b><br>${imp.errors.slice(0, 8).map(esc).join('<br>')}${imp.errors.length > 8 ? '<br>আরও আছে…' : ''}` : ''}
+    </span></div>` : ''}
+    ${prog ? `<div><div class="bar-track" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><div class="bar-fill" data-w="${pct}" style="width:${pct}%"></div></div>
+      <p class="hint" style="margin:8px 0 0">${bn(prog.done)} / ${bn(prog.total)} সেট শেষ হয়েছে। তৈরি ${bn(prog.created)}টি, বাদ ${bn(prog.skipped)}টি${prog.failed ? ', ব্যর্থ ' + bn(prog.failed) + 'টি' : ''}।</p></div>` : ''}
+    <div class="row">
+      <button type="button" class="btn primary sm" data-act="qbImportStart" ${!imp || !imp.sets.length || ui.qbBusy ? 'disabled' : ''}>${icon('plus')}${ui.qbBusy ? 'আমদানি চলছে…' : 'আমদানি শুরু করুন'}</button>
+      ${imp && !ui.qbBusy ? `<button type="button" class="btn ghost sm" data-act="qbImportClear">বাদ দিন</button>` : ''}
+    </div>
+  </div>`;
+}
+async function runQuestionBankImport() {
+  const imp = ui.qbImport;
+  if (!imp || !imp.sets.length || ui.qbBusy || !isSuper()) return;
+  const totalQ = imp.sets.reduce((n, s) => n + s.questions.length, 0);
+  const ok = await confirmPopup({
+    title:'প্রশ্ন ব্যাংক আমদানি করবেন?',
+    msg:`${bn(imp.sets.length)}টি সেটে মোট ${bn(totalQ)}টি প্রশ্ন আছে। প্রতিটি সেট প্রকাশিত পরীক্ষা হয়ে যাবে, সময় ১০ মিনিট, PIN থাকবে না। একই নামের পরীক্ষা আগেই থাকলে বাদ যাবে।`,
+    okText:'হ্যাঁ, আমদানি করুন', cancelText:'থাক', iconName:'info'
+  });
+  if (!ok) return;
+  ui.qbBusy = true;
+  ui.qbProgress = { done:0, total:imp.sets.length, created:0, skipped:0, failed:0 };
+  render();
+  const existing = new Set(((adminData && adminData.exams) || []).map(e => String(e.title || '').trim().toLowerCase()));
+  const failedTitles = [];
+  for (const set of imp.sets) {
+    const key = set.title.trim().toLowerCase();
+    if (existing.has(key)) {
+      ui.qbProgress.skipped++;
+    } else {
+      try {
+        const examId = uid('e');
+        const questions = set.questions.map(q => ({ id: uid('q'), subject: set.subject, text: q.text, opts: q.options }));
+        const answers = {}, explanations = {};
+        set.questions.forEach((q, i) => {
+          answers[questions[i].id] = q.answer;
+          if (q.explanation) explanations[questions[i].id] = q.explanation;
+        });
+        const now = Date.now();
+        const publicExam = {
+          title: set.title, desc: set.level ? 'কঠিনের স্তর: ' + set.level : '', icon: 'book',
+          minutes: 10, correctMark: settings.defaultCorrectMark, wrongMark: settings.defaultWrongMark,
+          blankMark: settings.defaultBlankMark, cutPct: settings.defaultCutPct, declared: questions.length,
+          published: true, trashed: false, scheduledAt: null, expiresAt: null,
+          resultMode: 'instant', pinEnabled: false, examPin: null,
+          questionCount: questions.length,
+          subjects: [{ name: set.subject, count: questions.length }],
+          ownerUid: adminUser.uid, ownerName: ownerNameNow(),
+          questions, createdAt: now, updatedAt: now
+        };
+        const batch = writeBatch(db);
+        batch.set(doc(db, 'exams', examId), publicExam);
+        batch.set(doc(db, 'answerKeys', examId), { answers, explanations, pinHash: null, pinSalt: null, updatedAt: now });
+        await batch.commit();
+        existing.add(key);
+        ui.qbProgress.created++;
+      } catch (err) {
+        console.error(err);
+        ui.qbProgress.failed++;
+        failedTitles.push(set.title);
+      }
+    }
+    ui.qbProgress.done++;
+    render();
+  }
+  const done = { ...ui.qbProgress };
+  ui.qbBusy = false;
+  ui.qbImport = null;
+  adminData = null;
+  await loadPublic();
+  await loadAdmin();
+  ui.qbProgress = null;
+  render();
+  await successPopup({
+    title:'আমদানি শেষ হয়েছে',
+    msg:`তৈরি হয়েছে ${bn(done.created)}টি পরীক্ষা। একই নাম থাকায় বাদ গেছে ${bn(done.skipped)}টি।${done.failed ? ` ব্যর্থ হয়েছে ${bn(done.failed)}টি: ${failedTitles.slice(0, 5).join(', ')}। আবার চেষ্টা করলে তৈরি হওয়াগুলো বাদ যাবে, শুধু বাকিগুলো তৈরি হবে।` : ''}`
+  });
+}
+
 function vAdmin(section = 'overview') {
   setMeta(isTeacher() ? 'শিক্ষক ড্যাশবোর্ড | QuizBari' : 'অ্যাডমিন | QuizBari'); setRobots(true);
   if (!authReady) return adminSkeleton(section);
@@ -2089,7 +2213,7 @@ function vAdmin(section = 'overview') {
   }
   if (section === 'exams') {
     return shell(`${head(isTeacher() ? 'আমার পরীক্ষা' : 'পরীক্ষা', isTeacher() ? 'শুধু আপনার তৈরি পরীক্ষাগুলো এখানে পাবেন। ট্র্যাশও এখান থেকেই দেখা যাবে।' : 'সব পরীক্ষা এখানে পাবেন। ট্র্যাশও এখান থেকেই দেখা যাবে।', `<a class="btn primary sm" href="${BASE}/admin/new">${icon('plus')}নতুন পরীক্ষা</a>`)}
-
+  ${qbImportPanel()}
   <div class="sec"><div><p class="kicker">সব পরীক্ষা</p><h2>তালিকা</h2></div>
     <button class="chip" aria-pressed="${ui.trash}" data-act="trashView">${ui.trash ? 'মূল তালিকায় ফিরুন' : 'ট্র্যাশ দেখুন'}</button></div>
   <div class="panel" style="padding:8px 20px">
@@ -2916,6 +3040,23 @@ function bindInputs() {
 }
 
 document.addEventListener('change', async ev => {
+  if (ev.target.id === 'qbImportFile') {
+    const file = ev.target.files && ev.target.files[0];
+    if (!file || !isSuper()) return;
+    try {
+      const parsed = parseQuestionBank(JSON.parse(await file.text()));
+      ui.qbImport = { fileName: file.name, sets: parsed.sets, errors: parsed.errors };
+      ui.qbProgress = null;
+      if (parsed.sets.length) toast(bn(parsed.sets.length) + 'টি সেট তৈরি হওয়ার মতো আছে। দেখে আমদানি শুরু করুন।', 'check');
+      else toast('এই ফাইলে তৈরি হওয়ার মতো কোনো সেট পাওয়া যায়নি।', 'alert');
+    } catch (err) {
+      console.error(err);
+      ui.qbImport = null;
+      toast('ফাইলটি পড়া যাচ্ছে না। ঠিক JSON ফাইল বেছে নিন।', 'alert');
+    }
+    render();
+    return;
+  }
   if (!ev.target.matches || ev.target.id !== 'popupImgFile') return;
   const file = ev.target.files && ev.target.files[0];
   if (!file) return;
@@ -3033,6 +3174,8 @@ document.addEventListener('click', async ev => {
       const f = document.getElementById('popupImgFile'); if (f) f.value = '';
     }
     else if (act === 'trashView') { ui.trash = !ui.trash; render(); }
+    else if (act === 'qbImportStart') { await runQuestionBankImport(); }
+    else if (act === 'qbImportClear') { ui.qbImport = null; ui.qbProgress = null; render(); }
     else if (act === 'saveExam') { await saveExam(undefined); }
     else if (act === 'pub') { await saveExam(!ed.published); }
     else if (act === 'pinOff') {
