@@ -1,4 +1,4 @@
-/* Quiz Barry Cloudflare Worker (কোনো dependency নেই)
+/* QuizBari Cloudflare Worker (কোনো dependency নেই)
    গোপন তথ্য: env.FIREBASE_SERVICE_ACCOUNT_JSON (Cloudflare Secret হিসেবে রাখতে হবে)
    ঐচ্ছিক: env.ALLOWED_ORIGIN (যেমন https://mdistiakislam.github.io)। না দিলে * চলবে,
            তবে production-এ নিজের সাইটের origin বসানোই ভালো।

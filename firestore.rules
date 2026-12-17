@@ -1,7 +1,7 @@
 rules_version = '2';
 
 // ============================================================
-// Quiz Barry, Firestore Rules
+// QuizBari, Firestore Rules
 //
 // সুপার অ্যাডমিন: Md Istiak Islam, নিচের UID। সবকিছু তাঁর হাতে।
 // শিক্ষক: teachers/{uid} নথিতে status active থাকলে শুধু নিজের
