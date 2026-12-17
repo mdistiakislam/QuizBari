@@ -367,6 +367,38 @@ tbody tr:hover{background:var(--surface2)}
   .foot nav ul{grid-template-columns:1fr 1fr;gap:7px 16px}
   .foot-bottom .wrap{justify-content:center;text-align:center}
 }
+
+/* ---------- পপআপ (অ্যাপের নিজের modal) ---------- */
+.modal-back{position:fixed;inset:0;z-index:90;background:rgba(10,18,15,.55);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;padding:20px;animation:modalFade .25s var(--ease) both}
+.modal-card{background:var(--surface);color:var(--text);border:1px solid var(--line);border-radius:22px;box-shadow:var(--shadow-lg);width:100%;max-width:440px;max-height:calc(100dvh - 40px);overflow:auto;padding:26px;position:relative;animation:modalIn .35s var(--ease) both}
+.modal-card.wide{max-width:520px}
+@keyframes modalFade{from{opacity:0}to{opacity:1}}
+@keyframes modalIn{from{opacity:0;transform:translateY(18px) scale(.98)}to{opacity:1;transform:none}}
+.modal-x{position:absolute;top:12px;right:12px;width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:var(--surface2);color:var(--muted);font-size:18px;line-height:1;cursor:pointer;display:grid;place-items:center;z-index:2}
+.modal-x:hover{color:var(--text)}
+.modal-ico{width:52px;height:52px;border-radius:16px;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;margin-bottom:16px}
+.modal-ico.danger{background:color-mix(in srgb,var(--bad) 12%,var(--surface));color:var(--bad)}
+.modal-ico .ic{width:26px;height:26px}
+.modal-title{font-size:21px;line-height:1.4;font-weight:700;padding-right:36px}
+.modal-msg{color:var(--muted);margin-top:8px;line-height:1.75;white-space:pre-line}
+.modal-btns{display:flex;gap:10px;margin-top:24px;flex-wrap:wrap}
+.modal-btns .btn{flex:1;min-width:130px}
+.modal-btns.col{flex-direction:column}
+.modal-btns.col .btn{width:100%}
+.btn.danger-solid{background:var(--bad);color:#fff;border-color:transparent;font-weight:600}
+.modal-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:18px}
+.modal-stats div{background:var(--surface2);border:1px solid var(--line);border-radius:14px;padding:12px;text-align:center}
+.modal-stats b{display:block;font-size:22px;line-height:1.3}
+.modal-stats span{font-size:13px;color:var(--muted)}
+.modal-img{width:calc(100% + 52px);margin:-26px -26px 20px;max-height:260px;object-fit:cover;display:block;border-radius:22px 22px 0 0}
+.modal-input{margin-top:18px}
+.popup-preview{width:100%;max-height:220px;object-fit:cover;border-radius:14px;border:1px solid var(--line);display:block}
+@media (max-width:560px){
+  .modal-back{align-items:flex-end;padding:0}
+  .modal-card{max-width:none;border-radius:24px 24px 0 0;padding:24px 20px calc(20px + env(safe-area-inset-bottom));animation:sheetIn .35s var(--ease) both}
+  .modal-img{width:calc(100% + 40px);margin:-24px -20px 18px;border-radius:24px 24px 0 0}
+  @keyframes sheetIn{from{opacity:0;transform:translateY(40px)}to{opacity:1;transform:none}}
+}
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation:none!important;transition:none!important}
   html{scroll-behavior:auto}
@@ -473,12 +505,23 @@ const SETTINGS_DEFAULTS = { siteName:'Quiz Barry', notice:'', supportText:'',
   registrationOpen:true, maintenanceMode:false,
   maintenanceMessage:'সাইটে রক্ষণাবেক্ষণের কাজ চলছে। একটু পরে আবার চেষ্টা করুন।',
   leaderboardMinExams:3, defaultCorrectMark:1, defaultWrongMark:0.5,
-  defaultBlankMark:0, defaultCutPct:50 };
+  defaultBlankMark:0, defaultCutPct:50,
+  popupEnabled:false, popupTitle:'', popupDescription:'',
+  popupButtonText:'', popupButtonLink:'', popupImage:'', popupUpdatedAt:0 };
 let exams = [], boardRows = [], settings = { ...SETTINGS_DEFAULTS };
 const clampNum = (v, lo, hi, fallback) => {
   const n = Number(v);
   return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : fallback;
 };
+function validPopupLink(v) {
+  const link = String(v || '').trim();
+  if (!link) return '';
+  if (link.startsWith('/') && !link.startsWith('//')) return link.slice(0, 500);
+  try {
+    const u = new URL(link);
+    return (u.protocol === 'https:' || u.protocol === 'http:') ? link.slice(0, 500) : '';
+  } catch (_) { return ''; }
+}
 /* settings/site থেকে আসা মান যাচাই করে নেওয়া হয় — ভুল মান থাকলেও সাইট ভাঙবে না।
    এই সেটিংস অ্যাডমিন ড্যাশবোর্ড থেকেই বদলানো যায়, Firestore Rules বদলাতে হয় না। */
 function normalizeSettings(raw) {
@@ -495,11 +538,21 @@ function normalizeSettings(raw) {
   s.defaultWrongMark = clampNum(s.defaultWrongMark, 0, 5, 0.5);
   s.defaultBlankMark = clampNum(s.defaultBlankMark, -5, 0, 0);
   s.defaultCutPct = clampNum(s.defaultCutPct, 0, 100, 50);
+  s.popupEnabled = s.popupEnabled === true;
+  s.popupTitle = String(s.popupTitle || '').slice(0, 120);
+  s.popupDescription = String(s.popupDescription || '').slice(0, 600);
+  s.popupButtonText = String(s.popupButtonText || '').slice(0, 60);
+  s.popupButtonLink = validPopupLink(s.popupButtonLink);
+  s.popupImage = (typeof s.popupImage === 'string' && s.popupImage.startsWith('data:image/')
+    && s.popupImage.length < 190000) ? s.popupImage : '';
+  s.popupUpdatedAt = Number.isFinite(+s.popupUpdatedAt) ? +s.popupUpdatedAt : 0;
   return s;
 }
 const boardMin = () => settings.leaderboardMinExams || 3;
 const maintenanceNotice = () => `<p class="notice">${icon('alert')}<span><b>রক্ষণাবেক্ষণ চলছে।</b> ${esc(settings.maintenanceMessage)}</span></p>`;
-let loading = true, loadError = '';
+let loading = true, loadError = '', settingsLoaded = false;
+let popupImageDraft; // undefined = অপরিবর্তিত, '' = ছবি সরানো, data URL = নতুন ছবি
+let noticeShownThisSession = false;
 let adminUser = null, adminData = null, adminLoading = false, adminError = '';
 let ed = null, edFor = null, edLoading = false;
 let myAttempts = null, myLoading = false;
@@ -548,6 +601,168 @@ function toast(m, ico = 'info') {
   t.classList.add('show');
   clearTimeout(tt); tt = setTimeout(() => t.classList.remove('show'), 3200);
 }
+/* ---------- অ্যাপের নিজের পপআপ সিস্টেম ---------- */
+let modalOpen = false;
+function openPopup(opts = {}) {
+  return new Promise(resolve => {
+    const prevFocus = document.activeElement;
+    const back = document.createElement('div');
+    back.className = 'modal-back';
+    const buttons = opts.buttons && opts.buttons.length ? opts.buttons : [{ label:'ঠিক আছে', value:true, primary:true }];
+    back.innerHTML = `<div class="modal-card ${opts.wide ? 'wide' : ''}" role="dialog" aria-modal="true" aria-label="${esc(opts.title || 'বার্তা')}">
+      <button type="button" class="modal-x" data-m="close" aria-label="বন্ধ করুন">✕</button>
+      ${opts.image ? `<img class="modal-img" src="${esc(opts.image)}" alt="">` : ''}
+      ${opts.iconName ? `<div class="modal-ico ${opts.danger ? 'danger' : ''}">${icon(opts.iconName)}</div>` : ''}
+      ${opts.title ? `<h2 class="modal-title">${esc(opts.title)}</h2>` : ''}
+      ${opts.msg ? `<p class="modal-msg">${esc(opts.msg)}</p>` : ''}
+      ${opts.html || ''}
+      ${opts.input ? `<label class="f modal-input">${esc(opts.input.label || '')}<input data-m-input inputmode="${esc(opts.input.inputmode || 'text')}" maxlength="${opts.input.maxlength || 60}" placeholder="${esc(opts.input.placeholder || '')}" autocomplete="off"></label>` : ''}
+      <div class="modal-btns ${opts.column ? 'col' : ''}">
+        ${buttons.map((b, i) => `<button type="button" class="btn ${b.primary ? 'primary' : ''} ${b.danger ? 'danger-solid' : ''} ${b.ghost ? 'ghost' : ''}" data-m-btn="${i}">${b.iconName ? icon(b.iconName) : ''}${esc(b.label)}</button>`).join('')}
+      </div>
+    </div>`;
+    document.body.appendChild(back);
+    modalOpen = true;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    let done = false;
+    const close = value => {
+      if (done) return; done = true;
+      document.removeEventListener('keydown', onKey, true);
+      back.remove();
+      modalOpen = false;
+      document.body.style.overflow = prevOverflow;
+      if (prevFocus && prevFocus.focus) { try { prevFocus.focus(); } catch (_) {} }
+      resolve(value);
+    };
+    const inputEl = back.querySelector('[data-m-input]');
+    const pick = i => {
+      const b = buttons[i];
+      if (opts.input && b.value) {
+        const v = inputEl ? inputEl.value.trim() : '';
+        if (opts.input.validate && !opts.input.validate(v)) {
+          toast(opts.input.error || 'ঠিকমতো লিখুন', 'alert');
+          if (inputEl) inputEl.focus();
+          return;
+        }
+        close(v);
+      } else close(b.value);
+    };
+    back.addEventListener('click', ev => {
+      if (ev.target === back || ev.target.closest('[data-m="close"]')) { close(opts.dismissValue ?? null); return; }
+      const btn = ev.target.closest('[data-m-btn]');
+      if (btn) pick(+btn.dataset.mBtn);
+    });
+    const onKey = ev => {
+      if (ev.key === 'Escape') { ev.preventDefault(); close(opts.dismissValue ?? null); }
+      else if (ev.key === 'Enter' && opts.input && document.activeElement === inputEl) {
+        ev.preventDefault();
+        const i = buttons.findIndex(b => b.primary);
+        pick(i >= 0 ? i : 0);
+      } else if (ev.key === 'Tab') {
+        const focusables = [...back.querySelectorAll('button, input, a[href]')].filter(el => !el.disabled);
+        if (!focusables.length) return;
+        const first = focusables[0], last = focusables[focusables.length - 1];
+        if (ev.shiftKey && document.activeElement === first) { ev.preventDefault(); last.focus(); }
+        else if (!ev.shiftKey && document.activeElement === last) { ev.preventDefault(); first.focus(); }
+      }
+    };
+    document.addEventListener('keydown', onKey, true);
+    setTimeout(() => {
+      const target = inputEl || back.querySelector('.modal-btns .primary') || back.querySelector('[data-m-btn]');
+      if (target) target.focus();
+    }, 60);
+  });
+}
+const confirmPopup = ({ title, msg, okText = 'হ্যাঁ', cancelText = 'না', danger = false, iconName = 'alert', html = '' }) =>
+  openPopup({ title, msg, html, danger, iconName, dismissValue:false, buttons:[
+    { label:cancelText, value:false, ghost:true },
+    { label:okText, value:true, primary:!danger, danger }
+  ]});
+const successPopup = ({ title, msg, html = '', buttons }) =>
+  openPopup({ title, msg, html, iconName:'check', buttons: buttons || [{ label:'ঠিক আছে', value:true, primary:true }] });
+const infoPopup = ({ title, msg, html = '', buttons }) =>
+  openPopup({ title, msg, html, iconName:'info', buttons: buttons || [{ label:'ঠিক আছে', value:true, primary:true }] });
+const selectionPopup = ({ title, msg, options }) =>
+  openPopup({ title, msg, column:true, buttons: options });
+async function loginPopup(next) {
+  const canRegister = settings.registrationOpen && !settings.maintenanceMode;
+  const choice = await selectionPopup({
+    title:'পরীক্ষা দিতে লগইন করুন',
+    msg:'পাসওয়ার্ড লাগবে না। আগের অ্যাকাউন্ট থাকলে ইউজারনেম ও রিকভারি কোড দিয়ে লগইন করুন, নতুন হলে এক মিনিটে অ্যাকাউন্ট খুলুন।',
+    options:[
+      { label:'লগইন করুন', value:'login', primary:true, iconName:'user' },
+      ...(canRegister ? [{ label:'নতুন নিবন্ধন', value:'register', iconName:'pencil' }] : []),
+      { label:'পরে করব', value:null, ghost:true }
+    ]
+  });
+  if (!choice) return;
+  ui.next = next || '/me';
+  ui.authTab = choice;
+  to('/login');
+}
+/* নোটিশ পপআপ: সাইটে ঢুকলেই একবার, নতুন নোটিশ এলে আবার */
+function noticeVersion() {
+  return String(settings.popupUpdatedAt || (settings.popupTitle + '|' + settings.popupDescription));
+}
+async function maybeShowNoticePopup() {
+  if (!settingsLoaded || noticeShownThisSession || modalOpen) return;
+  if (!settings.popupEnabled || !(settings.popupTitle || settings.popupDescription)) return;
+  const route = routePath();
+  if (route.startsWith('/admin') || route.startsWith('/take/')) return;
+  let seen = null;
+  try { seen = localStorage.getItem('qb_notice_seen'); } catch (_) {}
+  if (seen === noticeVersion()) { noticeShownThisSession = true; return; }
+  noticeShownThisSession = true;
+  const hasButton = settings.popupButtonText && settings.popupButtonLink;
+  const choice = await openPopup({
+    title: settings.popupTitle || 'নোটিশ',
+    msg: settings.popupDescription,
+    image: settings.popupImage || '',
+    wide: !!settings.popupImage,
+    buttons: [
+      ...(hasButton ? [{ label:settings.popupButtonText, value:'link', primary:true, iconName:'arrow' }] : []),
+      { label: hasButton ? 'পরে দেখব' : 'বন্ধ করুন', value:null, ghost:hasButton, primary:!hasButton }
+    ]
+  });
+  try { localStorage.setItem('qb_notice_seen', noticeVersion()); } catch (_) {}
+  if (choice === 'link') {
+    const link = settings.popupButtonLink;
+    if (link.startsWith('/')) {
+      let r = link;
+      if (BASE && (r === BASE || r.startsWith(BASE + '/'))) r = r.slice(BASE.length) || '/';
+      to(r);
+    } else window.open(link, '_blank', 'noopener');
+  }
+}
+/* ছবি ছোট করে নেওয়া হয় যাতে সাইট হালকা থাকে (UI-তে এ নিয়ে কিছু বলা হয় না) */
+const IMAGE_STEPS = [900, 750, 600, 480, 380, 300].flatMap(w =>
+  [0.82, 0.72, 0.62, 0.52, 0.42, 0.34].map(q => ({ w, q })));
+const dataUrlBytes = u => Math.floor((String(u).split(',')[1] || '').length * 3 / 4);
+async function compressImageFile(file) {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise((res, rej) => {
+      const i = new Image();
+      i.onload = () => res(i); i.onerror = rej; i.src = url;
+    });
+    let smallest = '';
+    for (const step of IMAGE_STEPS) {
+      const scale = Math.min(1, step.w / img.naturalWidth);
+      const w = Math.max(1, Math.round(img.naturalWidth * scale));
+      const h = Math.max(1, Math.round(img.naturalHeight * scale));
+      const canvas = document.createElement('canvas');
+      canvas.width = w; canvas.height = h;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, w, h);
+      ctx.drawImage(img, 0, 0, w, h);
+      const dataUrl = canvas.toDataURL('image/jpeg', step.q);
+      if (!smallest || dataUrlBytes(dataUrl) < dataUrlBytes(smallest)) smallest = dataUrl;
+      if (dataUrlBytes(dataUrl) < 90 * 1024) return dataUrl;
+    }
+    return smallest;
+  } finally { URL.revokeObjectURL(url); }
+}
 function applyTheme() { document.documentElement.dataset.theme = theme === 'dark' ? 'dark' : 'light'; }
 function setMeta(title, desc) {
   document.title = title;
@@ -593,7 +808,7 @@ async function loadPublic() {
     console.error(err);
     loadError = 'ডেটা লোড করা যাচ্ছে না। ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।';
   }
-  loading = false;
+  loading = false; settingsLoaded = true;
   render();
 }
 
@@ -697,7 +912,9 @@ function vHome() {
       <span class="free">সম্পূর্ণ ফ্রি</span>
       <h1 id="hero-title" style="margin-top:14px">নিজের প্রস্তুতি যাচাই করুন <em>একটি পরীক্ষায়</em></h1>
       <p class="lede">MCQ পরীক্ষা দিন, সঙ্গে সঙ্গে ফলাফল দেখুন, আর জেনে নিন কোন বিষয়ে আরও মনোযোগ দরকার। অ্যাকাউন্ট ছাড়াই শুরু করা যায়, শুধু একটি নাম, ইউজারনেম ও ছোট একটি রিকভারি কোড লাগে।</p>
-      <div class="hero-cta"><a class="btn primary" href="${BASE}/login">${icon('arrow')}শুরু করুন</a><a class="btn" href="${BASE}/board">${icon('trophy')}লিডারবোর্ড</a></div>
+      <div class="hero-cta">${me()
+        ? `<a class="btn primary" href="${BASE}/">${icon('arrow')}শুরু করুন</a>`
+        : `<button type="button" class="btn primary" data-act="loginGate">${icon('arrow')}শুরু করুন</button>`}<a class="btn" href="${BASE}/board">${icon('trophy')}লিডারবোর্ড</a></div>
       <div class="hero-points"><span>${icon('check')}কোনো পেমেন্ট নেই</span><span>${icon('clock')}সার্ভার সময়ে যাচাই</span><span>${icon('shield')}রেজাল্ট নিরাপদ</span></div>
     </div>
     <div class="hero-side stagger">
@@ -742,7 +959,9 @@ function vDetail(id) {
   else if (st === 'live') cta = mine
     ? `<a class="btn block" href="${BASE}/result/${mine.attemptId}">আমার ফলাফল দেখুন ${icon('arrow')}</a>
        <a class="btn ghost block" href="${BASE}/exam/${e.id}/start">অনুশীলন হিসেবে আবার দিন</a>`
-    : `<a class="btn primary block" href="${BASE}/exam/${e.id}/start">পরীক্ষা শুরু করুন ${icon('arrow')}</a>`;
+    : me()
+      ? `<a class="btn primary block" href="${BASE}/exam/${e.id}/start">পরীক্ষা শুরু করুন ${icon('arrow')}</a>`
+      : `<button type="button" class="btn primary block" data-act="startGate" data-id="${e.id}">পরীক্ষা শুরু করুন ${icon('arrow')}</button>`;
   if (st === 'scheduled') cta = `<p class="notice">${icon('clock')}<span>এই পরীক্ষা ${bn(fmtDate(e.scheduledAt))} তারিখে খুলবে।</span></p>`;
   if (st === 'closed') cta = `<p class="notice">${icon('info')}<span>এই পরীক্ষার মেয়াদ শেষ হয়েছে। ফলাফল ও লিডারবোর্ড এখনো দেখা যাবে।</span></p>`;
   const rules = [
@@ -850,7 +1069,17 @@ function vStart(id) {
   const e = getExam(id);
   if (!e || state(e) !== 'live') return shell(empty('এই পরীক্ষা এখন খোলা নেই।', '<div style="margin-top:14px"><a class="btn primary" href="'+BASE+'/">সব পরীক্ষা দেখুন</a></div>'));
   const u = me();
-  if (!u) { ui.next = '//exam/' + id + '/start'; setTimeout(() => to('//login'), 0); return shell(empty('আগে লগইন করুন…')); }
+  if (!u) {
+    if (ui._loginPopupFor !== id) { ui._loginPopupFor = id; setTimeout(() => loginPopup('/exam/' + id + '/start'), 350); }
+    return shell(`<section class="panel narrow enter" style="margin-top:60px;max-width:520px;margin-left:auto;margin-right:auto;text-align:center">
+      <div class="modal-ico" style="margin:0 auto 16px">${icon('user')}</div>
+      <h2>আগে লগইন করুন</h2>
+      <p class="muted" style="margin:10px 0 22px">পরীক্ষা শুরু করতে লগইন বা নতুন নিবন্ধন দরকার। পাসওয়ার্ড লাগবে না।</p>
+      <div class="row" style="justify-content:center">
+        <button type="button" class="btn primary" data-act="startGate" data-id="${e.id}">লগইন / নিবন্ধন</button>
+        <a class="btn" href="${BASE}/exam/${e.id}">পরীক্ষার বিবরণে ফিরুন</a>
+      </div></section>`);
+  }
   setMeta(`${e.title} | Quiz Barry`); setRobots(true);
   const prior = Object.values(resultsCache()).some(r => r.examId === e.id && !r.practice);
   const draft = draftOf(e.id);
@@ -929,7 +1158,6 @@ function vTake(id) {
           : `<button class="btn primary" data-act="finish">উত্তর জমা দিন ${icon('check')}</button>`}
       </div>
       ${d.idx < total - 1 ? `<div style="margin-top:16px;text-align:right"><button class="btn ghost sm" data-act="finish">এখনই জমা দিন</button></div>` : ''}
-      ${ui.confirm ? `<div class="notice pop" style="margin-top:20px;flex-direction:column"><p>আরও ${bn(blank)} টি প্রশ্নের উত্তর দেওয়া হয়নি${e.blankMark ? `, ফাঁকা রাখলে ${num(Math.abs(e.blankMark))} করে নম্বর কাটা হবে` : ''}। এখনই জমা দিতে চান?</p><div class="row"><button class="btn" data-act="cancelFinish">আরেকটু দেখি</button><button class="btn primary" data-act="submitNowBtn" ${ui.busy ? 'disabled' : ''}>হ্যাঁ, জমা দিন</button></div></div>` : ''}
     </section>
     <aside class="panel sticky">
       <p class="muted" style="margin:0 0 16px;font-size:14px;font-weight:600">প্রশ্নের তালিকা</p>
@@ -962,9 +1190,23 @@ async function submitNow(auto) {
     if (res.user) { session = { ...session, ...res.user }; localStorage.setItem('qb_session', JSON.stringify(session)); }
     clearDraft(m[1]);
     ui.confirm = false; ui.busy = false; myAttempts = null;
-    if (auto) toast('সময় শেষ, উত্তর জমা দেওয়া হয়েছে', 'clock');
     to('//result/' + res.attemptId);
     loadPublic();
+    const choice = await successPopup({
+      title: auto ? 'সময় শেষ, উত্তর জমা হয়েছে' : 'উত্তর জমা হয়েছে',
+      msg: `আপনি পেয়েছেন ${num(res.score)} / ${num(res.max)} (${num(res.pct)}%)। সঠিক ${bn(res.correct)}টি, ভুল ${bn(res.wrong)}টি, ফাঁকা ${bn(res.blank)}টি।`,
+      buttons:[
+        { label:'সংশোধন দেখুন', value:'review', primary:true, iconName:'check' },
+        { label:'লিডারবোর্ড', value:'board', iconName:'trophy' },
+        { label:'ফলাফল পাতা', value:null, ghost:true }
+      ]
+    });
+    if (choice === 'board') to('/board');
+    else if (choice === 'review') {
+      ui.showReview = true; render();
+      const sec = document.getElementById('correction');
+      if (sec) sec.scrollIntoView({ behavior:'smooth', block:'start' });
+    }
   } catch (err) {
     ui.busy = false;
     toast(err.message, 'alert');
@@ -1107,7 +1349,15 @@ async function loadExamBoard(examId) {
 /* ---------- আমার পাতা ---------- */
 function vProfile() {
   const u = me();
-  if (!u) { ui.next = '//me'; setTimeout(() => to('//login'), 0); return shell(empty('আগে লগইন করুন…')); }
+  if (!u) {
+    if (ui._loginPopupFor !== 'me') { ui._loginPopupFor = 'me'; setTimeout(() => loginPopup('/me'), 350); }
+    return shell(`<section class="panel narrow enter" style="margin-top:60px;max-width:520px;margin-left:auto;margin-right:auto;text-align:center">
+      <div class="modal-ico" style="margin:0 auto 16px">${icon('user')}</div>
+      <h2>আগে লগইন করুন</h2>
+      <p class="muted" style="margin:10px 0 22px">আপনার পাতা দেখতে লগইন বা নতুন নিবন্ধন দরকার।</p>
+      <button type="button" class="btn primary" data-act="loginGate" data-next="/me">লগইন / নিবন্ধন</button>
+    </section>`);
+  }
   setMeta('আমার পাতা | Quiz Barry'); setRobots(true);
   if (!myAttempts && !myLoading && WORKER_URL) loadMyAttempts();
   const mine = myAttempts || Object.values(resultsCache()).sort((a, b) => b.submittedAt - a.submittedAt);
@@ -1303,6 +1553,21 @@ function vAdmin() {
         <label class="f">পাস নম্বর %<input name="defaultCutPct" type="number" min="0" max="100" step="1" inputmode="numeric" value="${settings.defaultCutPct}"></label>
       </div>
       <p class="hint" style="margin:0">এই ডিফল্ট শুধু নতুন পরীক্ষা তৈরির সময় বসবে। আগের পরীক্ষার নম্বর বদলাবে না, প্রতি পরীক্ষায় আলাদাভাবেও বদলানো যাবে।</p>
+      <p class="kicker" style="margin:8px 0 0">নোটিশ পপআপ</p>
+      <p class="hint" style="margin:0">চালু করলে সাইটে ঢুকলেই সবাই প্রথমে এই নোটিশ দেখবে। একবার দেখার পর আবার দেখাবে না; নোটিশ বদলালে সবাই নতুন করে দেখবে।</p>
+      <label class="toggle-row"><span><b>নোটিশ পপআপ চালু</b><span>বন্ধ থাকলে কেউ পপআপ দেখবে না।</span></span>
+        <input type="checkbox" name="popupEnabled" ${settings.popupEnabled ? 'checked' : ''}></label>
+      <label class="f">শিরোনাম<input name="popupTitle" maxlength="120" value="${esc(settings.popupTitle || '')}" placeholder="যেমন: নতুন পরীক্ষা এসেছে"></label>
+      <label class="f">বিবরণ<textarea name="popupDescription" rows="3" maxlength="600" placeholder="নোটিশের বিস্তারিত লিখুন">${esc(settings.popupDescription || '')}</textarea></label>
+      <div class="grid2">
+        <label class="f">বাটনের লেখা<input name="popupButtonText" maxlength="60" value="${esc(settings.popupButtonText || '')}" placeholder="যেমন: এখনই দেখুন"></label>
+        <label class="f">বাটনের লিংক<input name="popupButtonLink" maxlength="500" value="${esc(settings.popupButtonLink || '')}" placeholder="https://… অথবা /board"></label>
+      </div>
+      <label class="f">ছবি (ঐচ্ছিক)<input type="file" id="popupImgFile" accept="image/*"></label>
+      <div id="popupImgPreview">${(popupImageDraft !== undefined ? popupImageDraft : settings.popupImage)
+        ? `<img class="popup-preview" src="${esc(popupImageDraft !== undefined ? popupImageDraft : settings.popupImage)}" alt="নোটিশের ছবি">
+           <div class="row" style="margin-top:10px"><button type="button" class="btn sm ghost danger" data-act="popupImgRemove">ছবি সরান</button></div>`
+        : '<p class="hint" style="margin:0">ছবি দিলে পপআপের উপরে দেখাবে।</p>'}</div>
       <div class="row"><button class="btn primary">সেভ করুন</button></div>
       <p class="hint">আপনার Admin UID: <b>${esc(adminUser.uid)}</b>
         <button type="button" class="btn sm ghost" data-act="copy" data-copy="${esc(adminUser.uid)}">কপি</button></p>
@@ -1513,9 +1778,27 @@ async function saveExam(publish) {
       updatedAt: Date.now()
     });
     await batch.commit();
-    toast(publish === true ? 'পরীক্ষা প্রকাশ হয়েছে' : publish === false ? 'প্রকাশ বন্ধ করা হয়েছে' : 'সেভ হয়েছে', 'check');
+    if (publish !== true) toast(publish === false ? 'প্রকাশ বন্ধ করা হয়েছে' : 'সেভ হয়েছে', 'check');
     adminData = null;
     await loadPublic();
+    if (publish === true) {
+      ui.busy = false; render();
+      const choice = await successPopup({
+        title:'পরীক্ষা প্রকাশ হয়েছে',
+        msg:`"${ed.title.trim()}" এখন প্রার্থীরা দেখতে ও দিতে পারবে। লিংকটি শেয়ার করে দিন।`,
+        buttons:[
+          { label:'পরীক্ষা দেখুন', value:'view', primary:true, iconName:'arrow' },
+          { label:'লিংক কপি করুন', value:'copy', iconName:'info' },
+          { label:'ঠিক আছে', value:null, ghost:true }
+        ]
+      });
+      if (choice === 'view') to('/exam/' + ed.id);
+      else if (choice === 'copy') {
+        await navigator.clipboard.writeText(location.origin + BASE + '/exam/' + ed.id);
+        toast('লিংক কপি হয়েছে', 'check');
+      }
+      return;
+    }
   } catch (err) {
     console.error(err);
     toast('সেভ করা যাচ্ছে না। Rules-এ আপনার UID বসানো ও প্রকাশ করা হয়েছে কি না দেখুন।', 'alert');
@@ -1686,6 +1969,24 @@ function vEditor(id) {
   </div>`);
 }
 
+/* ---------- নিজের 404 / error পাতা ---------- */
+function vNotFound() {
+  setMeta('পাতাটি পাওয়া যায়নি | Quiz Barry'); setRobots(true);
+  return shell(`
+  <section class="enter" style="display:flex;justify-content:center;padding:48px 0 24px">
+    <div class="modal-card wide" style="animation:none">
+      <div class="row" style="gap:12px;margin-bottom:20px">${LOGO_SVG}<b style="font-size:19px">${esc(settings.siteName || 'Quiz Barry')}</b></div>
+      <div class="modal-ico">${icon('search')}</div>
+      <h1 class="modal-title" style="font-size:26px">পাতাটি পাওয়া যায়নি</h1>
+      <p class="modal-msg">আপনি যে ঠিকানাটি খুলতে চেয়েছেন, সেটি এখানে নেই। লিংকটি ভুল হতে পারে, অথবা পাতাটি সরিয়ে ফেলা হয়েছে। চিন্তা নেই — হোমপেজ থেকে সব পরীক্ষা পেয়ে যাবেন।</p>
+      <div class="modal-btns">
+        <a class="btn primary" href="${BASE}/">${icon('arrow')}হোমে ফিরে যান</a>
+        <a class="btn" href="${BASE}/board">${icon('trophy')}লিডারবোর্ড দেখুন</a>
+      </div>
+    </div>
+  </section>`);
+}
+
 /* ---------- রুট ---------- */
 const ROUTES = [
   [/^\/?$/, vHome],
@@ -1739,7 +2040,7 @@ function render() {
   const hit = ROUTES.find(([re]) => re.test(h));
   let out;
   try {
-    out = hit ? hit[1](...((h.match(hit[0]) || []).slice(1))) : shell(empty('পাতাটি পাওয়া যায়নি।'));
+    out = hit ? hit[1](...((h.match(hit[0]) || []).slice(1))) : vNotFound();
   } catch (err) {
     console.error(err);
     out = shell(empty('কিছু একটা সমস্যা হয়েছে। পাতাটি আবার খুলুন।'));
@@ -1748,6 +2049,7 @@ function render() {
   if (!/^\/(take|result|me|login|admin|exam\/[\w-]+\/start)/.test(h)) setRobots(false);
   animateIn();
   if (fresh) { scrollTo(0, 0); lastH = h; } else scrollTo(0, y);
+  setTimeout(maybeShowNoticePopup, 650);
   syncHeader();
   bindInputs();
 }
@@ -1802,6 +2104,22 @@ function bindInputs() {
   }
 }
 
+document.addEventListener('change', async ev => {
+  if (!ev.target.matches || ev.target.id !== 'popupImgFile') return;
+  const file = ev.target.files && ev.target.files[0];
+  if (!file) return;
+  try {
+    popupImageDraft = await compressImageFile(file);
+    const box = document.getElementById('popupImgPreview');
+    if (box) box.innerHTML = `<img class="popup-preview" src="${popupImageDraft}" alt="নোটিশের ছবি">
+      <div class="row" style="margin-top:10px"><button type="button" class="btn sm ghost danger" data-act="popupImgRemove">ছবি সরান</button></div>`;
+    toast('ছবি যোগ হয়েছে। সেভ করলেই কার্যকর হবে।', 'check');
+  } catch (err) {
+    console.error(err);
+    toast('ছবিটি নেওয়া যাচ্ছে না। অন্য একটি ছবি দিয়ে চেষ্টা করুন।', 'alert');
+  }
+});
+
 /* পেস্ট-প্রিভিউর লেখা সরাসরি state-এ রাখা (render ছাড়া, যাতে লিখতে অসুবিধা না হয়) */
 document.addEventListener('input', ev => {
   const el = ev.target;
@@ -1837,7 +2155,9 @@ document.addEventListener('click', async ev => {
       ui.justRegistered = null;
       to(ui.next || '/'); ui.next = null;
     } else if (act === 'logout') {
-      session = null; myAttempts = null;
+      const ok = await confirmPopup({ title:'লগআউট করবেন?', msg:'পয়েন্ট ও ইতিহাস সার্ভারেই থাকবে। আবার আসতে ইউজারনেম ও রিকভারি কোড লাগবে।', okText:'লগআউট করুন', cancelText:'থাক', iconName:'logout' });
+      if (!ok) return;
+      session = null; myAttempts = null; ui._loginPopupFor = null;
       localStorage.removeItem('qb_session');
       toast('লগআউট হয়েছে। পয়েন্ট ও ইতিহাস সার্ভারেই থাকবে।', 'check');
       to('//');
@@ -1858,19 +2178,45 @@ document.addEventListener('click', async ev => {
     } else if (act === 'finish') {
       const m = routePath().match(/^\/take\/([\w-]+)$/);
       const d = draftOf(m[1]);
-      const total = getExam(m[1]).questions.length;
-      if (Object.keys(d.answers).length < total) { ui.confirm = true; render(); }
-      else submitNow(false);
-    } else if (act === 'cancelFinish') { ui.confirm = false; render(); }
-    else if (act === 'submitNowBtn') { submitNow(false); }
+      const e = getExam(m[1]);
+      const total = e.questions.length;
+      const answered = Object.keys(d.answers).length;
+      const blank = total - answered;
+      const ok = await confirmPopup({
+        title:'উত্তর জমা দেবেন?',
+        msg: blank
+          ? `আরও ${bn(blank)} টি প্রশ্নের উত্তর দেওয়া হয়নি।${e.blankMark ? ` ফাঁকা রাখলে প্রতিটিতে ${num(Math.abs(e.blankMark))} করে নম্বর কাটা হবে।` : ' ফাঁকা প্রশ্নে নম্বর কাটা হবে না।'} জমা দেওয়ার পর আর বদলানো যাবে না।`
+          : 'সব প্রশ্নের উত্তর দেওয়া হয়েছে। জমা দেওয়ার পর আর বদলানো যাবে না।',
+        html:`<div class="modal-stats">
+          <div><b>${bn(answered)}</b><span>উত্তর দেওয়া</span></div>
+          <div><b>${bn(blank)}</b><span>ফাঁকা</span></div>
+          <div><b>${bn(total)}</b><span>মোট প্রশ্ন</span></div>
+        </div>`,
+        okText:'হ্যাঁ, জমা দিন', cancelText:'আরেকটু দেখি', iconName:'check'
+      });
+      if (ok) submitNow(false);
+    }
+    else if (act === 'startGate') { await loginPopup('/exam/' + id + '/start'); }
+    else if (act === 'loginGate') { await loginPopup(el.dataset.next || '/me'); }
 
     /* অ্যাডমিন অ্যাকশন */
-    else if (act === 'adminOut') { await signOut(auth); adminData = null; ed = null; edFor = null; to('//admin'); }
+    else if (act === 'adminOut') {
+      const ok = await confirmPopup({ title:'অ্যাডমিন থেকে বের হবেন?', msg:'আবার ঢুকতে ইমেইল ও পাসওয়ার্ড লাগবে।', okText:'বের হন', cancelText:'থাক', iconName:'logout' });
+      if (!ok) return;
+      await signOut(auth); adminData = null; ed = null; edFor = null; to('//admin'); }
     else if (act === 'adminReload') { adminData = null; adminError = ''; loadAdmin(); }
+    else if (act === 'popupImgRemove') {
+      popupImageDraft = '';
+      const box = document.getElementById('popupImgPreview');
+      if (box) box.innerHTML = '<p class="hint" style="margin:0">ছবি সরানো হয়েছে। সেভ করলেই কার্যকর হবে।</p>';
+      const f = document.getElementById('popupImgFile'); if (f) f.value = '';
+    }
     else if (act === 'trashView') { ui.trash = !ui.trash; render(); }
     else if (act === 'saveExam') { await saveExam(undefined); }
     else if (act === 'pub') { await saveExam(!ed.published); }
     else if (act === 'pinOff') {
+      const ok = await confirmPopup({ title:'Exam PIN বন্ধ করবেন?', msg:'PIN বন্ধ করলে লিংক পেলেই যে কেউ পরীক্ষা দিতে পারবে। কার্যকর করতে সেভ করতে হবে।', okText:'PIN বন্ধ করুন', cancelText:'থাক', iconName:'lock' });
+      if (!ok) return;
       ed.pinEnabled = false; ed._pinHash = null; ed._pinSalt = null; ui.flashPin = null;
       toast('PIN বন্ধ করা হয়েছে। কার্যকর করতে সেভ করুন।', 'check'); render();
     } else if (act === 'editq') { ui.editQid = el.dataset.qid; render(); scrollTo(0, document.body.scrollHeight); }
@@ -1923,6 +2269,8 @@ document.addEventListener('click', async ev => {
       if (sec) sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
     else if (act === 'delq') {
+      const ok = await confirmPopup({ title:'প্রশ্নটি মুছবেন?', msg:'প্রশ্নটি এই পরীক্ষা থেকে সরিয়ে ফেলা হবে। সেভ না করলে আগের অবস্থা ফিরে আসবে।', okText:'মুছে ফেলুন', cancelText:'থাক', danger:true });
+      if (!ok) return;
       ed.questions = ed.questions.filter(q => q.id !== el.dataset.qid);
       if (ui.editQid === el.dataset.qid) ui.editQid = null;
       render();
@@ -1934,11 +2282,16 @@ document.addEventListener('click', async ev => {
       }
       render();
     } else if (act === 'trashCurrent') {
-      if (!confirm('পরীক্ষাটি ট্র্যাশে পাঠাবেন? প্রকাশও বন্ধ হয়ে যাবে।')) return;
+      const okTrash = await confirmPopup({ title:'ট্র্যাশে পাঠাবেন?', msg:'পরীক্ষাটি ট্র্যাশে যাবে এবং প্রকাশও বন্ধ হয়ে যাবে। পরে ট্র্যাশ থেকে ফিরিয়ে আনা যাবে।', okText:'ট্র্যাশে পাঠান', cancelText:'থাক', danger:true });
+      if (!okTrash) return;
       ed.trashed = true; ed.published = false;
       await saveExam(false);
       to('//admin');
     } else if (act === 'trash' || act === 'restore') {
+      if (act === 'trash') {
+        const ok = await confirmPopup({ title:'ট্র্যাশে পাঠাবেন?', msg:'পরীক্ষাটির প্রকাশ বন্ধ হয়ে যাবে। পরে ট্র্যাশ থেকে ফিরিয়ে আনা যাবে।', okText:'ট্র্যাশে পাঠান', cancelText:'থাক', danger:true });
+        if (!ok) return;
+      }
       await updateDoc(doc(db, 'exams', id), {
         trashed: act === 'trash',
         ...(act === 'trash' ? { published: false } : {}),
@@ -1947,7 +2300,8 @@ document.addEventListener('click', async ev => {
       toast(act === 'trash' ? 'ট্র্যাশে পাঠানো হয়েছে' : 'ফিরিয়ে আনা হয়েছে', 'check');
       adminData = null; loadAdmin(); loadPublic();
     } else if (act === 'permDelete') {
-      if (!confirm('পরীক্ষাটি চিরতরে মুছে ফেলবেন? প্রশ্ন ও সঠিক উত্তর আর ফিরে পাওয়া যাবে না।')) return;
+      const okDel = await confirmPopup({ title:'চিরতরে মুছে ফেলবেন?', msg:'প্রশ্ন ও সঠিক উত্তর আর কখনো ফিরে পাওয়া যাবে না।', okText:'চিরতরে মুছুন', cancelText:'থাক', danger:true });
+      if (!okDel) return;
       const batch = writeBatch(db);
       batch.delete(doc(db, 'exams', id));
       batch.delete(doc(db, 'answerKeys', id));
@@ -1978,12 +2332,21 @@ document.addEventListener('click', async ev => {
       toast(u.disabled ? 'ইউজার চালু করা হয়েছে' : 'ইউজার বন্ধ করা হয়েছে', 'check');
       adminData = null; loadAdmin();
     } else if (act === 'resetCode') {
-      const code = prompt(`@${id}-এর জন্য নতুন রিকভারি কোড লিখুন (৪–৬ সংখ্যা)। এই কোডটি প্রার্থীকে জানিয়ে দিতে হবে।`);
-      if (code === null) return;
-      if (!CODE.test(code.trim())) { toast('কোড ৪ থেকে ৬ সংখ্যার হতে হবে', 'alert'); return; }
+      const code = await openPopup({
+        title:'নতুন রিকভারি কোড',
+        msg:`@${id}-এর জন্য নতুন কোড লিখুন (৪–৬ সংখ্যা)। এই কোডটি প্রার্থীকে জানিয়ে দিতে হবে, আগের কোড আর চলবে না।`,
+        iconName:'lock',
+        input:{ label:'নতুন রিকভারি কোড', inputmode:'numeric', maxlength:6, placeholder:'যেমন 123456',
+          validate:v => CODE.test(v), error:'কোড ৪ থেকে ৬ সংখ্যার হতে হবে' },
+        buttons:[
+          { label:'বাতিল', value:null, ghost:true },
+          { label:'কোড বসান', value:true, primary:true }
+        ]
+      });
+      if (!code) return;
       const salt = randHex(16);
       await updateDoc(doc(db, 'users', id), {
-        codeSalt: salt, codeHash: await hashSecret(code.trim(), salt),
+        codeSalt: salt, codeHash: await hashSecret(code, salt),
         tokenHashes: [], updatedAt: Date.now()
       });
       toast('নতুন কোড বসানো হয়েছে। প্রার্থীকে কোডটি জানিয়ে দিন।', 'check');
@@ -2111,12 +2474,28 @@ document.addEventListener('submit', async ev => {
         defaultCorrectMark: fd.get('defaultCorrectMark'),
         defaultWrongMark: fd.get('defaultWrongMark'),
         defaultBlankMark: -Math.abs(clampNum(fd.get('defaultBlankMark'), 0, 5, 0)),
-        defaultCutPct: fd.get('defaultCutPct')
+        defaultCutPct: fd.get('defaultCutPct'),
+        popupEnabled: fd.get('popupEnabled') === 'on',
+        popupTitle: String(fd.get('popupTitle') || '').trim(),
+        popupDescription: String(fd.get('popupDescription') || '').trim(),
+        popupButtonText: String(fd.get('popupButtonText') || '').trim(),
+        popupButtonLink: String(fd.get('popupButtonLink') || '').trim(),
+        popupImage: popupImageDraft !== undefined ? popupImageDraft : settings.popupImage,
+        popupUpdatedAt: settings.popupUpdatedAt
       });
+      if (String(fd.get('popupButtonLink') || '').trim() && !data.popupButtonLink) {
+        toast('বাটনের লিংক ঠিক নেই। https:// দিয়ে পুরো লিংক, অথবা /board-এর মতো সাইটের ভেতরের ঠিকানা দিন।', 'alert');
+        return;
+      }
+      const popupChanged = ['popupEnabled','popupTitle','popupDescription','popupButtonText','popupButtonLink','popupImage']
+        .some(k => data[k] !== settings[k]);
+      if (popupChanged) data.popupUpdatedAt = Date.now();
       /* merge:true — ভবিষ্যতে নতুন সেটিংস যোগ হলেও পুরোনো field মুছে যাবে না,
          আর এসব বদলাতে Firestore Rules ছোঁয়ার দরকার নেই। */
       await setDoc(doc(db, 'settings', 'site'), { ...data, updatedAt: Date.now() }, { merge: true });
       settings = data;
+      popupImageDraft = undefined;
+      noticeShownThisSession = true;
       toast('সেটিংস সেভ হয়েছে', 'check');
       render();
     }
