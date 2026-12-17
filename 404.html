@@ -410,6 +410,28 @@ tbody tr:hover{background:var(--surface2)}
 .menu-sheet a.on{background:var(--accent-soft);color:var(--accent);font-weight:700}
 .menu-sheet .ic{width:21px;height:21px;color:var(--accent);flex:none}
 footer.admin-page{display:none}
+/* অ্যাডমিন তালিকা: মোবাইলে কার্ড */
+@media (max-width:700px){
+  .admin-head{align-items:flex-start}
+  .admin-head-actions{flex-wrap:nowrap;gap:8px}
+  .admin-head-actions .btn{white-space:nowrap}
+  .admin-content .panel{padding:14px!important}
+  .admin-content .table-wrap{overflow:visible}
+  .admin-content table,.admin-content tbody,.admin-content tr,.admin-content td{display:block;width:100%}
+  .admin-content thead{display:none}
+  .admin-content tbody tr{border:1px solid var(--line);border-radius:14px;padding:13px 14px;margin-bottom:10px;background:var(--surface)}
+  .admin-content tbody tr:last-child{margin-bottom:2px}
+  .admin-content td{padding:2px 0;border:0;text-align:left!important}
+  .admin-content td:first-child{font-size:16px;line-height:1.5}
+  .admin-content td:first-child .muted{margin-top:3px}
+  .admin-content td .badge,.admin-content td .tag{margin-top:7px}
+  .admin-content td:last-child{margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
+  .admin-content td:last-child .row{justify-content:flex-end;gap:7px;flex-wrap:wrap}
+  .admin-content td:last-child:empty{display:none}
+  .admin-content .sec .search{width:100%;max-width:none!important}
+  .admin-content .sec{align-items:flex-start}
+}
+
 @media (max-width:900px){
   .admin-layout{grid-template-columns:1fr;margin-top:18px}
   .stats{grid-template-columns:repeat(auto-fit,minmax(102px,1fr));gap:8px}
@@ -1717,11 +1739,11 @@ function vAdmin(section = 'overview') {
       || ((allExams.find(e => e.id === a.examId) || {}).title || '').toLowerCase().includes(resQ))
     .slice(0, 100);
   const recent = allExams.filter(e => !e.trashed).slice(0, 5);
-  const head = (title, sub) => `<div class="sec enter">
+  const head = (title, sub, extra = '') => `<div class="sec admin-head enter">
     <div><p class="kicker">${isTeacher() ? 'শিক্ষক' : 'সুপার অ্যাডমিন'} · ${esc(isTeacher() ? (teacherProfile?.name || adminUser.email || '') : (adminUser.email || ''))}</p>
       <h1 style="font-size:clamp(25px,3.2vw,32px)">${title}</h1>
       ${sub ? `<p class="muted" style="margin-top:6px">${sub}</p>` : ''}</div>
-    <div class="row"><button class="btn sm" data-act="adminReload">${icon('refresh')}হালনাগাদ</button></div>
+    <div class="row admin-head-actions">${extra}<button class="btn sm" data-act="adminReload">${icon('refresh')}হালনাগাদ</button></div>
   </div>`;
   if (section === 'overview') {
     return shell(`
@@ -1755,8 +1777,7 @@ function vAdmin(section = 'overview') {
     </div>`, '', 'overview');
   }
   if (section === 'exams') {
-    return shell(`${head(isTeacher() ? 'আমার পরীক্ষা' : 'পরীক্ষা', isTeacher() ? 'শুধু আপনার তৈরি পরীক্ষাগুলো এখানে পাবেন। ট্র্যাশও এখান থেকেই দেখা যাবে।' : 'সব পরীক্ষা এখানে পাবেন। ট্র্যাশও এখান থেকেই দেখা যাবে।')}
-    <div class="row" style="margin-bottom:14px"><a class="btn primary sm" href="${BASE}/admin/new">${icon('plus')}নতুন পরীক্ষা</a></div>
+    return shell(`${head(isTeacher() ? 'আমার পরীক্ষা' : 'পরীক্ষা', isTeacher() ? 'শুধু আপনার তৈরি পরীক্ষাগুলো এখানে পাবেন। ট্র্যাশও এখান থেকেই দেখা যাবে।' : 'সব পরীক্ষা এখানে পাবেন। ট্র্যাশও এখান থেকেই দেখা যাবে।', `<a class="btn primary sm" href="${BASE}/admin/new">${icon('plus')}নতুন পরীক্ষা</a>`)}
 
   <div class="sec"><div><p class="kicker">সব পরীক্ষা</p><h2>তালিকা</h2></div>
     <button class="chip" aria-pressed="${ui.trash}" data-act="trashView">${ui.trash ? 'মূল তালিকায় ফিরুন' : 'ট্র্যাশ দেখুন'}</button></div>
