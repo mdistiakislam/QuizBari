@@ -206,11 +206,11 @@ label.f{display:grid;gap:8px;font-size:14px;color:var(--muted);font-weight:500}
 .notice{padding:15px 18px;border-radius:var(--radius-sm);background:var(--surface2);border:1px solid var(--line);font-size:15px;line-height:1.65;display:flex;gap:12px;align-items:flex-start}
 .notice .ic{width:19px;height:19px;color:var(--accent);margin-top:3px}
 .idbox{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px 18px;border:1px dashed var(--accent);border-radius:var(--radius-sm);font-size:19px;font-weight:600;margin:20px 0;background:var(--accent-soft);font-variant-numeric:tabular-nums}
-.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-top:22px}
-.stat{padding:18px 20px;border:1px solid var(--line);border-radius:16px;background:var(--surface2);display:grid;gap:3px;transition:transform .3s var(--ease),border-color .3s}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:10px;margin-top:16px}
+.stat{padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--surface2);display:grid;gap:1px;align-content:center;transition:transform .3s var(--ease),border-color .3s}
 .stat:hover{transform:translateY(-2px);border-color:var(--line2)}
-.stat b{font-size:27px;font-weight:700;line-height:1.2;font-variant-numeric:tabular-nums}
-.stat span{font-size:13px;color:var(--muted)}
+.stat b{font-size:22px;font-weight:700;line-height:1.15;font-variant-numeric:tabular-nums}
+.stat span{font-size:12.5px;color:var(--muted);line-height:1.35}
 .table-wrap{overflow-x:auto}
 table{width:100%;border-collapse:collapse;font-size:15px}
 th,td{padding:15px 12px;text-align:left;border-bottom:1px solid var(--line);vertical-align:middle}
@@ -398,10 +398,10 @@ tbody tr:hover{background:var(--surface2)}
 .admin-content{min-width:0}
 .admin-content .sec:first-child{margin-top:0}
 .admin-bottom{display:none}
-.admin-quick{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:18px 0 6px}
-.admin-quick a{display:flex;align-items:center;gap:10px;padding:14px;border:1px solid var(--line);border-radius:15px;background:var(--surface);color:var(--text);text-decoration:none;font-weight:600;font-size:14.5px;box-shadow:var(--shadow-sm)}
+.admin-quick{display:grid;grid-template-columns:repeat(auto-fit,minmax(132px,1fr));gap:9px;margin:14px 0 4px}
+.admin-quick a{display:flex;align-items:center;gap:8px;padding:10px 12px;border:1px solid var(--line);border-radius:13px;background:var(--surface);color:var(--text);text-decoration:none;font-weight:600;font-size:13.5px;line-height:1.3;box-shadow:var(--shadow-sm)}
 .admin-quick a:hover{border-color:var(--accent-line)}
-.admin-quick .ic{width:20px;height:20px;color:var(--accent)}
+.admin-quick .ic{width:17px;height:17px;color:var(--accent);flex:none}
 .settings-tabs{display:flex;gap:7px;flex-wrap:wrap;margin:0 0 16px}
 .settings-anchor{scroll-margin-top:92px}
 .menu-sheet{display:grid;gap:3px;margin-top:14px;text-align:left}
@@ -409,17 +409,21 @@ tbody tr:hover{background:var(--surface2)}
 .menu-sheet a:hover,.menu-sheet button:hover{background:var(--surface2)}
 .menu-sheet a.on{background:var(--accent-soft);color:var(--accent);font-weight:700}
 .menu-sheet .ic{width:21px;height:21px;color:var(--accent);flex:none}
+footer.admin-page{display:none}
 @media (max-width:900px){
-  .admin-layout{grid-template-columns:1fr;margin-top:24px}
+  .admin-layout{grid-template-columns:1fr;margin-top:18px}
+  .stats{grid-template-columns:repeat(auto-fit,minmax(102px,1fr));gap:8px}
+  .stat{padding:10px 12px}
+  .admin-quick{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .admin-content .empty{padding:20px 16px}
   .admin-side{display:none}
   .admin-bottom{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;left:0;right:0;bottom:0;z-index:70;background:color-mix(in srgb,var(--surface) 94%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-top:1px solid var(--line);padding:7px 8px calc(7px + env(safe-area-inset-bottom));box-shadow:0 -10px 30px -18px rgba(0,0,0,.35)}
   .admin-bottom a,.admin-bottom button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:52px;padding:5px 2px;border:0;border-radius:13px;background:none;color:var(--muted);font:inherit;font-size:12px;font-weight:600;text-decoration:none;cursor:pointer}
   .admin-bottom .ic{width:21px;height:21px}
   .admin-bottom a.on,.admin-bottom button.on{background:var(--accent-soft);color:var(--accent)}
   .admin-bottom .center{color:var(--accent)}
-  .admin-bottom .center .ic{width:34px;height:34px;padding:7px;border-radius:50%;background:var(--accent);color:var(--accent-ink);box-shadow:0 8px 18px -8px var(--accent)}
-  main.admin-page{padding-bottom:8px}
-  footer.admin-page{padding-bottom:96px}
+  .admin-bottom .center .ic{width:32px;height:32px;padding:6px;border-radius:50%;background:var(--accent);color:var(--accent-ink);box-shadow:0 8px 18px -8px var(--accent)}
+  main.admin-page{padding-bottom:calc(92px + env(safe-area-inset-bottom))}
   .admin-bottom span{white-space:nowrap;font-size:11.5px}
 }
 
@@ -504,17 +508,19 @@ tbody tr:hover{background:var(--surface2)}
 
 <script type="module">
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
-import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
+import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
 import { getFirestore, collection, doc, getDoc, getDocs, query, where, writeBatch, updateDoc, setDoc, deleteDoc, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
 
 /* ============================================================
    Quiz Barry production
-   অ্যাডমিন: Firebase Auth (Email/Password) শুধু ইসতিয়াকের জন্য।
+   সুপার অ্যাডমিন ও শিক্ষক: Firebase Auth (Email/Password)।
+   সুপার অ্যাডমিন সব দেখতে পারেন। শিক্ষক শুধু নিজের পরীক্ষা ও ফলাফল।
    প্রার্থী: Firebase Auth নয়। ইউজারনেম আর রিকভারি কোড Worker যাচাই করে।
    স্কোর কখনো ব্রাউজারে হিসাব হয় না। WORKER_URL ফাঁকা থাকলে
    পরীক্ষা দেওয়া বন্ধ থাকবে, ভুল/অনিরাপদ হিসাব চলবে না।
    ============================================================ */
 const WORKER_URL = 'https://quizbari.iforistiak.workers.dev';
+const SUPER_ADMIN_UID = 'JXyRVImWtAS3uDItu3goPPovGID3';
 
 const firebaseConfig = {
   apiKey: 'AIzaSyAPLbYX37QzXXC8KoWvSNOyuTajhgGeYy4',
@@ -624,13 +630,18 @@ let loading = true, loadError = '', settingsLoaded = false;
 let popupImageDraft; // undefined = অপরিবর্তিত, '' = ছবি সরানো, data URL = নতুন ছবি
 let noticeShownThisSession = false;
 let adminUser = null, adminData = null, adminLoading = false, adminError = '';
+let adminRole = null, teacherProfile = null, teacherRegistering = false; // super | teacher | pending | disabled | none
+const isSuper = () => adminRole === 'super';
+const isTeacher = () => adminRole === 'teacher';
+const canManageExams = () => isSuper() || isTeacher();
+const ownerNameNow = () => isSuper() ? 'Md Istiak Islam' : (teacherProfile?.name || adminUser?.email || 'শিক্ষক');
 let ed = null, edFor = null, edLoading = false;
 let myAttempts = null, myLoading = false;
 let timer = null, lastH = '', fresh = true, tt = null;
 const ui = { q:'', subj:'সব', confirm:false, board:'all', boardRowsCache:{}, trash:false,
   flashPin:null, next:null, authTab:'login', justRegistered:null, lastSubject:'',
   examId:null, qkey:'', editQid:null, userQ:'', resQ:'', review:{}, busy:false,
-  bulkSubject:'', bulkText:'', bulkParsed:null, showReview:false };
+  bulkSubject:'', bulkText:'', bulkParsed:null, showReview:false, adminTab:'login', teacherQ:'' };
 const app = $('#app');
 /* Clean URL routing (hash নয়): GitHub Pages-এ /QuizBari/ subpath,
    নিজের ডোমেইনে root, দুটোতেই চলবে। 404.html এই ফাইলের হুবহু কপি
@@ -726,13 +737,13 @@ function openPopup(opts = {}) {
         close(v);
         setTimeout(() => {
           if (v === 'site') to('/');
-          else if (v === 'reload') { adminData = null; adminError = ''; loadAdmin(); }
+          else if (v === 'reload') { adminData = null; adminRole = null; teacherProfile = null; adminError = ''; loadAdmin(); }
           else if (v === 'out') document.querySelector('[data-act="adminOut"]')?.click() || (async () => {
             const ok = await confirmPopup({ title:'অ্যাডমিন থেকে বের হবেন?', msg:'আবার ঢুকতে ইমেইল ও পাসওয়ার্ড লাগবে।', okText:'বের হন', cancelText:'থাক', iconName:'logout' });
-            if (ok) { await signOut(auth); adminData = null; ed = null; edFor = null; to('/admin'); }
+            if (ok) { await signOut(auth); adminData = null; adminRole = null; teacherProfile = null; ed = null; edFor = null; to('/admin'); }
           })();
           else {
-            const items = [...ADMIN_MENUS, ...ADMIN_MORE.filter(m => m[0] !== 'results')];
+            const items = adminMenuItems();
             const item = items[+v];
             if (item) { ui.adminAnchor = item[4] || ''; to(item[3]); }
           }
@@ -911,12 +922,22 @@ const ADMIN_MENUS = [
 ];
 const ADMIN_MORE = [
   ['results','ফলাফল','chart','/admin/results',''],
+  ['teachers','শিক্ষক','users','/admin/teachers',''],
   ['settings','সিস্টেম সেটিংস','gear','/admin/settings','system'],
   ['settings','নোটিশ পপআপ','info','/admin/settings','notice'],
   ['settings','গোপনীয়তা নীতি','shield','/admin/settings','privacy'],
   ['settings','শর্তাবলি','notebook','/admin/settings','terms'],
   ['settings','Storage Status','calc','/admin/settings','storage']
 ];
+const TEACHER_MENUS = [
+  ['overview','ড্যাশবোর্ড','grid','/admin'],
+  ['exams','আমার পরীক্ষা','book','/admin/exams'],
+  ['new','নতুন পরীক্ষা','plus','/admin/new'],
+  ['results','ফলাফল','chart','/admin/results']
+];
+const menusNow = () => isTeacher() ? TEACHER_MENUS : ADMIN_MENUS;
+const moreNow = () => isTeacher() ? [] : ADMIN_MORE;
+const adminMenuItems = () => [...menusNow(), ...moreNow().filter(m => m[0] !== 'results')];
 function adminNav(section) {
   const sideItem = ([key,label,ic,href]) =>
     `<a href="${BASE}${href}" class="${section===key?'on':''}" ${section===key?'aria-current="page"':''}>${icon(ic)}${label}</a>`;
@@ -924,13 +945,14 @@ function adminNav(section) {
     `<a href="${BASE}${href}" class="${section===key && !anchor?'on':''}" data-admin-anchor="${anchor}">${icon(ic)}${label}</a>`;
   const bottomItem = ([key,label,ic,href]) =>
     `<a href="${BASE}${href}" class="${section===key?'on':''} ${key==='new'?'center':''}" ${section===key?'aria-current="page"':''}>${icon(ic)}<span>${label}</span></a>`;
+  const menus = menusNow(), more = moreNow();
   return {
     side: `<aside class="admin-side" aria-label="অ্যাডমিন মেনু">
-      <div class="admin-side-head"><b>অ্যাডমিন ড্যাশবোর্ড</b><span>${esc(adminUser ? adminUser.email || '' : '')}</span></div>
+      <div class="admin-side-head"><b>${isTeacher() ? 'শিক্ষক ড্যাশবোর্ড' : 'অ্যাডমিন ড্যাশবোর্ড'}</b><span>${esc(isTeacher() ? (teacherProfile?.name || adminUser?.email || '') : (adminUser ? adminUser.email || '' : ''))}</span></div>
       <nav class="admin-menu">
-        ${ADMIN_MENUS.map(sideItem).join('')}
-        <span class="menu-label">আরো</span>
-        ${ADMIN_MORE.map(moreItem).join('')}
+        ${menus.map(sideItem).join('')}
+        ${more.length ? '<span class="menu-label">আরো</span>' : ''}
+        ${more.map(moreItem).join('')}
         <a href="${BASE}/">${icon('eye')}সাইট দেখুন</a>
         <button type="button" data-act="adminReload">${icon('refresh')}হালনাগাদ</button>
       </nav>
@@ -939,26 +961,23 @@ function adminNav(section) {
       </nav></div>
     </aside>`,
     bottom: `<nav class="admin-bottom" aria-label="অ্যাডমিন বটম মেনু">
-      ${ADMIN_MENUS.slice(0,2).map(bottomItem).join('')}
-      ${bottomItem(ADMIN_MENUS[2])}
-      ${bottomItem(ADMIN_MENUS[3])}
-      <button type="button" data-act="adminMenu" class="${['results','settings'].includes(section)?'on':''}" aria-label="সব মেনু খুলুন">${icon('dots')}<span>আরো</span></button>
+      ${menus.slice(0,2).map(bottomItem).join('')}
+      ${bottomItem(menus[2])}
+      ${bottomItem(menus[3])}
+      <button type="button" data-act="adminMenu" class="${['results','settings','teachers'].includes(section) && !isTeacher() ? 'on' : ''}" aria-label="সব মেনু খুলুন">${icon('dots')}<span>আরো</span></button>
     </nav>`
   };
 }
 async function adminMenuPopup() {
   const section = routePath().startsWith('/admin/settings') ? 'settings'
     : routePath().startsWith('/admin/results') ? 'results' : '';
-  const items = [
-    ...ADMIN_MENUS,
-    ...ADMIN_MORE.filter(m => m[0] !== 'results')
-  ];
+  const items = adminMenuItems();
   const choice = await openPopup({
     title:'সব মেনু',
     msg:'যেখানে যেতে চান, সেটি বেছে নিন।',
     html:`<div class="menu-sheet">
       ${items.map(([key,label,ic,href],i) =>
-        `<button type="button" data-menu-i="${i}" class="${section===key && i>=ADMIN_MENUS.length?'':''}">${icon(ic)}${label}</button>`).join('')}
+        `<button type="button" data-menu-i="${i}" class="${section===key && i>=menusNow().length?'':''}">${icon(ic)}${label}</button>`).join('')}
       <button type="button" data-menu-i="site">${icon('eye')}সাইট দেখুন</button>
       <button type="button" data-menu-i="reload">${icon('refresh')}হালনাগাদ</button>
       <button type="button" data-menu-i="out">${icon('logout')}লগআউট</button>
@@ -1545,36 +1564,102 @@ function vProfile() {
    ============================================================ */
 function vAdminLogin() {
   setMeta('অ্যাডমিন | Quiz Barry'); setRobots(true);
-  return shell(`<section class="panel narrow enter" style="margin-top:60px;max-width:440px;margin-left:auto;margin-right:auto">
-    <p class="kicker">অ্যাডমিন</p>
-    <h2>প্রবেশ করুন</h2>
-    <p class="muted" style="margin:10px 0 22px">এই পাতা শুধু পরীক্ষা পরিচালনার জন্য। Firebase-এ তৈরি করা অ্যাডমিন ইমেইল ও পাসওয়ার্ড দিন। ফোন নম্বর বা OTP লাগবে না।</p>
-    <form data-form="adminLogin" class="stack">
-      <label class="f">ইমেইল<input type="email" name="email" required autocomplete="username" placeholder="আপনার অ্যাডমিন ইমেইল"></label>
+  const tab = ui.adminTab === 'teacher' ? 'teacher' : 'login';
+  return shell(`<section class="panel narrow enter" style="margin-top:48px;max-width:460px;margin-left:auto;margin-right:auto">
+    <p class="kicker">পরীক্ষা পরিচালনা</p>
+    <h2>${tab === 'teacher' ? 'শিক্ষক হিসেবে অ্যাকাউন্ট খুলুন' : 'প্রবেশ করুন'}</h2>
+    <p class="muted" style="margin:10px 0 18px;text-align:justify">সুপার অ্যাডমিন ও শিক্ষক একই পাতা থেকে প্রবেশ করবেন। শিক্ষক শুধু নিজের পরীক্ষা বানাতে ও নিজের পরীক্ষার ফলাফল দেখতে পারবেন। ফোন নম্বর বা OTP লাগবে না।</p>
+    <div class="tabs" role="tablist" style="margin-bottom:18px">
+      <button type="button" role="tab" aria-selected="${tab === 'login'}" data-act="adminTab" data-v="login">লগইন</button>
+      <button type="button" role="tab" aria-selected="${tab === 'teacher'}" data-act="adminTab" data-v="teacher">শিক্ষক হিসেবে অ্যাকাউন্ট খুলুন</button>
+    </div>
+    ${tab === 'login' ? `<form data-form="adminLogin" class="stack">
+      <label class="f">ইমেইল<input type="email" name="email" required autocomplete="username" placeholder="আপনার ইমেইল"></label>
       <label class="f">পাসওয়ার্ড<input type="password" name="password" required autocomplete="current-password" placeholder="পাসওয়ার্ড"></label>
       <button class="btn primary block" ${ui.busy ? 'disabled' : ''}>প্রবেশ করুন ${icon('arrow')}</button>
-    </form>
+    </form>` : `<form data-form="teacherRegister" class="stack">
+      <label class="f">আপনার নাম<input name="name" required maxlength="80" autocomplete="name" placeholder="যেমন: মো. রফিকুল ইসলাম"></label>
+      <label class="f">ইমেইল<input type="email" name="email" required autocomplete="username" placeholder="আপনার ইমেইল"></label>
+      <label class="f">পাসওয়ার্ড<input type="password" name="password" required minlength="6" autocomplete="new-password" placeholder="কমপক্ষে ৬ অক্ষর"></label>
+      <label class="f">আবার পাসওয়ার্ড<input type="password" name="password2" required minlength="6" autocomplete="new-password" placeholder="আবার লিখুন"></label>
+      <p class="hint" style="margin:0">অ্যাকাউন্ট খোলার পর সুপার অ্যাডমিন অনুমোদন দিলে শিক্ষক ড্যাশবোর্ড খুলবে।</p>
+      <button class="btn primary block" ${ui.busy ? 'disabled' : ''}>অ্যাকাউন্ট খুলুন ${icon('arrow')}</button>
+    </form>`}
   </section>`);
 }
+function vTeacherWaiting() {
+  setMeta('শিক্ষক | Quiz Barry'); setRobots(true);
+  const pending = adminRole === 'pending';
+  const disabled = adminRole === 'disabled';
+  return shell(`<section class="panel narrow enter" style="margin-top:48px;max-width:520px;margin-left:auto;margin-right:auto;text-align:center">
+    <div class="modal-ico" style="margin:0 auto 16px">${icon(pending ? 'clock' : 'lock')}</div>
+    <h2>${pending ? 'অনুমোদনের অপেক্ষায় আছেন' : disabled ? 'আপনার শিক্ষক অ্যাকাউন্ট বন্ধ আছে' : 'শিক্ষক হিসেবে আবেদন করুন'}</h2>
+    <p class="muted" style="margin:12px 0 20px;text-align:justify">${pending
+      ? 'আপনার অ্যাকাউন্ট তৈরি হয়েছে। সুপার অ্যাডমিন অনুমোদন দিলেই শিক্ষক ড্যাশবোর্ড খুলবে, নিজের পরীক্ষা বানাতে পারবেন। অনুমোদনের পর এই পাতায় এসে হালনাগাদ চাপুন।'
+      : disabled
+        ? 'সুপার অ্যাডমিন আপনার শিক্ষক অ্যাকাউন্ট বন্ধ রেখেছেন। দরকার হলে তাঁর সঙ্গে যোগাযোগ করুন।'
+        : 'এই ইমেইলে শিক্ষক অ্যাকাউন্ট পাওয়া যায়নি। শিক্ষক হিসেবে কাজ করতে চাইলে নাম লিখে আবেদন করুন। সুপার অ্যাডমিন অনুমোদন দিলে ড্যাশবোর্ড খুলবে।'}</p>
+    ${adminRole === 'none' ? `<form data-form="teacherApply" class="stack" style="text-align:left">
+      <label class="f">আপনার নাম<input name="name" required maxlength="80" autocomplete="name" placeholder="আপনার নাম"></label>
+      <button class="btn primary block" ${ui.busy ? 'disabled' : ''}>আবেদন করুন</button>
+    </form>` : ''}
+    <div class="row" style="justify-content:center;margin-top:18px">
+      <button class="btn sm" data-act="adminReload">${icon('refresh')}হালনাগাদ</button>
+      <a class="btn sm" href="${BASE}/">${icon('eye')}সাইট দেখুন</a>
+      <button class="btn sm ghost" data-act="adminOut">${icon('logout')}বের হন</button>
+    </div>
+  </section>`);
+}
+async function resolveAdminRole() {
+  if (!adminUser) { adminRole = null; teacherProfile = null; return; }
+  if (adminUser.uid === SUPER_ADMIN_UID) { adminRole = 'super'; teacherProfile = null; return; }
+  const snap = await getDoc(doc(db, 'teachers', adminUser.uid));
+  if (!snap.exists()) { adminRole = 'none'; teacherProfile = null; return; }
+  teacherProfile = { id: snap.id, ...snap.data() };
+  adminRole = teacherProfile.status === 'active' ? 'teacher'
+    : teacherProfile.status === 'disabled' ? 'disabled' : 'pending';
+}
 async function loadAdmin() {
-  if (!adminUser || adminLoading) return;
+  if (!adminUser || adminLoading || teacherRegistering) return;
   adminLoading = true; adminError = '';
   try {
-    const [eSnap, uSnap, aSnap, sSnap] = await Promise.all([
-      getDocs(collection(db, 'exams')),
-      getDocs(collection(db, 'users')),
-      getDocs(collection(db, 'attempts')),
-      getDoc(doc(db, 'settings', 'site'))
-    ]);
-    adminData = {
-      exams: eSnap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)),
-      users: uSnap.docs.map(d => ({ id: d.id, ...d.data() })),
-      attempts: aSnap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (b.submittedAt || 0) - (a.submittedAt || 0))
-    };
-    if (sSnap.exists()) settings = normalizeSettings(sSnap.data());
+    if (!adminRole) await resolveAdminRole();
+    if (!canManageExams()) {
+      adminData = { exams: [], users: [], attempts: [], teachers: [] };
+      const sSnap = await getDoc(doc(db, 'settings', 'site'));
+      if (sSnap.exists()) settings = normalizeSettings(sSnap.data());
+    } else if (isSuper()) {
+      const [eSnap, uSnap, aSnap, tSnap, sSnap] = await Promise.all([
+        getDocs(collection(db, 'exams')),
+        getDocs(collection(db, 'users')),
+        getDocs(collection(db, 'attempts')),
+        getDocs(collection(db, 'teachers')),
+        getDoc(doc(db, 'settings', 'site'))
+      ]);
+      adminData = {
+        exams: eSnap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)),
+        users: uSnap.docs.map(d => ({ id: d.id, ...d.data() })),
+        attempts: aSnap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (b.submittedAt || 0) - (a.submittedAt || 0)),
+        teachers: tSnap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0))
+      };
+      if (sSnap.exists()) settings = normalizeSettings(sSnap.data());
+    } else {
+      const [eSnap, aSnap, sSnap] = await Promise.all([
+        getDocs(query(collection(db, 'exams'), where('ownerUid', '==', adminUser.uid))),
+        getDocs(query(collection(db, 'attempts'), where('examOwnerUid', '==', adminUser.uid))),
+        getDoc(doc(db, 'settings', 'site'))
+      ]);
+      adminData = {
+        exams: eSnap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)),
+        users: [],
+        attempts: aSnap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (b.submittedAt || 0) - (a.submittedAt || 0)),
+        teachers: []
+      };
+      if (sSnap.exists()) settings = normalizeSettings(sSnap.data());
+    }
   } catch (err) {
     console.error(err);
-    adminError = 'অ্যাডমিন ডেটা পড়া যাচ্ছে না। সম্ভবত Firestore Rules-এ আপনার UID বসানো হয়নি, অথবা rules প্রকাশ হয়নি। SETUP-BN.md-এর ধাপ ৩ দেখুন।';
+    adminError = 'ড্যাশবোর্ডের তথ্য পড়া যাচ্ছে না। Firestore Rules নতুন করে প্রকাশ করা হয়েছে কি না দেখুন। SETUP-BN.md দেখুন।';
   }
   adminLoading = false;
   render();
@@ -1585,7 +1670,8 @@ function storageEstimate() {
   const parts = [
     ['পরীক্ষা (প্রশ্নসহ)', size(adminData.exams)],
     ['প্রার্থী', size(adminData.users)],
-    ['Attempt ও ফলাফল', size(adminData.attempts)]
+    ['Attempt ও ফলাফল', size(adminData.attempts)],
+    ['শিক্ষক', size(adminData.teachers || [])]
   ];
   const total = parts.reduce((s, [, v]) => s + v, 0);
   return { parts, total, limit: 1024 * 1024 * 1024 };
@@ -1595,8 +1681,16 @@ const fmtBytes = b => b < 1024 ? bn(b) + ' B'
   : num(r1(b / 1024 / 1024)) + ' MB';
 
 function vAdmin(section = 'overview') {
-  setMeta('অ্যাডমিন | Quiz Barry'); setRobots(true);
+  setMeta(isTeacher() ? 'শিক্ষক ড্যাশবোর্ড | Quiz Barry' : 'অ্যাডমিন | Quiz Barry'); setRobots(true);
   if (!adminUser) return vAdminLogin();
+  if (!adminRole && !adminLoading && !adminError) loadAdmin();
+  if (adminRole && !canManageExams()) return vTeacherWaiting();
+  if (isTeacher() && ['users','settings','teachers'].includes(section)) {
+    return shell(`<div class="panel enter" style="margin-top:48px;text-align:center">
+      <h2>এই অংশটি শুধু সুপার অ্যাডমিনের জন্য</h2>
+      <p class="muted" style="margin:12px 0 18px">শিক্ষক হিসেবে আপনি নিজের পরীক্ষা ও নিজের পরীক্ষার ফলাফল দেখতে পারবেন।</p>
+      <a class="btn primary" href="${BASE}/admin">আমার ড্যাশবোর্ডে যান</a></div>`, '', 'overview');
+  }
   if (!adminData && !adminLoading && !adminError) loadAdmin();
   if (adminLoading || !adminData) {
     return shell(`<div class="panel enter" style="margin-top:48px">${adminError
@@ -1607,7 +1701,7 @@ function vAdmin(section = 'overview') {
          <button class="btn ghost" data-act="adminOut">বের হন</button></div>`
       : empty('অ্যাডমিন ডেটা লোড হচ্ছে…')}</div>`, '', section);
   }
-  const { exams: allExams, users, attempts } = adminData;
+  const { exams: allExams, users, attempts, teachers = [] } = adminData;
   const list = allExams.filter(e => ui.trash ? e.trashed : !e.trashed);
   const live = allExams.filter(e => state(e) === 'live').length;
   const pointAttempts = attempts.filter(a => !a.practice && a.status === 'submitted');
@@ -1623,41 +1717,44 @@ function vAdmin(section = 'overview') {
     .slice(0, 100);
   const recent = allExams.filter(e => !e.trashed).slice(0, 5);
   const head = (title, sub) => `<div class="sec enter">
-    <div><p class="kicker">অ্যাডমিন · ${esc(adminUser.email || '')}</p>
+    <div><p class="kicker">${isTeacher() ? 'শিক্ষক' : 'সুপার অ্যাডমিন'} · ${esc(isTeacher() ? (teacherProfile?.name || adminUser.email || '') : (adminUser.email || ''))}</p>
       <h1 style="font-size:clamp(25px,3.2vw,32px)">${title}</h1>
       ${sub ? `<p class="muted" style="margin-top:6px">${sub}</p>` : ''}</div>
     <div class="row"><button class="btn sm" data-act="adminReload">${icon('refresh')}হালনাগাদ</button></div>
   </div>`;
   if (section === 'overview') {
     return shell(`
-    ${head('ড্যাশবোর্ড', 'সবকিছু এক নজরে দেখুন। বাকি কাজ মেনু থেকে বেছে নিন।')}
+    ${head('ড্যাশবোর্ড', isTeacher() ? 'আপনার পরীক্ষা ও ফলাফল এক নজরে দেখুন।' : 'সবকিছু এক নজরে দেখুন। বাকি কাজ মেনু থেকে বেছে নিন।')}
     <div class="stats enter enter-d" style="margin-top:0">
-      ${stat('মোট পরীক্ষা', bn(allExams.filter(e => !e.trashed).length))}
-      ${stat('চলমান', bn(live))}${stat('প্রার্থী', bn(users.length))}
+      ${stat(isTeacher() ? 'আমার পরীক্ষা' : 'মোট পরীক্ষা', bn(allExams.filter(e => !e.trashed).length))}
+      ${stat('চলমান', bn(live))}${isSuper() ? stat('প্রার্থী', bn(users.length)) : ''}
+      ${isSuper() ? stat('শিক্ষক', bn(teachers.filter(x => x.status === 'active').length)) : ''}
       ${stat('মোট অংশগ্রহণ', bn(pointAttempts.length))}${stat('গত ২৪ ঘণ্টা', bn(today))}
     </div>
+    ${isSuper() && teachers.some(x => x.status === 'pending') ? `<p class="notice" style="margin-top:16px">${icon('info')}<span><b>${bn(teachers.filter(x => x.status === 'pending').length)} জন শিক্ষক</b> অনুমোদনের অপেক্ষায় আছেন। <a href="${BASE}/admin/teachers">শিক্ষক তালিকা দেখুন</a></span></p>` : ''}
     <div class="admin-quick">
       <a href="${BASE}/admin/new">${icon('plus')}নতুন পরীক্ষা</a>
-      <a href="${BASE}/admin/exams">${icon('book')}সব পরীক্ষা</a>
-      <a href="${BASE}/admin/users">${icon('users')}ইউজার</a>
+      <a href="${BASE}/admin/exams">${icon('book')}${isTeacher() ? 'আমার পরীক্ষা' : 'সব পরীক্ষা'}</a>
+      ${isSuper() ? `<a href="${BASE}/admin/users">${icon('users')}ইউজার</a>
+      <a href="${BASE}/admin/teachers">${icon('users')}শিক্ষক</a>` : ''}
       <a href="${BASE}/admin/results">${icon('chart')}ফলাফল</a>
-      <a href="${BASE}/admin/settings" data-admin-anchor="notice">${icon('info')}নোটিশ পপআপ</a>
-      <a href="${BASE}/admin/settings">${icon('gear')}সিস্টেম সেটিংস</a>
+      ${isSuper() ? `<a href="${BASE}/admin/settings" data-admin-anchor="notice">${icon('info')}নোটিশ পপআপ</a>
+      <a href="${BASE}/admin/settings">${icon('gear')}সিস্টেম সেটিংস</a>` : `<a href="${BASE}/">${icon('eye')}সাইট দেখুন</a>`}
     </div>
     <div class="sec"><div><p class="kicker">সাম্প্রতিক</p><h2>শেষ পরীক্ষাগুলো</h2></div>
-      <a class="btn sm" href="${BASE}/admin/exams">সব দেখুন</a></div>
+      <a class="btn sm" href="${BASE}/admin/exams">${isTeacher() ? 'আমার সব পরীক্ষা' : 'সব দেখুন'}</a></div>
     <div class="panel" style="padding:8px 20px">
       ${recent.length ? `<div class="table-wrap"><table><thead><tr><th>পরীক্ষা</th><th>অবস্থা</th><th class="hide-sm">অংশগ্রহণ</th><th></th></tr></thead><tbody>
       ${recent.map(e => `<tr>
         <td><a href="${BASE}/admin/exam/${e.id}" style="font-weight:600;text-decoration:none">${esc(e.title || 'নামহীন পরীক্ষা')}</a>
-          <div class="muted" style="font-size:13px">${bn((e.questions || []).length)} / ${bn(e.declared || 0)} টি প্রশ্ন${e.pinEnabled ? ' · PIN চালু' : ''}</div></td>
+          <div class="muted" style="font-size:13px">${bn((e.questions || []).length)} / ${bn(e.declared || 0)} টি প্রশ্ন${e.pinEnabled ? ' · PIN চালু' : ''}${isSuper() && e.ownerName ? ' · ' + esc(e.ownerName) : ''}</div></td>
         <td>${badge(state(e))}</td><td class="hide-sm">${bn(attCount(e.id))}</td>
         <td style="text-align:right"><a class="btn sm" href="${BASE}/admin/exam/${e.id}">সম্পাদনা</a></td></tr>`).join('')}
       </tbody></table></div>` : empty('এখনো কোনো পরীক্ষা নেই। "নতুন পরীক্ষা" দিয়ে শুরু করুন।')}
     </div>`, '', 'overview');
   }
   if (section === 'exams') {
-    return shell(`${head('পরীক্ষা', 'সব পরীক্ষা এখানে পাবেন। ট্র্যাশও এখান থেকেই দেখা যাবে।')}
+    return shell(`${head(isTeacher() ? 'আমার পরীক্ষা' : 'পরীক্ষা', isTeacher() ? 'শুধু আপনার তৈরি পরীক্ষাগুলো এখানে পাবেন। ট্র্যাশও এখান থেকেই দেখা যাবে।' : 'সব পরীক্ষা এখানে পাবেন। ট্র্যাশও এখান থেকেই দেখা যাবে।')}
     <div class="row" style="margin-bottom:14px"><a class="btn primary sm" href="${BASE}/admin/new">${icon('plus')}নতুন পরীক্ষা</a></div>
 
   <div class="sec"><div><p class="kicker">সব পরীক্ষা</p><h2>তালিকা</h2></div>
@@ -1666,7 +1763,7 @@ function vAdmin(section = 'overview') {
     ${list.length ? `<div class="table-wrap"><table><thead><tr><th>পরীক্ষা</th><th>অবস্থা</th><th class="hide-sm">অংশগ্রহণ</th><th></th></tr></thead><tbody>
     ${list.map(e => `<tr>
       <td><a href="${BASE}/admin/exam/${e.id}" style="font-weight:600;text-decoration:none">${esc(e.title || 'নামহীন পরীক্ষা')}</a>
-        <div class="muted" style="font-size:13px">${bn((e.questions || []).length)} / ${bn(e.declared || 0)} টি প্রশ্ন${e.pinEnabled ? ' · PIN চালু' : ''}</div></td>
+        <div class="muted" style="font-size:13px">${bn((e.questions || []).length)} / ${bn(e.declared || 0)} টি প্রশ্ন${e.pinEnabled ? ' · PIN চালু' : ''}${isSuper() && e.ownerName ? ' · ' + esc(e.ownerName) : ''}</div></td>
       <td>${badge(state(e))}</td><td class="hide-sm">${bn(attCount(e.id))}</td>
       <td style="text-align:right"><div class="row" style="justify-content:flex-end">${e.trashed
         ? `<button class="btn sm" data-act="restore" data-id="${e.id}">ফিরিয়ে আনুন</button>
@@ -1700,7 +1797,7 @@ function vAdmin(section = 'overview') {
 `, '', 'users');
   }
   if (section === 'results') {
-    return shell(`${head('ফলাফল', 'সব অংশগ্রহণের ফলাফল এক জায়গায়।')}
+    return shell(`${head('ফলাফল', isTeacher() ? 'শুধু আপনার পরীক্ষাগুলোর ফলাফল এখানে দেখা যাবে।' : 'সব অংশগ্রহণের ফলাফল এক জায়গায়।')}
 
   <div class="sec"><div><p class="kicker">ফলাফল</p><h2>সব অংশগ্রহণ</h2></div>
     <label class="search" style="max-width:280px"><span class="sr">ফলাফল খুঁজুন</span>${icon('search')}
@@ -1714,6 +1811,29 @@ function vAdmin(section = 'overview') {
       </tbody></table></div>`
     : empty('এখনো কেউ পরীক্ষা জমা দেননি।')}</div>
 `, '', 'results');
+  }
+  if (section === 'teachers') {
+    const tq = ui.teacherQ.trim().toLowerCase();
+    const shownTeachers = teachers.filter(x => !tq || (x.name || '').toLowerCase().includes(tq) || (x.email || '').toLowerCase().includes(tq));
+    const statusLabel = s => s === 'active' ? 'চালু' : s === 'disabled' ? 'বন্ধ' : 'অনুমোদনের অপেক্ষায়';
+    return shell(`${head('শিক্ষক', 'শিক্ষকদের অনুমোদন দিন, দরকার হলে বন্ধ করুন। শিক্ষক শুধু নিজের পরীক্ষা ও ফলাফল দেখতে পারবেন।')}
+  <div class="sec"><div><p class="kicker">শিক্ষক</p><h2>শিক্ষকের তালিকা</h2></div>
+    <label class="search" style="max-width:280px"><span class="sr">শিক্ষক খুঁজুন</span>${icon('search')}
+      <input id="teacherq" type="search" placeholder="নাম বা ইমেইল…" value="${esc(ui.teacherQ)}"></label></div>
+  <div class="panel" style="padding:8px 20px">${shownTeachers.length
+    ? `<div class="table-wrap"><table><thead><tr><th>শিক্ষক</th><th>অবস্থা</th><th class="hide-sm">পরীক্ষা</th><th></th></tr></thead><tbody>
+      ${shownTeachers.map(x => `<tr><td><b>${esc(x.name || 'নাম নেই')}</b><div class="muted" style="font-size:13px">${esc(x.email || '')}</div></td>
+        <td><span class="tag">${statusLabel(x.status)}</span></td>
+        <td class="hide-sm">${bn(allExams.filter(e => e.ownerUid === x.id && !e.trashed).length)}</td>
+        <td style="text-align:right"><div class="row" style="justify-content:flex-end">
+          ${x.status !== 'active' ? `<button class="btn sm primary" data-act="teacherStatus" data-id="${esc(x.id)}" data-v="active">অনুমোদন দিন</button>` : ''}
+          ${x.status === 'active' ? `<button class="btn sm ghost danger" data-act="teacherStatus" data-id="${esc(x.id)}" data-v="disabled">বন্ধ করুন</button>` : ''}
+          <button class="btn sm ghost danger" data-act="teacherDelete" data-id="${esc(x.id)}">মুছুন</button>
+        </div></td></tr>`).join('')}
+      </tbody></table></div>`
+    : empty('এখনো কোনো শিক্ষক আবেদন করেননি। শিক্ষক লগইন পাতা থেকে অ্যাকাউন্ট খুললে এখানে দেখা যাবে।')}</div>
+  <p class="hint" style="margin:10px 4px">শিক্ষক মুছে ফেললে তাঁর আগের পরীক্ষাগুলো সাইটে থেকে যাবে, কিন্তু তিনি আর ড্যাশবোর্ডে ঢুকতে পারবেন না।</p>
+`, '', 'teachers');
   }
   // settings
   return shell(`${head('সিস্টেম সেটিংস', 'সাইটের সব নিয়ম এখান থেকে বদলানো যাবে।')}
@@ -1922,17 +2042,21 @@ function blankExam() {
     correctMark: settings.defaultCorrectMark, wrongMark: settings.defaultWrongMark,
     blankMark: settings.defaultBlankMark, cutPct: settings.defaultCutPct, declared:10, published:false, trashed:false, scheduledAt:null,
     expiresAt:null, resultMode:'instant', pinEnabled:false, _pinHash:null, _pinSalt:null,
+    ownerUid: adminUser ? adminUser.uid : '', ownerName: ownerNameNow(),
     createdAt: Date.now(), questions: [] };
 }
 async function loadEditor(id) {
   edLoading = true; render();
   try {
-    const [eSnap, kSnap] = await Promise.all([
-      getDoc(doc(db, 'exams', id)),
-      getDoc(doc(db, 'answerKeys', id))
-    ]);
+    const eSnap = await getDoc(doc(db, 'exams', id));
     if (!eSnap.exists()) { ed = null; edFor = id; edLoading = false; render(); return; }
     const exam = { id, ...eSnap.data() };
+    if (isTeacher() && exam.ownerUid !== adminUser.uid) {
+      ed = null; edFor = id; edLoading = false;
+      toast('এই পরীক্ষাটি আপনার নয়। শিক্ষক শুধু নিজের পরীক্ষা বদলাতে পারবেন।', 'alert');
+      render(); return;
+    }
+    const kSnap = await getDoc(doc(db, 'answerKeys', id));
     const key = kSnap.exists() ? kSnap.data() : { answers:{}, explanations:{}, pinHash:null, pinSalt:null };
     exam.questions = (exam.questions || []).map(q => ({
       ...q, ans: (key.answers || {})[q.id] ?? 0, exp: (key.explanations || {})[q.id] || ''
@@ -1971,6 +2095,8 @@ async function saveExam(publish) {
       scheduledAt: ed.scheduledAt || null, expiresAt: ed.expiresAt || null,
       resultMode: ed.resultMode || 'instant', pinEnabled: !!ed.pinEnabled,
       questionCount: ed.questions.length, subjects,
+      ownerUid: ed.ownerUid || adminUser.uid,
+      ownerName: ed.ownerName || ownerNameNow(),
       // প্রশ্নে সঠিক উত্তর বা ব্যাখ্যা নেই। ওগুলো শুধু answerKeys-এ থাকে।
       questions: ed.questions.map(q => ({ id: q.id, subject: q.subject, text: q.text, opts: q.opts })),
       createdAt: ed.createdAt || Date.now(), updatedAt: Date.now()
@@ -2020,6 +2146,9 @@ async function saveExam(publish) {
 function vEditor(id) {
   setMeta('পরীক্ষা সম্পাদনা | Quiz Barry'); setRobots(true);
   if (!adminUser) return vAdminLogin();
+  if (!adminRole && !adminLoading) loadAdmin();
+  if (adminRole && !canManageExams()) return vTeacherWaiting();
+  if (!canManageExams()) return shell(empty('ড্যাশবোর্ড লোড হচ্ছে…'));
   if (!id) {
     if (!ed || edFor !== 'new') { ed = blankExam(); edFor = 'new'; ui.flashPin = null; ui.editQid = null; }
   } else if (edFor !== id && !edLoading) {
@@ -2322,6 +2451,7 @@ const ROUTES = [
   [/^\/admin$/, () => vAdmin('overview')],
   [/^\/admin\/exams$/, () => vAdmin('exams')],
   [/^\/admin\/users$/, () => vAdmin('users')],
+  [/^\/admin\/teachers$/, () => vAdmin('teachers')],
   [/^\/admin\/results$/, () => vAdmin('results')],
   [/^\/admin\/settings$/, () => vAdmin('settings')],
   [/^\/admin\/new$/, () => vEditor(null)],
@@ -2412,6 +2542,13 @@ function bindInputs() {
     render();
     const el = $('#resq'); if (el) { el.focus(); el.setSelectionRange(pos, pos); }
   });
+  const teacherq = $('#teacherq');
+  if (teacherq) teacherq.addEventListener('input', () => {
+    ui.teacherQ = teacherq.value;
+    const pos = teacherq.selectionStart;
+    render();
+    const el = $('#teacherq'); if (el) { el.focus(); el.setSelectionRange(pos, pos); }
+  });
   const uname = $('#uname');
   if (uname) {
     let deb = null;
@@ -2478,6 +2615,7 @@ document.addEventListener('click', async ev => {
     } else if (act === 'subj') { ui.subj = el.dataset.v; render(); }
     else if (act === 'board') { ui.board = el.dataset.v; render(); }
     else if (act === 'authTab') { ui.authTab = el.dataset.v; render(); }
+    else if (act === 'adminTab') { ui.adminTab = el.dataset.v; render(); }
     else if (act === 'copy') {
       await navigator.clipboard.writeText(el.dataset.copy || '');
       toast('কপি হয়েছে', 'check');
@@ -2534,8 +2672,8 @@ document.addEventListener('click', async ev => {
     else if (act === 'adminOut') {
       const ok = await confirmPopup({ title:'অ্যাডমিন থেকে বের হবেন?', msg:'আবার ঢুকতে ইমেইল ও পাসওয়ার্ড লাগবে।', okText:'বের হন', cancelText:'থাক', iconName:'logout' });
       if (!ok) return;
-      await signOut(auth); adminData = null; ed = null; edFor = null; to('//admin'); }
-    else if (act === 'adminReload') { adminData = null; adminError = ''; loadAdmin(); }
+      await signOut(auth); adminData = null; adminRole = null; teacherProfile = null; ed = null; edFor = null; to('/admin'); }
+    else if (act === 'adminReload') { adminData = null; adminRole = null; teacherProfile = null; adminError = ''; loadAdmin(); }
     else if (act === 'adminAnchor') {
       const target = document.getElementById(id);
       if (target) target.scrollIntoView({ behavior:'smooth', block:'start' });
@@ -2652,6 +2790,7 @@ document.addEventListener('click', async ev => {
       const batch = writeBatch(db);
       batch.set(doc(db, 'exams', newId), {
         ...Object.fromEntries(Object.entries(src).filter(([k])=>k!=='id')), title: (src.title || 'পরীক্ষা') + ' (কপি)',
+        ownerUid: adminUser.uid, ownerName: ownerNameNow(),
         published: false, trashed: false, pinEnabled: false,
         createdAt: Date.now(), updatedAt: Date.now()
       });
@@ -2661,6 +2800,25 @@ document.addEventListener('click', async ev => {
       });
       await batch.commit();
       toast('কপি তৈরি হয়েছে। PIN বন্ধ রাখা হয়েছে, দরকার হলে নতুন PIN বসান।', 'check');
+      adminData = null; loadAdmin();
+    } else if (act === 'teacherStatus') {
+      if (!isSuper()) return;
+      const teacher = (adminData.teachers || []).find(x => x.id === id);
+      const next = el.dataset.v;
+      if (next === 'disabled') {
+        const ok = await confirmPopup({ title:'শিক্ষক বন্ধ করবেন?', msg:`${teacher?.name || 'শিক্ষক'} আর ড্যাশবোর্ডে ঢুকতে পারবেন না। তাঁর আগের পরীক্ষাগুলো সাইটে থেকে যাবে।`, okText:'বন্ধ করুন', cancelText:'থাক', danger:true });
+        if (!ok) return;
+      }
+      await updateDoc(doc(db, 'teachers', id), { status: next, updatedAt: Date.now() });
+      toast(next === 'active' ? 'শিক্ষক অনুমোদন পেয়েছেন। এখন তিনি ড্যাশবোর্ডে ঢুকতে পারবেন।' : 'শিক্ষক বন্ধ করা হয়েছে।', 'check');
+      adminData = null; loadAdmin();
+    } else if (act === 'teacherDelete') {
+      if (!isSuper()) return;
+      const teacher = (adminData.teachers || []).find(x => x.id === id);
+      const ok = await confirmPopup({ title:'শিক্ষক মুছে ফেলবেন?', msg:`${teacher?.name || 'শিক্ষক'}-এর শিক্ষক অ্যাকাউন্ট মুছে যাবে। তাঁর আগের পরীক্ষাগুলো সাইটে থেকে যাবে।`, okText:'মুছে ফেলুন', cancelText:'থাক', danger:true });
+      if (!ok) return;
+      await deleteDoc(doc(db, 'teachers', id));
+      toast('শিক্ষক মুছে ফেলা হয়েছে।', 'check');
       adminData = null; loadAdmin();
     } else if (act === 'toggleUser') {
       const u = adminData.users.find(x => x.username === id);
@@ -2744,14 +2902,53 @@ document.addEventListener('submit', async ev => {
     } else if (kind === 'adminLogin') {
       ui.busy = true; render();
       try {
+        adminRole = null; teacherProfile = null; adminData = null;
         await signInWithEmailAndPassword(auth,
           String(fd.get('email') || '').trim(), String(fd.get('password') || ''));
-        toast('অ্যাডমিন হিসেবে প্রবেশ হয়েছে', 'check');
+        toast('প্রবেশ হয়েছে', 'check');
       } catch (err) {
         console.error(err);
-        toast('ইমেইল বা পাসওয়ার্ড মিলছে না। Firebase Authentication-এ Email/Password চালু ও অ্যাডমিন ইউজার তৈরি আছে কি না দেখুন।', 'alert');
+        toast('ইমেইল বা পাসওয়ার্ড মিলছে না। আবার যাচাই করে লিখুন।', 'alert');
       }
       ui.busy = false; render();
+    } else if (kind === 'teacherRegister' || kind === 'teacherApply') {
+      const name = String(fd.get('name') || '').trim();
+      if (!name) { toast('আপনার নাম লিখুন।', 'alert'); return; }
+      ui.busy = true; render();
+      try {
+        let user = adminUser;
+        if (kind === 'teacherRegister') {
+          const email = String(fd.get('email') || '').trim();
+          const password = String(fd.get('password') || '');
+          if (password.length < 6) { toast('পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে।', 'alert'); ui.busy = false; render(); return; }
+          if (password !== String(fd.get('password2') || '')) { toast('দুইবার লেখা পাসওয়ার্ড মিলছে না।', 'alert'); ui.busy = false; render(); return; }
+          adminRole = null; teacherProfile = null; adminData = null; teacherRegistering = true;
+          const cred = await createUserWithEmailAndPassword(auth, email, password);
+          user = cred.user;
+        }
+        await setDoc(doc(db, 'teachers', user.uid), {
+          name, email: user.email || String(fd.get('email') || '').trim(),
+          status: 'pending', createdAt: Date.now(), updatedAt: Date.now()
+        });
+        adminRole = 'pending';
+        teacherProfile = { id: user.uid, name, email: user.email || '', status: 'pending' };
+        adminData = { exams: [], users: [], attempts: [], teachers: [] };
+        teacherRegistering = false;
+        ui.busy = false; render();
+        await infoPopup({
+          title:'আবেদন পৌঁছেছে',
+          msg:'আপনার শিক্ষক অ্যাকাউন্ট তৈরি হয়েছে। সুপার অ্যাডমিন অনুমোদন দিলেই ড্যাশবোর্ড খুলবে। অনুমোদনের পর এই পাতায় এসে হালনাগাদ চাপুন।',
+          buttons:[{ label:'ঠিক আছে', value:true, primary:true }]
+        });
+      } catch (err) {
+        console.error(err);
+        teacherRegistering = false;
+        ui.busy = false;
+        toast(err.code === 'auth/email-already-in-use'
+          ? 'এই ইমেইলে আগেই অ্যাকাউন্ট আছে। লগইন ট্যাব থেকে প্রবেশ করুন।'
+          : 'অ্যাকাউন্ট খোলা যাচ্ছে না। ইমেইল ও পাসওয়ার্ড যাচাই করে আবার চেষ্টা করুন।', 'alert');
+        render();
+      }
     } else if (kind === 'meta') {
       ed.title = String(fd.get('title') || '').trim();
       ed.desc = String(fd.get('desc') || '').trim();
@@ -2799,6 +2996,7 @@ document.addEventListener('submit', async ev => {
       }
       render();
     } else if (kind === 'settings') {
+      if (!isSuper()) { toast('সিস্টেম সেটিংস শুধু সুপার অ্যাডমিন বদলাতে পারবেন।', 'alert'); return; }
       const data = normalizeSettings({
         siteName: String(fd.get('siteName') || 'Quiz Barry').trim() || 'Quiz Barry',
         notice: String(fd.get('notice') || '').trim(),
@@ -2880,8 +3078,10 @@ document.addEventListener('click', ev => {
 });
 addEventListener('scroll', syncHeader, { passive: true });
 onAuthStateChanged(auth, user => {
+  const changed = (adminUser?.uid || null) !== (user?.uid || null);
   adminUser = user;
-  if (user && routePath().startsWith('/admin')) { adminData = null; loadAdmin(); }
+  if (changed) { adminRole = null; teacherProfile = null; adminData = null; ed = null; edFor = null; }
+  if (user && routePath().startsWith('/admin')) loadAdmin();
   render();
 });
 render();

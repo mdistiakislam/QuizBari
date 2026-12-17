@@ -1,67 +1,116 @@
 rules_version = '2';
 
 // ============================================================
-// Quiz Barry — Firestore Rules
+// Quiz Barry, Firestore Rules
 //
-// অ্যাডমিন UID বসানো হয়ে গেছে (Md Istiak Islam)।
-// শুধু এই UID-র অ্যাকাউন্টই অ্যাডমিন ড্যাশবোর্ডের ডেটা
-// পড়তে/লিখতে পারবে।
+// সুপার অ্যাডমিন: Md Istiak Islam, নিচের UID। সবকিছু তাঁর হাতে।
+// শিক্ষক: teachers/{uid} নথিতে status active থাকলে শুধু নিজের
+// পরীক্ষা বানাতে, বদলাতে ও নিজের পরীক্ষার ফলাফল দেখতে পারবেন।
+// শিক্ষক নিজে নিজেকে অনুমোদন দিতে পারবেন না। অনুমোদন শুধু
+// সুপার অ্যাডমিন ড্যাশবোর্ড থেকে দেবেন।
 //
 // নীতি: ক্লায়েন্টকে বিশ্বাস নয়।
-// - প্রকাশিত পরীক্ষা, লিডারবোর্ড ও সাইট সেটিংস সবাই পড়তে পারবে।
-// - সঠিক উত্তর (answerKeys), ইউজার, attempt, rate limit —
-//   ক্লায়েন্ট থেকে কেউ পড়তে/লিখতে পারবে না (শুধু অ্যাডমিন)।
-// - প্রার্থীর সব কাজ Cloudflare Worker দিয়ে হয়; Worker service
-//   account ব্যবহার করে, তাই এই rules তাকে আটকায় না।
+// প্রকাশিত পরীক্ষা, লিডারবোর্ড ও সাইট সেটিংস সবাই পড়তে পারবে।
+// সঠিক উত্তর, প্রার্থীর তথ্য ও rate limit সাধারণ ক্লায়েন্টে যাবে না।
+// প্রার্থীর সব কাজ Cloudflare Worker দিয়ে হয়। Worker service
+// account ব্যবহার করে, তাই এই rules তাকে আটকায় না।
 // ============================================================
 
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    function isAdmin() {
-      return request.auth != null
+    function signedIn() {
+      return request.auth != null;
+    }
+    function isSuperAdmin() {
+      return signedIn()
         && request.auth.uid == 'JXyRVImWtAS3uDItu3goPPovGID3';
     }
+    function teacherDoc() {
+      return get(/databases/$(database)/documents/teachers/$(request.auth.uid)).data;
+    }
+    function isTeacher() {
+      return signedIn()
+        && exists(/databases/$(database)/documents/teachers/$(request.auth.uid))
+        && teacherDoc().status == 'active';
+    }
+    function examAfter(examId) {
+      return getAfter(/databases/$(database)/documents/exams/$(examId)).data;
+    }
+    function examBefore(examId) {
+      return get(/databases/$(database)/documents/exams/$(examId)).data;
+    }
 
-    // পরীক্ষা: প্রকাশিত হলে সবাই পড়তে পারবে; অ্যাডমিন সব পারবে
+    // শিক্ষক: নিজের আবেদন তৈরি ও পড়া যাবে। অনুমোদন শুধু সুপার অ্যাডমিনের।
+    match /teachers/{uid} {
+      allow get: if isSuperAdmin() || (signedIn() && request.auth.uid == uid);
+      allow list: if isSuperAdmin();
+      allow create: if signedIn() && request.auth.uid == uid
+        && request.resource.data.status == 'pending'
+        && request.resource.data.keys().hasOnly(['name', 'email', 'status', 'createdAt', 'updatedAt'])
+        && request.resource.data.name is string && request.resource.data.name.size() <= 80
+        && request.resource.data.email is string && request.resource.data.email.size() <= 120;
+      allow update, delete: if isSuperAdmin();
+    }
+
+    // পরীক্ষা: প্রকাশিত হলে সবাই পড়তে পারবে।
+    // শিক্ষক শুধু নিজের পরীক্ষা পড়তে ও বদলাতে পারবেন, মালিক বদলানো যাবে না।
     match /exams/{examId} {
-      allow get, list: if resource.data.published == true || isAdmin();
-      allow create, update, delete: if isAdmin();
+      allow get, list: if resource.data.published == true
+        || isSuperAdmin()
+        || (isTeacher() && resource.data.ownerUid == request.auth.uid);
+      allow create: if isSuperAdmin()
+        || (isTeacher() && request.resource.data.ownerUid == request.auth.uid);
+      allow update: if isSuperAdmin()
+        || (isTeacher()
+          && resource.data.ownerUid == request.auth.uid
+          && request.resource.data.ownerUid == resource.data.ownerUid);
+      allow delete: if isSuperAdmin()
+        || (isTeacher() && resource.data.ownerUid == request.auth.uid);
     }
 
-    // সঠিক উত্তর, ব্যাখ্যা, PIN hash — শুধু অ্যাডমিন (ক্লায়েন্টে)
+    // সঠিক উত্তর, ব্যাখ্যা, PIN hash: সুপার অ্যাডমিন সব, শিক্ষক শুধু নিজের পরীক্ষার।
+    // batch সেভে পরীক্ষা একই সঙ্গে তৈরি হতে পারে, তাই লেখার সময় getAfter দেখা হয়।
     match /answerKeys/{examId} {
-      allow read, write: if isAdmin();
+      allow get: if isSuperAdmin()
+        || (isTeacher() && examBefore(examId).ownerUid == request.auth.uid);
+      allow list: if isSuperAdmin();
+      allow create, update: if isSuperAdmin()
+        || (isTeacher() && examAfter(examId).ownerUid == request.auth.uid);
+      allow delete: if isSuperAdmin()
+        || (isTeacher() && examBefore(examId).ownerUid == request.auth.uid);
     }
 
-    // প্রার্থীর তথ্য (রিকভারি কোডের hashসহ) — শুধু অ্যাডমিন
+    // প্রার্থীর তথ্য: শুধু সুপার অ্যাডমিন। শিক্ষক ফলাফলে নাম ও ইউজারনেম দেখবেন।
     match /users/{username} {
-      allow read, write: if isAdmin();
+      allow read, write: if isSuperAdmin();
     }
 
-    // পরীক্ষার attempt ও ফলাফল — শুধু অ্যাডমিন
+    // ফলাফল: সুপার অ্যাডমিন সব, শিক্ষক শুধু নিজের পরীক্ষার ফলাফল।
     match /attempts/{attemptId} {
-      allow read, write: if isAdmin();
+      allow get, list: if isSuperAdmin()
+        || (isTeacher() && resource.data.examOwnerUid == request.auth.uid);
+      allow create, update, delete: if isSuperAdmin();
     }
 
-    // PIN / লগইন rate limit — শুধু অ্যাডমিন
+    // PIN ও লগইন rate limit: শুধু সুপার অ্যাডমিন ও Worker।
     match /rateLimits/{key} {
-      allow read, write: if isAdmin();
+      allow read, write: if isSuperAdmin();
     }
 
-    // লিডারবোর্ড: সবাই পড়তে পারবে, লিখবে Worker (বা অ্যাডমিন)
+    // লিডারবোর্ড: সবাই পড়তে পারবে, লিখবে Worker বা সুপার অ্যাডমিন।
     match /leaderboardSummary/{docId} {
       allow get, list: if true;
-      allow create, update, delete: if isAdmin();
+      allow create, update, delete: if isSuperAdmin();
     }
 
-    // সাইট সেটিংস (নাম, নোটিশ): সবাই পড়তে পারবে, বদলাবেন অ্যাডমিন
+    // সাইট সেটিংস: সবাই পড়তে পারবে, বদলাবেন শুধু সুপার অ্যাডমিন।
     match /settings/{docId} {
       allow get, list: if true;
-      allow create, update, delete: if isAdmin();
+      allow create, update, delete: if isSuperAdmin();
     }
 
-    // বাকি সব বন্ধ
+    // বাকি সব বন্ধ।
     match /{document=**} {
       allow read, write: if false;
     }

@@ -10,6 +10,7 @@
    সঠিক উত্তর (answerKeys) কখনো ক্লায়েন্টে যায় না, শুধু resultMode অনুমতি দিলে। */
 
 const PROJECT = 'quizbari-eea14';
+const SUPER_ADMIN_UID = 'JXyRVImWtAS3uDItu3goPPovGID3';
 const FS = `https://firestore.googleapis.com/v1/projects/${PROJECT}/databases/(default)/documents`;
 const UNAME = /^[a-z0-9_.]{4,20}$/;
 const CODE = /^\d{4,6}$/;
@@ -380,6 +381,7 @@ export default {
           }
           await rateClear(env, key);
         }
+        const examOwnerUid = exam.ownerUid || SUPER_ADMIN_UID;
         const pointId = `${examId}_${username}`;
         const existing = await getDoc(env, 'attempts/' + pointId);
         let attemptId, practice, startedAt;
@@ -390,13 +392,13 @@ export default {
           practice = true; startedAt = now;
           attemptId = `${examId}_${username}_p${now}`;
           await setDoc(env, 'attempts/' + attemptId, {
-            examId, username, name: user.name, practice: true, status: 'started',
+            examId, examOwnerUid, username, name: user.name, practice: true, status: 'started',
             startedAt, submittedAt: null
           });
         } else {
           practice = false; startedAt = now; attemptId = pointId;
           await setDoc(env, 'attempts/' + attemptId, {
-            examId, username, name: user.name, practice: false, status: 'started',
+            examId, examOwnerUid, username, name: user.name, practice: false, status: 'started',
             startedAt, submittedAt: null
           });
         }
@@ -448,7 +450,8 @@ export default {
         const max = r1(questions.length * correctMark);
         const pct = max ? r1(score / max * 100) : 0;
         const result = {
-          ...attempt, status: 'submitted', submittedAt: now,
+          ...attempt, examOwnerUid: exam.ownerUid || attempt.examOwnerUid || SUPER_ADMIN_UID,
+          status: 'submitted', submittedAt: now,
           secs: Math.max(0, Math.round((now - attempt.startedAt) / 1000)),
           answers, correct, wrong, blank, score, max, pct, perSubject: per
         };
