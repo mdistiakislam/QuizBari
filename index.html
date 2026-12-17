@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Quiz Bari | সম্পূর্ণ ফ্রি MCQ পরীক্ষা ও প্রস্তুতি যাচাই</title>
+<title>Quiz Barry | সম্পূর্ণ ফ্রি MCQ পরীক্ষা ও প্রস্তুতি যাচাই</title>
 <meta name="description" content="অ্যাকাউন্ট ছাড়াই ফ্রি MCQ পরীক্ষা দিন। সঙ্গে সঙ্গে ফলাফল, বিষয়ভিত্তিক বিশ্লেষণ ও লিডারবোর্ড। চাকরির প্রস্তুতি ও শিক্ষার্থীদের জন্য।">
 <meta name="robots" content="index, follow">
 <meta name="theme-color" content="#f6f5f0" media="(prefers-color-scheme: light)">
@@ -369,224 +369,210 @@ tbody tr:hover{background:var(--surface2)}
 <div id="app"></div>
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-<script>
-/*
-  Quiz Barry, ডেমো সংস্করণ।
-  সব ডেটা এখন ব্রাউজারের localStorage-এ থাকে।
-  প্রোডাকশনে স্কোরিং, PIN যাচাই, লগইন চেষ্টার সীমা ও উত্তরের চাবি Cloudflare Worker ও Firestore-এ যাবে।
-  gradeOnServer, submitAttempt ও blockCheck ফাংশন তখন Worker-এর অংশ হবে।
-*/
+<script type="module">
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
+import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
+import { getFirestore, collection, doc, getDoc, getDocs, query, where, writeBatch, updateDoc, setDoc, deleteDoc, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
 
-const KEY='qb_store_v3', DKEY='qb_draft_';
-const SUBJECTS=['সাধারণ জ্ঞান','বাংলা','গণিত','ইংরেজি','ICT','বিজ্ঞান'];
-const RESERVED=['admin','barry','quizbarry','support','root','owner','null','undefined'];
-const UNAME=/^[a-z0-9_]{4,20}$/, CODE=/^\d{4,6}$/;
-const ADMIN_PASSCODE='demo2026'; // শুধু ডেমোর জন্য। Firebase লগইন বসলে এটি সরে যাবে।
-const STATUS={draft:'খসড়া',scheduled:'খোলার অপেক্ষায়',live:'চলমান',closed:'শেষ',trash:'ট্র্যাশ'};
-const LETTERS=['ক','খ','গ','ঘ'];
-const ICONS=['book','pencil','ruler','scale','globe','calc','flask','atom','cap','bulb','notebook','nib','compass'];
-const RING=2*Math.PI*78;
+/* ============================================================
+   Quiz Barry — production
+   অ্যাডমিন: Firebase Auth (Email/Password) শুধু ইসতিয়াকের জন্য।
+   প্রার্থী: Firebase Auth নয় — ইউজারনেম + রিকভারি কোড, Worker যাচাই করে।
+   স্কোর কখনো ব্রাউজারে হিসাব হয় না। WORKER_URL ফাঁকা থাকলে
+   পরীক্ষা দেওয়া বন্ধ থাকবে, ভুল/অনিরাপদ হিসাব চলবে না।
+   ============================================================ */
+const WORKER_URL = ''; // ← Cloudflare Worker deploy করে তার URL এখানে বসান (SETUP-BN.md দেখুন)
 
-const $=(s,r=document)=>r.querySelector(s);
-const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const bn=v=>String(v).replace(/\d/g,d=>'০১২৩৪৫৬৭৮৯'[d]);
-const r1=n=>Math.round(n*10)/10;
-const num=n=>bn(Number.isInteger(n)?n:r1(n).toFixed(1));
-const uid=p=>p+Math.random().toString(36).slice(2,9);
-const fmtDate=t=>new Intl.DateTimeFormat('bn-BD',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Dhaka'}).format(t);
-const mmss=s=>bn(`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`);
-const tsOf=v=>v?new Date(v).getTime():null;
-const localInput=t=>t?new Date(t-new Date(t).getTimezoneOffset()*60000).toISOString().slice(0,16):'';
-const initial=n=>esc((String(n||'?').trim()[0]||'?').toUpperCase());
-async function hash(t){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(String(t)));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
-const icon=(n,cls='ic')=>`<svg class="${cls}" aria-hidden="true"><use href="#i-${n}"/></svg>`;
+const firebaseConfig = {
+  apiKey: 'AIzaSyAPLbYX37QzXXC8KoWvSNOyuTajhgGeYy4',
+  authDomain: 'quizbari-eea14.firebaseapp.com',
+  projectId: 'quizbari-eea14',
+  storageBucket: 'quizbari-eea14.firebasestorage.app',
+  messagingSenderId: '716110582686',
+  appId: '1:716110582686:web:2f22fd86e68f19be6c3c8f',
+  measurementId: 'G-0PSTC7W1HZ'
+};
+const fbApp = initializeApp(firebaseConfig);
+const auth = getAuth(fbApp);
+const db = getFirestore(fbApp);
 
-/* ---------- ডেটা ---------- */
-function seedExams(){
-  const Q=(subject,text,opts,ans,exp)=>({id:uid('q'),subject,text,opts,ans,exp:exp||''});
-  return [
-    {id:'gk01',title:'বাংলাদেশ বিষয়ক সাধারণ জ্ঞান',desc:'জাতীয় প্রতীক, ইতিহাস ও মৌলিক তথ্য নিয়ে ছোট একটি যাচাই।',icon:'globe',minutes:10,correctMark:1,wrongMark:0.5,blankMark:0,cutPct:50,declared:5,published:true,trashed:false,scheduledAt:null,expiresAt:null,resultMode:'instant',pinHash:null,createdAt:Date.now(),
-     questions:[
-      Q('সাধারণ জ্ঞান','জাতীয় সংসদ ভবনের নকশা কে করেন?',['লুই আই কান','ফ্রাঙ্ক লয়েড রাইট','ল কর্বুজিয়ে','এডওয়ার্ড স্টোন'],0,'জাতীয় সংসদ ভবনের নকশা করেন স্থপতি লুই আই কান।'),
-      Q('সাধারণ জ্ঞান','বাংলাদেশ কোন বছরে স্বাধীনতা অর্জন করে?',['১৯৭০','১৯৭১','১৯৭২','১৯৭৫'],1,'১৬ ডিসেম্বর ১৯৭১ সালে বিজয় অর্জিত হয়।'),
-      Q('সাধারণ জ্ঞান','বাংলাদেশের জাতীয় ফল কোনটি?',['আম','কাঁঠাল','লিচু','জাম'],1),
-      Q('সাধারণ জ্ঞান','বাংলাদেশের জাতীয় পাখি কোনটি?',['দোয়েল','ময়না','শালিক','কোকিল'],0),
-      Q('সাধারণ জ্ঞান','বাংলাদেশের মুদ্রার নাম কী?',['রুপি','টাকা','দিনার','ডলার'],1)
-     ]},
-    {id:'mix01',title:'মিশ্র প্রস্তুতি: বাংলা ও গণিত',desc:'বাংলা ব্যাকরণ ও সহজ গণিতের মিশ্র সেট।',icon:'calc',minutes:0,correctMark:1,wrongMark:0.5,blankMark:0,cutPct:40,declared:6,published:true,trashed:false,scheduledAt:null,expiresAt:null,resultMode:'after',pinHash:null,createdAt:Date.now(),
-     questions:[
-      Q('বাংলা','আকাশ শব্দের বিপরীত শব্দ কোনটি?',['মাটি','পাতাল','সাগর','মেঘ'],1),
-      Q('বাংলা','জল শব্দের সমার্থক শব্দ কোনটি?',['নদী','সাগর','পানি','মেঘ'],2),
-      Q('বাংলা','নিচের কোনটি তৎসম শব্দ?',['বাড়ি','চাঁদ','চন্দ্র','ভাত'],2),
-      Q('গণিত','২৫ এর বর্গ কত?',['৫২৫','৬১৫','৬২৫','৬৫০'],2),
-      Q('গণিত','ত্রিভুজের তিন কোণের সমষ্টি কত ডিগ্রি?',['৯০','১৮০','২৭০','৩৬০'],1),
-      Q('গণিত','১২০ এর ২৫ শতাংশ কত?',['২০','৩০','৪০','২৫'],1)
-     ]}
-  ];
+const SUBJECTS = ['সাধারণ জ্ঞান','বাংলা','গণিত','ইংরেজি','ICT','বিজ্ঞান'];
+const RESERVED = ['admin','barry','quizbarry','support','root','owner','null','undefined'];
+const UNAME = /^[a-z0-9_.]{4,20}$/, CODE = /^\d{4,6}$/;
+const STATUS = { draft:'খসড়া', scheduled:'খোলার অপেক্ষায়', live:'চলমান', closed:'শেষ', trash:'ট্র্যাশ' };
+const LETTERS = ['ক','খ','গ','ঘ'];
+const ICONS = ['book','pencil','ruler','scale','globe','calc','flask','atom','cap','bulb','notebook','nib','compass'];
+const RING = 2 * Math.PI * 78;
+const PBKDF2_ITER = 60000; // worker.js-এর সঙ্গে মিলতে হবে
+
+const $ = (s, r = document) => r.querySelector(s);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const bn = v => String(v).replace(/\d/g, d => '০১২৩৪৫৬৭৮৯'[d]);
+const r1 = n => Math.round(n * 10) / 10;
+const num = n => bn(Number.isInteger(n) ? n : r1(n).toFixed(1));
+const uid = p => p + Math.random().toString(36).slice(2, 9);
+const fmtDate = t => new Intl.DateTimeFormat('bn-BD', { dateStyle:'medium', timeStyle:'short', timeZone:'Asia/Dhaka' }).format(t);
+const mmss = s => bn(`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`);
+const localInput = t => t ? new Date(t - new Date(t).getTimezoneOffset()*60000).toISOString().slice(0,16) : '';
+const initial = n => esc((String(n || '?').trim()[0] || '?').toUpperCase());
+const icon = (n, cls='ic') => `<svg class="${cls}" aria-hidden="true"><use href="#i-${n}"/></svg>`;
+const hexOf = buf => [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2,'0')).join('');
+async function hashSecret(secret, saltHex) {
+  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(String(secret)), 'PBKDF2', false, ['deriveBits']);
+  const salt = new Uint8Array((saltHex.match(/../g) || []).map(x => parseInt(x, 16)));
+  const bits = await crypto.subtle.deriveBits({ name:'PBKDF2', salt, iterations: PBKDF2_ITER, hash:'SHA-256' }, key, 256);
+  return hexOf(bits);
 }
-function seed(){return {exams:seedExams(),users:[],attempts:[],session:null,admin:false,theme:'light',blocks:{}}}
-function read(){
-  try{
-    const d=JSON.parse(localStorage.getItem(KEY));
-    if(d&&Array.isArray(d.exams)){d.theme=d.theme==='dark'?'dark':'light';d.blocks=d.blocks||{};return d}
-  }catch(_){}
-  return seed();
-}
-let db=read();
-function persist(){try{localStorage.setItem(KEY,JSON.stringify(db))}catch(_){toast('ব্রাউজারে ডেটা সেভ করা যাচ্ছে না')}}
+const randHex = n => hexOf(crypto.getRandomValues(new Uint8Array(n)).buffer);
 
-const getExam=id=>db.exams.find(e=>e.id===id);
-const me=()=>db.users.find(u=>u.id===db.session)||null;
-const draftOf=id=>{try{return JSON.parse(localStorage.getItem(DKEY+id))}catch(_){return null}};
-const saveDraft=d=>{try{localStorage.setItem(DKEY+d.examId,JSON.stringify(d))}catch(_){}};
-const curDraft=()=>draftOf(ui.examId);
-function state(e){
-  if(e.trashed)return 'trash';
-  if(!e.published)return 'draft';
-  const now=Date.now();
-  if(e.scheduledAt&&now<e.scheduledAt)return 'scheduled';
-  if(e.expiresAt&&now>e.expiresAt)return 'closed';
+/* ---------- অবস্থা ---------- */
+let theme = localStorage.getItem('qb_theme') || 'light';
+let session = null;
+try { session = JSON.parse(localStorage.getItem('qb_session')); } catch (_) {}
+let exams = [], boardRows = [], settings = { siteName:'Quiz Barry', notice:'' };
+let loading = true, loadError = '';
+let adminUser = null, adminData = null, adminLoading = false, adminError = '';
+let ed = null, edFor = null, edLoading = false;
+let myAttempts = null, myLoading = false;
+let timer = null, lastH = '', fresh = true, tt = null;
+const ui = { q:'', subj:'সব', confirm:false, board:'all', boardRowsCache:{}, trash:false,
+  flashPin:null, next:null, authTab:'login', justRegistered:null, lastSubject:'',
+  examId:null, qkey:'', editQid:null, userQ:'', resQ:'', review:{}, busy:false };
+const app = $('#app');
+const to = h => { location.hash = h; };
+const me = () => session;
+const getExam = id => exams.find(e => e.id === id) || (adminData ? adminData.exams.find(e => e.id === id) : null);
+const examSubjects = e => [...new Set((e.questions || []).map(q => q.subject))];
+function state(e) {
+  if (!e) return 'draft';
+  if (e.trashed) return 'trash';
+  if (!e.published) return 'draft';
+  const now = Date.now();
+  if (e.scheduledAt && now < e.scheduledAt) return 'scheduled';
+  if (e.expiresAt && now >= e.expiresAt) return 'closed';
   return 'live';
 }
-const examSubjects=e=>[...new Set(e.questions.map(q=>q.subject))];
-const attCount=id=>db.attempts.filter(a=>a.examId===id&&!a.practice).length;
-const hasPoint=(examId,userId)=>db.attempts.some(a=>a.examId===examId&&a.userId===userId&&!a.practice);
-function newExam(){return {id:uid('e'),title:'',desc:'',icon:'book',minutes:0,correctMark:1,wrongMark:0.5,blankMark:0,cutPct:50,declared:10,published:false,trashed:false,scheduledAt:null,expiresAt:null,resultMode:'instant',pinHash:null,createdAt:Date.now(),questions:[]}}
+const draftOf = id => { try { return JSON.parse(localStorage.getItem('qb_draft_' + id)); } catch (_) { return null; } };
+const saveDraft = d => { try { localStorage.setItem('qb_draft_' + d.examId, JSON.stringify(d)); } catch (_) {} };
+const clearDraft = id => localStorage.removeItem('qb_draft_' + id);
+function resultsCache() { try { return JSON.parse(localStorage.getItem('qb_results')) || {}; } catch (_) { return {}; } }
+function saveResultCache(attemptId, data) {
+  const all = resultsCache(); all[attemptId] = data;
+  try { localStorage.setItem('qb_results', JSON.stringify(all)); } catch (_) {}
+}
+function toast(m, ico = 'info') {
+  const t = $('#toast');
+  t.innerHTML = `${icon(ico)}<span>${esc(m)}</span>`;
+  t.classList.add('show');
+  clearTimeout(tt); tt = setTimeout(() => t.classList.remove('show'), 3200);
+}
+function applyTheme() { document.documentElement.dataset.theme = theme === 'dark' ? 'dark' : 'light'; }
+function setMeta(title, desc) {
+  document.title = title;
+  const set = (sel, attr, val) => { const m = document.querySelector(sel); if (m && val) m.setAttribute(attr, val); };
+  set('meta[name="description"]', 'content', desc);
+  set('meta[property="og:title"]', 'content', title);
+  set('meta[property="og:description"]', 'content', desc);
+}
+function setRobots(noindex) {
+  const m = document.querySelector('meta[name="robots"]');
+  if (m) m.setAttribute('content', noindex ? 'noindex, nofollow' : 'index, follow');
+}
 
-/* ---------- স্কোরিং (Worker-এর কাজ) ---------- */
-function gradeOnServer(exam,answers){
-  const per={};let c=0,w=0,b=0;
-  exam.questions.forEach(q=>{
-    if(!per[q.subject])per[q.subject]={c:0,t:0};
-    per[q.subject].t++;
-    const a=answers[q.id];
-    if(a===undefined||a===null){b++}
-    else if(a===q.ans){c++;per[q.subject].c++}
-    else w++;
+/* ---------- Worker API ---------- */
+async function api(path, body, method = 'POST', headers = {}) {
+  if (!WORKER_URL) throw new Error('সেটআপ অসম্পূর্ণ: Worker URL এখনো বসানো হয়নি। অ্যাডমিনকে জানান।');
+  const res = await fetch(WORKER_URL.replace(/\/+$/, '') + path, {
+    method,
+    headers: { 'content-type':'application/json', ...headers },
+    body: method === 'GET' ? undefined : JSON.stringify(body || {})
   });
-  const raw=c*exam.correctMark-w*exam.wrongMark+b*exam.blankMark;
-  const score=Math.max(0,r1(raw));
-  const max=exam.questions.length*exam.correctMark;
-  return {c,w,b,score,max,pct:max?r1(score/max*100):0,per};
-}
-function submitAttempt(examId,userId,answers,startedAt){
-  const exam=getExam(examId);
-  const now=Date.now();
-  if(exam.minutes&&now-startedAt>exam.minutes*60000+15000)throw new Error('সময় শেষ হয়ে গেছে, এখন আর উত্তর নেওয়া যাবে না');
-  const user=db.users.find(u=>u.id===userId);
-  const practice=hasPoint(examId,userId);
-  const id=practice?`${examId}_${userId}_p${now}`:`${examId}_${userId}`;
-  const g=gradeOnServer(exam,answers);
-  const att={id,examId,userId,name:user.name,username:user.username,practice,startedAt,submittedAt:now,secs:Math.round((now-startedAt)/1000),answers,...g};
-  db.attempts.push(att);
-  persist();
-  return att;
-}
-function examRank(a){
-  const list=db.attempts.filter(x=>x.examId===a.examId&&!x.practice).sort((x,y)=>y.pct-x.pct||x.secs-y.secs);
-  return list.findIndex(x=>x.id===a.id)+1;
-}
-function boardData(){
-  const m={};
-  db.attempts.forEach(a=>{
-    if(a.practice)return;
-    if(!m[a.userId])m[a.userId]={id:a.userId,name:a.name,username:a.username,n:0,sum:0,pts:0};
-    const u=m[a.userId];u.n++;u.sum+=a.pct;u.pts+=a.score;
-  });
-  return Object.values(m).map(u=>({...u,avg:u.n?r1(u.sum/u.n):0,pts:r1(u.pts)})).sort((a,b)=>b.avg-a.avg||b.pts-a.pts);
-}
-/* লগইন চেষ্টার সীমা (ক্লায়েন্ট-সাইড ডেমো, আসল সীমা Worker-এ) */
-function blockCheck(un){const b=db.blocks[un];return b&&b.until>Date.now()?Math.ceil((b.until-Date.now())/60000):0}
-function failed(un){const b=db.blocks[un]||{fails:0,until:0};b.fails++;if(b.fails>=5){b.until=Date.now()+10*60000;b.fails=0}db.blocks[un]=b;persist()}
-function cleared(un){delete db.blocks[un];persist()}
-
-/* ---------- UI ---------- */
-const ui={tab:'home',q:'',subj:'সব',confirm:false,board:'all',trash:false,flash:null,next:null,authTab:'login',justRegistered:null,lastSubject:'',examId:null,qkey:''};
-let timer=null,afterRender=null,tt=null,lastH=null,fresh=true;
-const app=$('#app');
-const to=h=>{location.hash=h};
-const empty=(t,extra='')=>`<div class="empty">${icon('book')}<div>${t}</div>${extra}</div>`;
-const badge=st=>`<span class="badge b-${st}">${STATUS[st]}</span>`;
-const stat=(l,v,cnt)=>`<div class="stat"><b${cnt!==undefined?` data-count="${cnt}"`:''}>${v}</b><span>${l}</span></div>`;
-function toast(m,ico='info'){const t=$('#toast');t.innerHTML=`${icon(ico)}<span>${esc(m)}</span>`;t.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('show'),2800)}
-function applyTheme(){document.documentElement.dataset.theme=db.theme==='dark'?'dark':'light'}
-function setMeta(title,desc){
-  document.title=title;
-  const set=(sel,attr,val)=>{const m=document.querySelector(sel);if(m)m.setAttribute(attr,val)};
-  if(desc){set('meta[name="description"]','content',desc);set('meta[property="og:description"]','content',desc);set('meta[name="twitter:description"]','content',desc)}
-  set('meta[property="og:title"]','content',title);
-  set('meta[name="twitter:title"]','content',title);
-  set('meta[property="og:url"]','content',location.href);
-}
-function setRobots(noindex){
-  let m=document.querySelector('meta[name="robots"]');
-  m.setAttribute('content',noindex?'noindex, nofollow':'index, follow');
-}
-function suggest(name){
-  let b=(name.normalize('NFKD').replace(/[^a-zA-Z0-9]/g,'').toLowerCase()||'user').slice(0,14);
-  if(b.length<4)b='user'+b;
-  let c;do{c=b+Math.floor(10+Math.random()*90)}while(db.users.some(x=>x.username===c));
-  return c;
+  let data = {};
+  try { data = await res.json(); } catch (_) {}
+  if (!res.ok || data.ok === false) throw new Error(data.error || 'সার্ভারে সমস্যা হয়েছে। আবার চেষ্টা করুন।');
+  return data;
 }
 
-function shell(inner,page=''){
-  const u=me();
-  const dark=db.theme==='dark';
+/* ---------- পাবলিক ডেটা লোড ---------- */
+async function loadPublic() {
+  loading = true; loadError = '';
+  try {
+    const [examSnap, boardSnap, setSnap] = await Promise.all([
+      getDocs(query(collection(db, 'exams'), where('published', '==', true))),
+      getDoc(doc(db, 'leaderboardSummary', 'current')),
+      getDoc(doc(db, 'settings', 'site'))
+    ]);
+    exams = examSnap.docs.map(d => ({ id: d.id, ...d.data() }))
+      .filter(e => !e.trashed)
+      .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+    boardRows = boardSnap.exists() ? (boardSnap.data().rows || []) : [];
+    if (setSnap.exists()) settings = { ...settings, ...setSnap.data() };
+  } catch (err) {
+    console.error(err);
+    loadError = 'ডেটা লোড করা যাচ্ছে না। ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।';
+  }
+  loading = false;
+  render();
+}
+
+/* ---------- খোলস (header/footer) ---------- */
+function shell(inner, page = '') {
+  const u = me();
+  const dark = theme === 'dark';
+  const siteName = settings.siteName || 'Quiz Barry';
   return `<header class="top"><div class="wrap bar">
-    <a class="brand" href="#/"><span class="mark" aria-hidden="true">QB</span><span class="name">Quiz Barry</span></a>
+    <a class="brand" href="#/"><span class="mark" aria-hidden="true">QB</span><span class="name">${esc(siteName)}</span></a>
     <nav class="nav" aria-label="প্রধান মেনু">
       <a class="link" href="#/" ${page==='home'?'aria-current="page"':''}>পরীক্ষা</a>
       <a class="link" href="#/board" ${page==='board'?'aria-current="page"':''}>লিডারবোর্ড</a>
-      ${u?`<a class="link hide-sm" href="#/me" ${page==='me'?'aria-current="page"':''}>আমার পাতা</a>`:''}
+      ${u ? `<a class="link hide-sm" href="#/me" ${page==='me'?'aria-current="page"':''}>আমার পাতা</a>` : ''}
       <button class="switch" role="switch" aria-checked="${dark}" data-act="theme" aria-label="অন্ধকার মোড">
-        <span class="track"><span class="knob">${dark?'<svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>':'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/></svg>'}</span></span>
+        <span class="track"><span class="knob">${dark
+          ? '<svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>'
+          : '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/></svg>'}</span></span>
         <span class="sw-label">অন্ধকার</span>
       </button>
-      ${u?`<a class="avatar" href="#/me" title="${esc(u.name)}">${initial(u.name)}</a>`:`<a class="btn primary sm" href="#/login">লগইন</a>`}
+      ${u ? `<a class="avatar" href="#/me" title="${esc(u.name)}">${initial(u.name)}</a>`
+          : `<a class="btn primary sm" href="#/login">লগইন</a>`}
     </nav></div></header>
+    ${settings.notice ? `<div class="wrap" style="margin-top:16px"><p class="notice">${icon('info')}<span>${esc(settings.notice)}</span></p></div>` : ''}
+    ${!WORKER_URL ? `<div class="wrap" style="margin-top:16px"><p class="notice">${icon('alert')}<span><b>সেটআপ চলছে।</b> পরীক্ষা দেওয়ার সার্ভার (Worker) এখনো যুক্ত হয়নি, তাই এখন পরীক্ষা শুরু করা যাবে না। অ্যাডমিন SETUP-BN.md অনুযায়ী সেটআপ শেষ করলে সব চালু হবে।</span></p></div>` : ''}
     <main class="wrap enter" id="main">${inner}</main>
     <footer class="foot">
       <div class="wrap foot-in">
-        <div><a class="brand" href="#/"><span class="mark" aria-hidden="true">QB</span><span>Quiz Barry</span></a>
-          <p style="margin-top:14px">সম্পূর্ণ ফ্রি MCQ পরীক্ষার ওয়েবসাইট। চাকরির প্রস্তুতি ও শিক্ষার্থীদের জন্য। কোনো পেমেন্ট, প্যাকেজ বা লুকানো ফিচার নেই।</p></div>
-        <div><h3>ওয়েবসাইট</h3><ul><li><a href="#/">সব পরীক্ষা</a></li><li><a href="#/board">লিডারবোর্ড</a></li><li><a href="#/login">লগইন</a></li></ul></div>
-        <div><h3>সহায়তা</h3><ul><li><a href="#/admin">অ্যাডমিন প্যানেল</a></li><li><a href="#/login">রিকভারি কোড ভুলে গেছেন?</a></li></ul></div>
+        <div><a class="brand" href="#/"><span class="mark" aria-hidden="true">QB</span><span>${esc(siteName)}</span></a>
+        <p class="muted" style="margin-top:10px;max-width:340px">সম্পূর্ণ ফ্রি MCQ পরীক্ষা। নিজের প্রস্তুতি যাচাই করুন, কোনো পেমেন্ট ছাড়াই।</p></div>
+        <div class="row"><a class="link" href="#/">পরীক্ষা</a><a class="link" href="#/board">লিডারবোর্ড</a><a class="link" href="#/admin">অ্যাডমিন</a></div>
       </div>
-      <div class="foot-bottom"><div class="wrap"><span>© ২০২৬ Quiz Barry</span><span>সব পরীক্ষা বিনামূল্যে</span></div></div>
+      <div class="foot-bottom"><div class="wrap"><span>© ২০২৬ ${esc(siteName)}</span><span>সব পরীক্ষা বিনামূল্যে</span></div></div>
     </footer>`;
 }
+const empty = (t, extra = '') => `<div class="empty">${icon('book')}<div>${t}</div>${extra}</div>`;
+const badge = st => `<span class="badge b-${st}">${STATUS[st]}</span>`;
+const stat = (l, v, cnt) => `<div class="stat"><b${cnt !== undefined ? ` data-count="${cnt}"` : ''}>${v}</b><span>${l}</span></div>`;
+const loadingHTML = () => shell(`<div class="panel enter" style="margin-top:48px;text-align:center">${empty('লোড হচ্ছে…')}</div>`);
 
-/* হোম */
-function liveList(){
-  return db.exams.filter(e=>state(e)==='live'
-    &&(ui.subj==='সব'||examSubjects(e).includes(ui.subj))
-    &&(!ui.q||e.title.toLowerCase().includes(ui.q.toLowerCase())));
-}
-function card(e){
-  const st=state(e);
+/* ---------- হোম ---------- */
+function card(e) {
+  const st = state(e);
   return `<a class="card" href="#/exam/${e.id}" aria-label="${esc(e.title)} পরীক্ষার বিবরণ">
-    <div class="card-top"><span class="card-ico">${icon(e.icon||'book')}</span><span class="free">ফ্রি</span></div>
+    <div class="card-top"><span class="card-ico">${icon(e.icon || 'book')}</span><span class="free">ফ্রি</span></div>
     <h3>${esc(e.title)}</h3>
-    <p>${esc(e.desc)}</p>
-    <div class="chips">${examSubjects(e).map(s=>`<span class="tag">${esc(s)}</span>`).join('')}</div>
-    <div class="meta"><span>${icon('book')}${bn(e.questions.length)} টি প্রশ্ন</span><span>${icon('clock')}${e.minutes?bn(e.minutes)+' মিনিট':'সময়সীমা নেই'}</span><span>${icon('check')}পাস ${bn(e.cutPct)}%</span></div>
-    ${e.expiresAt?`<span class="muted" style="font-size:13px">মেয়াদ শেষ: ${bn(fmtDate(e.expiresAt))}</span>`:''}
-    ${st==='closed'?`<span class="badge b-closed" style="align-self:flex-start">শেষ হয়েছে</span>`:''}
+    <p class="muted" style="margin:0">${esc(e.desc || '')}</p>
+    <div class="chips">${examSubjects(e).map(s => `<span class="tag">${esc(s)}</span>`).join('')}${e.pinEnabled ? `<span class="tag">${icon('lock')} PIN লাগবে</span>` : ''}</div>
+    <div class="meta"><span>${icon('book')}${bn((e.questions || []).length)} টি প্রশ্ন</span><span>${icon('clock')}${e.minutes ? bn(e.minutes) + ' মিনিট' : 'সময়সীমা নেই'}</span><span>${icon('check')}পাস ${bn(e.cutPct)}%</span></div>
+    ${e.expiresAt ? `<span class="muted" style="font-size:13px">মেয়াদ শেষ: ${bn(fmtDate(e.expiresAt))}</span>` : ''}
+    ${st === 'closed' ? `<span class="badge b-closed" style="align-self:flex-start">শেষ হয়েছে</span>` : ''}
+    ${st === 'scheduled' ? `<span class="badge b-scheduled" style="align-self:flex-start">খুলবে ${bn(fmtDate(e.scheduledAt))}</span>` : ''}
     <span class="card-go">${icon('arrow')}</span>
   </a>`;
 }
-function gridHTML(list){return list.length?list.map(card).join(''):empty(icon('search')+'এখন কোনো পরীক্ষা খোলা নেই। একটু পরে আবার দেখুন।')}
-function rankTable(rows){
+function rankTable(rows) {
   return `<div class="table-wrap"><table><thead><tr><th>র‍্যাংক</th><th>প্রার্থী</th><th>গড়</th><th class="hide-sm">মোট নম্বর</th><th class="hide-sm">পরীক্ষা</th></tr></thead><tbody>
-  ${rows.map((r,i)=>`<tr><td class="rank ${i<3?'podium':''}">${bn(i+1)}</td><td><b>${esc(r.name)}</b><div class="muted" style="font-size:13px">@${esc(r.username)}</div></td><td><b>${num(r.avg)}%</b></td><td class="hide-sm">${num(r.pts)}</td><td class="hide-sm">${bn(r.n)}</td></tr>`).join('')}
+  ${rows.map((r, i) => `<tr><td class="rank ${i<3?'podium':''}">${bn(i+1)}</td><td><b>${esc(r.name)}</b><div class="muted" style="font-size:13px">@${esc(r.username)}</div></td><td><b>${num(r.avg)}%</b></td><td class="hide-sm">${num(r.pts)}</td><td class="hide-sm">${bn(r.n)}</td></tr>`).join('')}
   </tbody></table></div>`;
 }
-function leaderPreview(){
-  const rows=boardData().filter(r=>r.n>=3).slice(0,5);
-  return `<div class="sec"><div><p class="kicker">র‍্যাংকিং</p><h2>শীর্ষ প্রার্থীরা</h2></div><a class="btn ghost sm" href="#/board">পুরো তালিকা ${icon('arrow')}</a></div>
-  <div class="panel" style="padding:8px 18px">${rows.length?rankTable(rows):empty(icon('trophy')+'এখনো কেউ তিনটি পরীক্ষা শেষ করেননি। তিনটি পরীক্ষা দিলেই গড়ের তালিকায় নাম উঠবে।')}</div>`;
-}
-function heroArt(){
+function heroArt() {
   return `<div class="hero-art" aria-hidden="true"><div class="stack-cards">
     <div class="sheet" style="--rot:-6deg;--ad:0s;top:44%;left:40%">
       <p class="q">বাংলাদেশের জাতীয় পাখি কোনটি?</p>
@@ -598,13 +584,19 @@ function heroArt(){
     </div>
   </div></div>`;
 }
-function vHome(){
-  setMeta('Quiz Barry | সম্পূর্ণ ফ্রি MCQ পরীক্ষা ও প্রস্তুতি যাচাই','অ্যাকাউন্ট ছাড়াই ফ্রি MCQ পরীক্ষা দিন। সঙ্গে সঙ্গে ফলাফল, বিষয়ভিত্তিক বিশ্লেষণ ও লিডারবোর্ড।');
-  const live=liveList();
-  const subjects=['সব',...new Set(db.exams.filter(e=>state(e)==='live').flatMap(examSubjects))];
-  const closed=db.exams.filter(e=>state(e)==='closed');
-  const people=db.users.length;
-  const total=db.attempts.filter(a=>!a.practice).length;
+function vHome() {
+  setMeta('Quiz Barry | সম্পূর্ণ ফ্রি MCQ পরীক্ষা ও প্রস্তুতি যাচাই',
+    'অ্যাকাউন্ট ছাড়াই ফ্রি MCQ পরীক্ষা দিন। সঙ্গে সঙ্গে ফলাফল, বিষয়ভিত্তিক বিশ্লেষণ ও লিডারবোর্ড।');
+  if (loading) return loadingHTML();
+  const live = exams.filter(e => state(e) === 'live' || state(e) === 'scheduled');
+  const closed = exams.filter(e => state(e) === 'closed');
+  const subjects = ['সব', ...new Set(exams.filter(e => state(e) === 'live').flatMap(examSubjects))];
+  const q = ui.q.trim().toLowerCase();
+  const filtered = live.filter(e =>
+    (ui.subj === 'সব' || examSubjects(e).includes(ui.subj)) &&
+    (!q || e.title.toLowerCase().includes(q) || (e.desc || '').toLowerCase().includes(q)));
+  const eligible = boardRows.filter(r => r.eligible || r.n >= 3);
+  const totalAttempts = boardRows.reduce((s, r) => s + (r.n || 0), 0);
   return shell(`
   <section class="hero" aria-labelledby="hero-title">
     <div class="enter">
@@ -618,436 +610,757 @@ function vHome(){
       <div class="stats-panel">
         <div class="stats-head"><span><i class="live-dot"></i>এখন চলছে</span><span>আজকের হালচাল</span></div>
         <div class="stats-list">
-          <div><b data-count="${live.length}">${bn(live.length)}</b><span>চলমান পরীক্ষা</span></div>
-          <div><b data-count="${people}">${bn(people)}</b><span>নিবন্ধিত প্রার্থী</span></div>
-          <div><b data-count="${total}">${bn(total)}</b><span>মোট অংশগ্রহণ</span></div>
+          <div class="spread"><span>চলমান পরীক্ষা</span><b>${bn(exams.filter(e => state(e) === 'live').length)} টি</b></div>
+          <div class="spread"><span>লিডারবোর্ডে প্রার্থী</span><b>${bn(eligible.length)} জন</b></div>
+          <div class="spread"><span>মোট অংশগ্রহণ</span><b>${bn(totalAttempts)} বার</b></div>
         </div>
       </div>
       ${heroArt()}
     </div>
   </section>
+  ${loadError ? `<p class="notice" style="margin-bottom:20px">${icon('alert')}<span>${esc(loadError)}</span></p>` : ''}
   <div class="toolbar enter enter-dd">
     <label class="search"><span class="sr">পরীক্ষা খুঁজুন</span>${icon('search')}
-      <input type="search" name="q" data-live="1" value="${esc(ui.q)}" placeholder="পরীক্ষার নাম লিখে খুঁজুন" autocomplete="off"></label>
-    <div class="chips" role="group" aria-label="বিষয় বেছে নিন">${subjects.map(s=>`<button class="chip" aria-pressed="${ui.subj===s}" data-act="subj" data-v="${esc(s)}">${esc(s)}</button>`).join('')}</div>
+      <input id="hq" type="search" placeholder="পরীক্ষা খুঁজুন…" value="${esc(ui.q)}" autocomplete="off"></label>
+    <div class="chips" role="group" aria-label="বিষয় বেছে নিন">${subjects.map(s =>
+      `<button class="chip" aria-pressed="${ui.subj === s}" data-act="subj" data-v="${esc(s)}">${esc(s)}</button>`).join('')}</div>
   </div>
-  <div class="sec"><div><p class="kicker">এখন খোলা আছে</p><h2>চলমান পরীক্ষা</h2></div><span class="muted" style="font-size:14px">${bn(live.length)} টি পরীক্ষা</span></div>
-  <div id="grid" class="grid">${gridHTML(live)}</div>
-  ${closed.length?`<div class="sec"><div><p class="kicker">ফলাফল দেখা যাবে</p><h2>শেষ হওয়া পরীক্ষা</h2></div></div><div class="grid">${closed.map(card).join('')}</div>`:''}
-  ${leaderPreview()}
-  `,'home');
+  <div class="sec"><div><p class="kicker">এখন খোলা আছে</p><h2>চলমান পরীক্ষা</h2></div><span class="muted" style="font-size:14px">${bn(filtered.length)} টি পরীক্ষা</span></div>
+  <div id="grid" class="grid">${filtered.length ? filtered.map(card).join('') : empty('এখন কোনো পরীক্ষা খোলা নেই। একটু পরে আবার দেখুন।')}</div>
+  ${closed.length ? `<div class="sec"><div><p class="kicker">ফলাফল দেখা যাবে</p><h2>শেষ হওয়া পরীক্ষা</h2></div></div><div class="grid">${closed.map(card).join('')}</div>` : ''}
+  <div class="sec"><div><p class="kicker">র‍্যাংকিং</p><h2>শীর্ষ প্রার্থীরা</h2></div><a class="btn ghost sm" href="#/board">পুরো তালিকা ${icon('arrow')}</a></div>
+  <div class="panel" style="padding:8px 18px">${eligible.length ? rankTable(eligible.slice(0, 5))
+    : empty('এখনো কেউ তিনটি পরীক্ষা শেষ করেননি। তিনটি পরীক্ষা দিলেই গড়ের তালিকায় নাম উঠবে।')}</div>
+  `, 'home');
 }
 
-/* পরীক্ষার বিবরণ */
-function vDetail(id){
-  const e=getExam(id);
-  const st=e&&state(e);
-  if(!e||st==='draft'||st==='trash'){setMeta('পরীক্ষা পাওয়া যায়নি | Quiz Barry');return shell(empty('পরীক্ষাটি পাওয়া যায়নি। লিংকটি আরেকবার দেখে নিন।'))}
-  setMeta(`${e.title} | Quiz Barry`,e.desc||`${e.title} পরীক্ষাটি ফ্রি। ${bn(e.questions.length)} টি MCQ প্রশ্ন।`);
-  const u=me();
-  const mine=u&&db.attempts.find(a=>a.examId===e.id&&a.userId===u.id&&!a.practice);
-  const link=location.href.split('#')[0]+'#/exam/'+e.id;
-  let cta='';
-  if(st==='live')cta=mine?`<a class="btn block" href="#/result/${mine.id}">আমার ফলাফল দেখুন ${icon('arrow')}</a>`:`<a class="btn primary block" href="#/exam/${e.id}/start">পরীক্ষা শুরু করুন ${icon('arrow')}</a>`;
-  if(st==='scheduled')cta=`<p class="notice">${icon('clock')}<span>এই পরীক্ষা ${bn(fmtDate(e.scheduledAt))} তারিখে খুলবে।</span></p>`;
-  if(st==='closed')cta=`<p class="notice">${icon('info')}<span>এই পরীক্ষার মেয়াদ শেষ হয়েছে। ফলাফল ও লিডারবোর্ড এখনো দেখা যাবে।</span></p>`;
-  const rules=[
-    `সঠিক উত্তরে ${num(e.correctMark)} নম্বর`,
-    e.wrongMark?`ভুল উত্তরে ${num(e.wrongMark)} নম্বর কাটা যাবে`:'ভুল উত্তরে কিছু কাটা যাবে না',
-    e.blankMark?`ফাঁকা প্রশ্নে ${num(Math.abs(e.blankMark))} নম্বর কাটা যাবে`:'ফাঁকা প্রশ্নে কিছু কাটা যাবে না',
-    'স্কোর শূন্যের নিচে নামে না',
-    `পাস নম্বর ${num(e.cutPct)}%`,
-    e.minutes?`সময় ${num(e.minutes)} মিনিট`:'কোনো সময়সীমা নেই'
+/* ---------- পরীক্ষার বিবরণ ---------- */
+function vDetail(id) {
+  if (loading) return loadingHTML();
+  const e = getExam(id);
+  if (!e || !e.published) return shell(empty('পরীক্ষাটি পাওয়া যায়নি।', '<div style="margin-top:14px"><a class="btn primary" href="#/">সব পরীক্ষা দেখুন</a></div>'));
+  setMeta(`${e.title} | Quiz Barry`, e.desc || 'সম্পূর্ণ ফ্রি MCQ পরীক্ষা দিন।');
+  const st = state(e);
+  const mine = Object.values(resultsCache()).find(r => r.examId === e.id && !r.practice);
+  const link = location.href.split('#')[0] + '#/exam/' + e.id;
+  let cta = '';
+  if (st === 'live') cta = mine
+    ? `<a class="btn block" href="#/result/${mine.attemptId}">আমার ফলাফল দেখুন ${icon('arrow')}</a>
+       <a class="btn ghost block" href="#/exam/${e.id}/start">অনুশীলন হিসেবে আবার দিন</a>`
+    : `<a class="btn primary block" href="#/exam/${e.id}/start">পরীক্ষা শুরু করুন ${icon('arrow')}</a>`;
+  if (st === 'scheduled') cta = `<p class="notice">${icon('clock')}<span>এই পরীক্ষা ${bn(fmtDate(e.scheduledAt))} তারিখে খুলবে।</span></p>`;
+  if (st === 'closed') cta = `<p class="notice">${icon('info')}<span>এই পরীক্ষার মেয়াদ শেষ হয়েছে। ফলাফল ও লিডারবোর্ড এখনো দেখা যাবে।</span></p>`;
+  const rules = [
+    `মোট ${bn((e.questions || []).length)} টি প্রশ্ন${e.minutes ? `, সময় ${bn(e.minutes)} মিনিট` : ', সময়সীমা নেই'}।`,
+    `সঠিক উত্তরে +${num(e.correctMark)} নম্বর, ভুল উত্তরে −${num(e.wrongMark)} নম্বর কাটা হবে।`,
+    e.blankMark ? `ফাঁকা প্রশ্নে ${num(Math.abs(e.blankMark))} নম্বর কাটা হবে।` : 'ফাঁকা প্রশ্নে কোনো নম্বর কাটা হবে না।',
+    `পাস নম্বর ${bn(e.cutPct)}%। স্কোর কখনো শূন্যের নিচে যাবে না।`,
+    'একবারই পয়েন্টের জন্য পরীক্ষা দেওয়া যাবে। পরে আবার দিলে অনুশীলন হিসেবে চলবে।',
+    e.pinEnabled ? 'এই পরীক্ষায় Exam PIN লাগবে। PIN শিক্ষক/অ্যাডমিনের কাছ থেকে নিন।' : 'এই পরীক্ষা সবার জন্য খোলা, PIN লাগবে না।',
+    e.expiresAt ? `মেয়াদ শেষ: ${bn(fmtDate(e.expiresAt))}` : 'এই পরীক্ষার কোনো মেয়াদ শেষ নেই।'
   ];
   return shell(`
   <section class="detail-head enter">
-    <div class="card-top" style="justify-content:flex-start;gap:12px"><span class="card-ico">${icon(e.icon||'book')}</span><span class="free">ফ্রি</span></div>
-    <h1>${esc(e.title)}</h1>
-    <p class="muted" style="max-width:640px;font-size:17px">${esc(e.desc)}</p>
-    <div class="chips" style="margin-top:16px">${examSubjects(e).map(s=>`<span class="tag">${esc(s)} ${bn(e.questions.filter(q=>q.subject===s).length)} টি</span>`).join('')}</div>
+    <div class="card-top" style="justify-content:flex-start;gap:12px"><span class="card-ico">${icon(e.icon || 'book')}</span><span class="free">ফ্রি</span>${badge(st)}</div>
+    <h1 style="margin-top:16px">${esc(e.title)}</h1>
+    <p class="muted" style="max-width:640px;font-size:17px">${esc(e.desc || '')}</p>
+    <div class="chips" style="margin-top:16px">${examSubjects(e).map(s =>
+      `<span class="tag">${esc(s)} ${bn(e.questions.filter(q => q.subject === s).length)} টি</span>`).join('')}</div>
   </section>
   <div class="split enter enter-d" style="margin-top:28px">
     <section class="panel">
       <p class="kicker">পরীক্ষার নিয়ম</p>
-      <ul class="list">${rules.map(r=>`<li>${icon('check')}<span>${r}</span></li>`).join('')}</ul>
-      ${e.resultMode==='after'?`<p class="notice" style="margin-top:22px">${icon('info')}<span>সঠিক উত্তর ও ব্যাখ্যা মেয়াদ শেষ হলে দেখা যাবে।</span></p>`:''}
+      <ul class="list">${rules.map(r => `<li>${icon('check')}<span>${esc(r)}</span></li>`).join('')}</ul>
+      ${e.resultMode === 'after' ? `<p class="notice" style="margin-top:22px">${icon('info')}<span>সঠিক উত্তর ও ব্যাখ্যা মেয়াদ শেষ হলে দেখা যাবে। স্কোর সঙ্গে সঙ্গেই পাবেন।</span></p>` : ''}
     </section>
     <aside class="panel stack">
-      <p class="kicker" style="margin:0">${mine?'আপনি আগেই অংশ নিয়েছেন':'শুরু করার জন্য প্রস্তুত'}</p>
+      <p class="kicker" style="margin:0">${mine ? 'আপনি আগেই অংশ নিয়েছেন' : 'শুরু করার জন্য প্রস্তুত'}</p>
       ${cta}
       <button class="btn ghost block" data-act="copy" data-copy="${esc(link)}">${icon('info')}পরীক্ষার লিংক কপি করুন</button>
     </aside>
   </div>`);
 }
 
-/* লগইন ও নিবন্ধন */
-function vAuth(){
-  setMeta('লগইন | Quiz Barry','Quiz Barry-তে লগইন করুন বা নতুন অ্যাকাউন্ট খুলুন।');
-  setRobots(true);
-  if(me()){const n=ui.next||'#/me';ui.next=null;to(n);return ''}
-  const u=ui.justRegistered;
-  if(u){
-    return shell(`<section class="auth"><div class="auth-side enter"><span class="free">অ্যাকাউন্ট তৈরি হয়েছে</span><h1 style="margin-top:18px">স্বাগতম, ${esc(u.name)}</h1><p>এই ইউজারনেম আর রিকভারি কোড লিখে রাখুন। নতুন ডিভাইসে ফিরে আসতে এই দুটি লাগবে।</p></div>
-    <div class="panel auth-card pop">
-      <p class="kicker">একটি কাজ বাকি</p>
-      <h2>আপনার ইউজারনেম</h2>
-      <p class="muted" style="margin-top:8px">এই ইউজারনেমেই আপনি লিডারবোর্ডে দেখা যাবেন।</p>
-      <div class="idbox"><span>@${esc(u.username)}</span><button class="btn sm" data-act="copy" data-copy="${esc(u.username)}">কপি</button></div>
-      <label class="check"><input type="checkbox" id="savedchk"> আমি ইউজারনেম ও রিকভারি কোড লিখে রেখেছি</label>
-      <button class="btn primary block" style="margin-top:16px" data-act="savedOk">এগিয়ে যান ${icon('arrow')}</button>
-    </div></section>`);
+/* ---------- প্রার্থীর লগইন / নিবন্ধন ---------- */
+function suggest(name) {
+  const base = String(name || '').toLowerCase().replace(/[^a-z0-9 ]/g, '').trim().split(/\s+/).filter(Boolean);
+  if (!base.length) return 'candidate' + Math.floor(100 + Math.random() * 900);
+  let s = base.join('_').slice(0, 16);
+  if (s.length < 4) s = (s + '2026').slice(0, 20);
+  return s;
+}
+function vAuth() {
+  setMeta('লগইন | Quiz Barry'); setRobots(true);
+  if (me()) { const n = ui.next || '#/me'; ui.next = null; setTimeout(() => to(n), 0); return shell(empty('আপনি লগইন আছেন…')); }
+  const u = ui.justRegistered;
+  if (u) {
+    return shell(`<section class="auth"><div class="auth-side enter"><span class="free">অ্যাকাউন্ট তৈরি হয়েছে</span>
+      <h1 style="margin-top:18px">স্বাগতম, ${esc(u.name)}</h1>
+      <p>এই ইউজারনেম আর রিকভারি কোড লিখে রাখুন। নতুন ডিভাইসে ফিরে আসতে এই দুটি লাগবে।</p></div>
+      <div class="panel auth-card pop">
+        <p class="kicker">একটি কাজ বাকি</p>
+        <p class="muted" style="margin-top:8px">এই ইউজারনেমেই আপনি লিডারবোর্ডে দেখা যাবেন।</p>
+        <div class="idbox"><span>@${esc(u.username)}</span><button class="btn sm" data-act="copy" data-copy="${esc(u.username)}">কপি</button></div>
+        <label class="check"><input type="checkbox" id="savedchk"> আমি ইউজারনেম ও রিকভারি কোড লিখে রেখেছি</label>
+        <button class="btn primary block" style="margin-top:16px" data-act="savedOk">এগিয়ে যান ${icon('arrow')}</button>
+      </div></section>`);
   }
-  const reg=ui.authTab==='register';
+  const reg = ui.authTab === 'register';
   return shell(`
   <section class="auth">
     <div class="auth-side enter">
       <p class="kicker">অ্যাকাউন্ট</p>
-      <h1>${reg?'নতুন অ্যাকাউন্ট খুলুন':'আবার স্বাগতম'}</h1>
-      <p>${reg?'নাম আর একটি ইউজারনেম বেছে নিন। ৪ থেকে ৬ সংখ্যার একটি রিকভারি কোড দিন। পাসওয়ার্ডের ঝামেলা নেই।':'আপনার ইউজারনেম ও রিকভারি কোড দিয়ে লগইন করুন। পয়েন্ট, ফলাফল ও র‍্যাংক এখানে জমা থাকবে।'}</p>
-      <div class="subject-row">${[['book','সাধারণ জ্ঞান'],['pencil','বাংলা'],['ruler','গণিত'],['flask','বিজ্ঞান'],['globe','ইংরেজি']].map(([i,t])=>`<span>${icon(i)}${t}</span>`).join('')}</div>
+      <h1 style="margin-top:14px">পাসওয়ার্ড ছাড়াই<br>পরীক্ষা দিন</h1>
+      <p class="lede">শুধু নাম, নিজের পছন্দের ইউজারনেম আর ৪–৬ সংখ্যার একটি রিকভারি কোড। ফোন নম্বর বা OTP লাগবে না।</p>
+      <div class="subject-row">${[['book','সাধারণ জ্ঞান'],['pencil','বাংলা'],['ruler','গণিত'],['flask','বিজ্ঞান'],['globe','ইংরেজি']].map(([i,t]) => `<span>${icon(i)}${t}</span>`).join('')}</div>
     </div>
     <div class="panel auth-card enter enter-d">
       <div class="tabs" role="tablist">
         <button role="tab" aria-selected="${!reg}" data-act="authTab" data-v="login">লগইন</button>
         <button role="tab" aria-selected="${reg}" data-act="authTab" data-v="register">নতুন অ্যাকাউন্ট</button>
       </div>
-      ${reg?`<form data-form="register" class="stack">
+      ${reg ? `<form data-form="register" class="stack">
         <label class="f">আপনার নাম<input name="name" maxlength="60" required autocomplete="name" placeholder="পুরো নাম লিখুন"></label>
         <label class="f">ইউজারনেম<input name="username" id="uname" maxlength="20" autocomplete="off" placeholder="যেমন rahim_2026"></label>
-        <p class="hint" id="uhint">না লিখলে নাম থেকে একটি ইউজারনেম সাজিয়ে দেওয়া হবে। ইংরেজি ছোট অক্ষর, সংখ্যা ও আন্ডারস্কোর চলবে।</p>
-        <label class="f">রিকভারি কোড (৪ থেকে ৬ সংখ্যা)<input name="code" inputmode="numeric" maxlength="6" required autocomplete="new-password" placeholder="যেমন ১২৩৪৫৬"></label>
+        <p class="hint" id="uhint">না লিখলে নাম থেকে একটি ইউজারনেম সাজিয়ে দেওয়া হবে। ইংরেজি ছোট অক্ষর, সংখ্যা, ডট ও আন্ডারস্কোর চলবে।</p>
+        <label class="f">রিকভারি কোড (৪ থেকে ৬ সংখ্যা)<input name="code" inputmode="numeric" maxlength="6" required autocomplete="new-password" placeholder="যেমন 123456"></label>
         <label class="f">কোডটি আবার লিখুন<input name="code2" inputmode="numeric" maxlength="6" required autocomplete="new-password"></label>
-        <button class="btn primary block">অ্যাকাউন্ট তৈরি করুন ${icon('arrow')}</button>
+        <p class="notice">${icon('alert')}<span>এই আইডি ও কোড পরবর্তী সব পরীক্ষা ও লিডারবোর্ডের জন্য লাগবে। কোথাও লিখে সংরক্ষণ করুন।</span></p>
+        <button class="btn primary block" ${ui.busy ? 'disabled' : ''}>অ্যাকাউন্ট তৈরি করুন ${icon('arrow')}</button>
       </form>`
-      :`<form data-form="login" class="stack">
+      : `<form data-form="login" class="stack">
         <label class="f">ইউজারনেম<input name="username" maxlength="20" autocomplete="username" required placeholder="আপনার ইউজারনেম"></label>
         <label class="f">রিকভারি কোড<input name="code" inputmode="numeric" maxlength="6" autocomplete="current-password" required placeholder="৪ থেকে ৬ সংখ্যা"></label>
-        <button class="btn primary block">লগইন করুন ${icon('arrow')}</button>
-        <p class="hint">কোড ভুলে গেলে অ্যাডমিনের সঙ্গে যোগাযোগ করুন।</p>
+        <button class="btn primary block" ${ui.busy ? 'disabled' : ''}>লগইন করুন ${icon('arrow')}</button>
+        <p class="hint">কোড ভুলে গেলে অ্যাডমিনের সঙ্গে যোগাযোগ করুন। একই ফোনে পরের বার কোড লাগবে না।</p>
       </form>`}
     </div>
   </section>`);
 }
 
-/* পরীক্ষা শুরুর পাতা */
-function vStart(id){
-  const e=getExam(id);
-  if(!e||state(e)!=='live'){setMeta('পরীক্ষা | Quiz Barry');return shell(empty('এই পরীক্ষা এখন খোলা নেই।'))}
-  const u=me();
-  if(!u){ui.next='#/exam/'+id+'/start';to('#/login');return ''}
-  setMeta(`${e.title} শুরু করুন | Quiz Barry`);
-  setRobots(true);
-  const prior=hasPoint(e.id,u.id);
+/* ---------- পরীক্ষা শুরু ---------- */
+function vStart(id) {
+  if (loading) return loadingHTML();
+  const e = getExam(id);
+  if (!e || state(e) !== 'live') return shell(empty('এই পরীক্ষা এখন খোলা নেই।', '<div style="margin-top:14px"><a class="btn primary" href="#/">সব পরীক্ষা দেখুন</a></div>'));
+  const u = me();
+  if (!u) { ui.next = '#/exam/' + id + '/start'; setTimeout(() => to('#/login'), 0); return shell(empty('আগে লগইন করুন…')); }
+  setMeta(`${e.title} | Quiz Barry`); setRobots(true);
+  const prior = Object.values(resultsCache()).some(r => r.examId === e.id && !r.practice);
+  const draft = draftOf(e.id);
   return shell(`
   <section class="auth" style="min-height:auto;padding:56px 0">
     <div class="auth-side enter">
       <p class="kicker">${esc(e.title)}</p>
-      <h1>প্রস্তুত হলে শুরু করুন</h1>
-      <p>${e.minutes?`এই পরীক্ষার সময় ${bn(e.minutes)} মিনিট। একবার শুরু হলে সময় থামে না।`:'এই পরীক্ষায় কোনো সময়সীমা নেই। নিজের গতিতে উত্তর দিন।'}</p>
-      <div class="subject-row">${examSubjects(e).map(s=>`<span>${icon('book')}${esc(s)}</span>`).join('')}</div>
+      <h1 style="margin-top:14px">পরীক্ষা শুরু করার আগে</h1>
+      <p class="lede">${bn((e.questions || []).length)} টি প্রশ্ন${e.minutes ? `, সময় ${bn(e.minutes)} মিনিট` : ', সময়সীমা নেই'}। শুরু করলে সার্ভারের সময় থেকে হিসাব চলবে।</p>
+      <div class="subject-row">${examSubjects(e).map(s => `<span>${icon('book')}${esc(s)}</span>`).join('')}</div>
     </div>
     <div class="panel auth-card enter enter-d">
       <p class="kicker">আপনি লগইন আছেন</p>
-      <h2>${esc(u.name)}</h2>
+      <h3>${esc(u.name)}</h3>
       <p class="muted" style="margin-bottom:20px">@${esc(u.username)}</p>
-      ${prior?`<p class="notice" style="margin-bottom:18px">${icon('info')}<span>আপনি আগেই এই পরীক্ষায় পয়েন্টের জন্য অংশ নিয়েছেন। এবার অনুশীলন হিসেবে চলবে, পয়েন্ট যোগ হবে না।</span></p>`:''}
+      ${prior ? `<p class="notice" style="margin-bottom:18px">${icon('info')}<span>আপনি আগেই এই পরীক্ষায় পয়েন্টের জন্য অংশ নিয়েছেন। এবার অনুশীলন হিসেবে চলবে, পয়েন্ট যোগ হবে না।</span></p>` : ''}
+      ${draft ? `<p class="notice" style="margin-bottom:18px">${icon('clock')}<span>আগের অসমাপ্ত উত্তর এই ফোনে আছে। শুরু করলে সেখান থেকেই চলবে, তবে সময় সার্ভারেই হিসাব হবে।</span></p>` : ''}
       <form data-form="start" data-id="${e.id}" class="stack">
-        ${e.pinHash?`<label class="f">Exam PIN<input name="pin" inputmode="numeric" maxlength="4" autocomplete="off" required placeholder="৪ সংখ্যার PIN"></label>`:''}
-        <button class="btn primary block">পরীক্ষা শুরু করুন ${icon('arrow')}</button>
+        ${e.pinEnabled ? `<label class="f">Exam PIN<input name="pin" inputmode="numeric" maxlength="6" autocomplete="off" required placeholder="শিক্ষকের দেওয়া PIN"></label>` : ''}
+        <button class="btn primary block" ${ui.busy ? 'disabled' : ''}>পরীক্ষা শুরু করুন ${icon('arrow')}</button>
         <button type="button" class="btn ghost block" data-act="logout">${icon('logout')}অন্য কেউ হলে বের হন</button>
       </form>
     </div>
   </section>`);
 }
 
-/* পরীক্ষা */
-function startTimer(e,d){
-  const el=$('#timer');
-  if(!el||!d.deadline)return;
-  const tick=()=>{
-    const left=Math.max(0,Math.ceil((d.deadline-Date.now())/1000));
-    el.textContent=mmss(left);
-    el.classList.toggle('warn',left<=60);
-    if(left===0){clearInterval(timer);timer=null;submitNow(true)}
+/* ---------- পরীক্ষা দেওয়া ---------- */
+function startTimer(e, d) {
+  const el = $('#timer');
+  if (!el || !d.deadline) return;
+  const tick = () => {
+    const left = Math.max(0, Math.ceil((d.deadline - Date.now()) / 1000));
+    el.textContent = mmss(left);
+    el.classList.toggle('low', left <= 60);
+    if (left <= 0) { clearInterval(timer); submitNow(true); }
   };
   tick();
-  timer=setInterval(tick,1000);
+  timer = setInterval(tick, 500);
 }
-function vTake(id){
-  const e=getExam(id),u=me();
-  if(!e||state(e)!=='live'){setMeta('পরীক্ষা | Quiz Barry');return shell(empty('এই পরীক্ষা এখন খোলা নেই।'))}
-  if(!u){ui.next='#/exam/'+id+'/start';to('#/login');return ''}
-  const d=draftOf(id);
-  if(!d||d.userId!==u.id){to('#/exam/'+id+'/start');return ''}
-  setMeta(`${e.title} | Quiz Barry`);
-  setRobots(true);
-  ui.examId=id;
-  const total=e.questions.length, q=e.questions[d.idx];
-  const answered=Object.keys(d.answers).length, blank=total-answered;
-  const prog=Math.round(answered/total*100);
-  const prior=hasPoint(id,u.id);
-  const key=id+':'+d.idx;
-  const enterQ=ui.qkey!==key;ui.qkey=key;
-  afterRender=()=>startTimer(e,d);
-  return shell(`
+function vTake(id) {
+  const e = getExam(id), u = me();
+  if (!e || !u) { setTimeout(() => to('#/exam/' + id), 0); return shell(empty('…')); }
+  const d = draftOf(id);
+  if (!d || d.username !== u.username) { setTimeout(() => to('#/exam/' + id + '/start'), 0); return shell(empty('আগে পরীক্ষা শুরু করুন…')); }
+  setMeta(`${e.title} | Quiz Barry`); setRobots(true);
+  const total = e.questions.length;
+  d.idx = Math.min(Math.max(0, d.idx || 0), total - 1);
+  const q = e.questions[d.idx];
+  const answered = Object.keys(d.answers).length, blank = total - answered;
+  const prog = Math.round(answered / total * 100);
+  const key = id + ':' + d.idx;
+  const enterQ = ui.qkey !== key; ui.qkey = key;
+  const html = shell(`
   <div class="spread enter" style="margin-top:32px">
-    <div><p class="kicker" style="margin:0">${esc(e.title)}</p><p class="qcount">প্রশ্ন ${bn(d.idx+1)} / ${bn(total)}</p></div>
-    <div class="timer" id="timer">${e.minutes?'':'সময়সীমা নেই'}</div>
+    <div><p class="kicker" style="margin:0">${esc(e.title)}${d.practice ? ' · অনুশীলন' : ''}</p><p class="qcount">প্রশ্ন ${bn(d.idx+1)} / ${bn(total)}</p></div>
+    <div class="timer" id="timer">${e.minutes ? '' : 'সময়সীমা নেই'}</div>
   </div>
-  ${prior?`<p class="hint" style="margin:10px 0 0">অনুশীলন মোড। এখানে পয়েন্ট যোগ হবে না।</p>`:''}
   <div class="bar-track" style="margin:20px 0 26px" role="progressbar" aria-valuenow="${prog}" aria-valuemin="0" aria-valuemax="100"><div class="bar-fill" data-w="${prog}"></div></div>
   <div class="split enter enter-d">
-    <section class="panel ${enterQ?'qin':''}" aria-live="polite">
+    <section class="panel ${enterQ ? 'qin' : ''}" aria-live="polite">
       <p class="subj">${esc(q.subject)}</p>
       <p class="qtext">${esc(q.text)}</p>
       <div class="opts" role="radiogroup" aria-label="উত্তরের অপশন">
-        ${q.opts.map((o,i)=>`<button class="opt" role="radio" aria-checked="${d.answers[q.id]===i}" data-act="pick" data-i="${i}"><span class="k">${LETTERS[i]}</span><span>${esc(o)}</span></button>`).join('')}
+        ${q.opts.map((o, i) => `<button class="opt" role="radio" aria-checked="${d.answers[q.id] === i}" data-act="pick" data-i="${i}"><span class="k">${LETTERS[i]}</span><span>${esc(o)}</span></button>`).join('')}
       </div>
       <div class="spread" style="margin-top:30px">
-        <button class="btn" data-act="prev" ${d.idx===0?'disabled':''}>${icon('arrow').replace('class="ic"','class="ic" style="transform:rotate(180deg)"')}আগের প্রশ্ন</button>
-        ${d.idx<total-1?`<button class="btn primary" data-act="next">পরের প্রশ্ন ${icon('arrow')}</button>`:`<button class="btn primary" data-act="finish">উত্তর জমা দিন ${icon('check')}</button>`}
+        <button class="btn" data-act="prev" ${d.idx === 0 ? 'disabled' : ''}>আগের প্রশ্ন</button>
+        ${d.idx < total - 1
+          ? `<button class="btn primary" data-act="next">পরের প্রশ্ন ${icon('arrow')}</button>`
+          : `<button class="btn primary" data-act="finish">উত্তর জমা দিন ${icon('check')}</button>`}
       </div>
-      ${ui.confirm?`<div class="notice pop" style="margin-top:20px;border-color:var(--accent);flex-direction:column"><p>আরও ${bn(blank)} টি প্রশ্নের উত্তর দেওয়া হয়নি। এখনই জমা দিতে চান?</p><div class="row"><button class="btn" data-act="cancelFinish">আরেকটু দেখি</button><button class="btn primary" data-act="submitNowBtn">হ্যাঁ, জমা দিন</button></div></div>`:''}
+      ${d.idx < total - 1 ? `<div style="margin-top:16px;text-align:right"><button class="btn ghost sm" data-act="finish">এখনই জমা দিন</button></div>` : ''}
+      ${ui.confirm ? `<div class="notice pop" style="margin-top:20px;flex-direction:column"><p>আরও ${bn(blank)} টি প্রশ্নের উত্তর দেওয়া হয়নি${e.blankMark ? `, ফাঁকা রাখলে ${num(Math.abs(e.blankMark))} করে নম্বর কাটা হবে` : ''}। এখনই জমা দিতে চান?</p><div class="row"><button class="btn" data-act="cancelFinish">আরেকটু দেখি</button><button class="btn primary" data-act="submitNowBtn" ${ui.busy ? 'disabled' : ''}>হ্যাঁ, জমা দিন</button></div></div>` : ''}
     </section>
     <aside class="panel sticky">
       <p class="muted" style="margin:0 0 16px;font-size:14px;font-weight:600">প্রশ্নের তালিকা</p>
-      <div class="nums">${e.questions.map((x,i)=>`<button class="num ${i===d.idx?'cur':''} ${d.answers[x.id]!==undefined?'done':''}" data-act="go" data-i="${i}" aria-label="প্রশ্ন ${bn(i+1)}">${bn(i+1)}</button>`).join('')}</div>
+      <div class="nums">${e.questions.map((x, i) => `<button class="num ${i === d.idx ? 'cur' : ''} ${d.answers[x.id] !== undefined ? 'done' : ''}" data-act="go" data-i="${i}" aria-label="প্রশ্ন ${bn(i+1)}">${bn(i+1)}</button>`).join('')}</div>
       <div class="legend"><span class="c">উত্তর দেওয়া</span><span class="d">বাকি</span></div>
+      <p class="hint" style="margin-top:16px">উত্তর এই ফোনে জমা থাকে। ব্রাউজার বন্ধ হলেও আবার এসে বাকিটা দেওয়া যাবে, তবে সময় চলতেই থাকবে।</p>
     </aside>
   </div>`);
+  setTimeout(() => startTimer(e, d), 0);
+  return html;
 }
-function submitNow(auto){
-  const d=curDraft();
-  if(!d)return;
-  try{
-    const a=submitAttempt(d.examId,d.userId,d.answers,d.startedAt);
-    localStorage.removeItem(DKEY+d.examId);
-    ui.confirm=false;ui.examId=null;ui.qkey='';
-    toast(auto?'সময় শেষ হয়েছে, উত্তর জমা হয়ে গেছে':'উত্তর জমা হয়েছে','check');
-    to('#/result/'+a.id);
-  }catch(err){toast(err.message,'alert')}
-}
-function beginExam(e,u){
-  ui.examId=e.id;ui.confirm=false;ui.qkey='';
-  let d=draftOf(e.id);
-  if(!d||d.userId!==u.id){
-    const now=Date.now();
-    d={examId:e.id,userId:u.id,startedAt:now,deadline:e.minutes?now+e.minutes*60000:null,answers:{},idx:0};
-    saveDraft(d);
+async function submitNow(auto) {
+  const hash = location.hash;
+  const m = hash.match(/^#\/take\/([\w-]+)$/);
+  if (!m || ui.busy) return;
+  const d = draftOf(m[1]);
+  if (!d || !me()) return;
+  ui.busy = true; render();
+  try {
+    const res = await api('/api/submit', {
+      username: me().username, deviceToken: me().deviceToken,
+      attemptId: d.attemptId, answers: d.answers
+    });
+    saveResultCache(res.attemptId, {
+      attemptId: res.attemptId, examId: m[1], practice: res.practice,
+      score: res.score, max: res.max, pct: res.pct, correct: res.correct,
+      wrong: res.wrong, blank: res.blank, perSubject: res.perSubject,
+      secs: res.secs, rank: res.rank, cutPct: res.cutPct, answers: d.answers,
+      submittedAt: Date.now()
+    });
+    if (res.user) { session = { ...session, ...res.user }; localStorage.setItem('qb_session', JSON.stringify(session)); }
+    clearDraft(m[1]);
+    ui.confirm = false; ui.busy = false; myAttempts = null;
+    if (auto) toast('সময় শেষ, উত্তর জমা দেওয়া হয়েছে', 'clock');
+    to('#/result/' + res.attemptId);
+    loadPublic();
+  } catch (err) {
+    ui.busy = false;
+    toast(err.message, 'alert');
+    render();
   }
-  to('#/take/'+e.id);
 }
 
-/* ফলাফল */
-function vResult(id){
-  const a=db.attempts.find(x=>x.id===id);
-  if(!a){setMeta('ফলাফল | Quiz Barry');return shell(empty('ফলাফলটি পাওয়া যায়নি।'))}
-  const e=getExam(a.examId);
-  setMeta(`${e.title}: আমার ফলাফল | Quiz Barry`);
+/* ---------- ফলাফল ---------- */
+function vResult(attemptId) {
   setRobots(true);
-  const pass=a.pct>=e.cutPct;
-  const rank=a.practice?null:examRank(a);
-  const reveal=e.resultMode==='instant'||state(e)==='closed';
-  const subs=Object.entries(a.per);
-  const weak=subs.filter(([,s])=>s.t).map(([k,s])=>[k,s.c/s.t]).sort((x,y)=>x[1]-y[1])[0];
-  afterRender=null;
+  let a = resultsCache()[attemptId];
+  if (!a && myAttempts) {
+    const r = myAttempts.find(x => x.attemptId === attemptId);
+    if (r) a = { ...r, rank: null, cutPct: (getExam(r.examId) || {}).cutPct ?? 50 };
+  }
+  if (!a) {
+    if (me() && !myAttempts && !myLoading) loadMyAttempts();
+    return shell(empty(myLoading ? 'ফলাফল লোড হচ্ছে…' : 'ফলাফলটি এই ফোনে পাওয়া যায়নি। লগইন করে "আমার পাতা" থেকে দেখুন।',
+      '<div style="margin-top:14px"><a class="btn primary" href="#/me">আমার পাতা</a></div>'));
+  }
+  const e = getExam(a.examId);
+  if (!e) return shell(empty('পরীক্ষাটি আর পাওয়া যাচ্ছে না।'));
+  setMeta(`ফলাফল | ${e.title}`);
+  const pass = a.pct >= (a.cutPct ?? e.cutPct);
+  const subs = Object.entries(a.perSubject || {});
+  const weak = subs.filter(([, s]) => s.t).map(([k, s]) => [k, s.c / s.t]).sort((x, y) => x[1] - y[1])[0];
+  const review = ui.review[attemptId];
+  if (review === undefined && me() && WORKER_URL) loadReview(a);
   return shell(`
   <section class="panel result enter" style="margin-top:40px">
     <div class="result-grid">
       <div class="ring" data-ring="${a.pct}" aria-label="শতাংশ ${num(a.pct)}">
-        <svg viewBox="0 0 180 180"><circle class="trk" cx="90" cy="90" r="78"/><circle class="val ${pass?'':'bad'}" cx="90" cy="90" r="78" style="--c:${RING.toFixed(2)}"/></svg>
+        <svg viewBox="0 0 180 180"><circle class="trk" cx="90" cy="90" r="78"/><circle class="val ${pass ? '' : 'bad'}" cx="90" cy="90" r="78" style="--c:${RING.toFixed(2)}"/></svg>
         <div class="ring-center"><b>${num(a.score)}</b><span>${num(a.max)} এর মধ্যে</span></div>
       </div>
       <div>
-        <p class="kicker">${a.practice?'অনুশীলনের ফলাফল':'আপনার ফলাফল'}</p>
-        <h2 style="font-size:clamp(22px,3vw,28px)">${esc(e.title)}</h2>
-        <p style="margin:14px 0 18px"><span class="verdict ${pass?'ok':'bad'}">${icon(pass?'check':'alert')}${pass?'পাস নম্বর পেরিয়েছেন':'এবার পাস নম্বর পেরোতে পারেননি'}</span></p>
+        <p class="kicker">${a.practice ? 'অনুশীলনের ফলাফল' : 'আপনার ফলাফল'} · ${esc(e.title)}</p>
+        <h2>${num(a.pct)}% পেয়েছেন</h2>
+        <p style="margin:14px 0 18px"><span class="verdict ${pass ? 'ok' : 'bad'}">${icon(pass ? 'check' : 'alert')}${pass ? 'পাস নম্বর পেরিয়েছেন' : 'এবার পাস নম্বর পেরোতে পারেননি'}</span></p>
         <div class="stats" style="margin-top:0">
-          ${stat('সঠিক',bn(a.c))}${stat('ভুল',bn(a.w))}${stat('ফাঁকা',bn(a.b))}
-          ${stat('শতাংশ',num(a.pct)+'%')}
-          ${stat('র‍্যাংক',a.practice?'এখানে নেই':bn(rank))}
+          ${stat('সঠিক', bn(a.correct))}${stat('ভুল', bn(a.wrong))}${stat('ফাঁকা', bn(a.blank))}
+          ${a.rank ? stat('এই পরীক্ষায় র‍্যাংক', bn(a.rank)) : ''}${stat('সময়', mmss(a.secs || 0))}
         </div>
       </div>
     </div>
-    ${subs.length>1?`<div style="margin-top:30px;border-top:1px solid var(--line);padding-top:24px"><p class="kicker" style="margin-bottom:14px">বিষয়ভিত্তিক হিসাব</p>${subs.map(([k,s])=>`<div class="sbar"><div class="spread"><span>${esc(k)}</span><span class="muted">${bn(s.c)} / ${bn(s.t)}</span></div><div class="bar-track"><div class="bar-fill" data-w="${s.t?Math.round(s.c/s.t*100):0}"></div></div></div>`).join('')}</div>`:''}
-    ${weak&&subs.length>1?`<p class="notice" style="margin-top:20px">${icon('info')}<span>সবচেয়ে দুর্বল জায়গা ${esc(weak[0])}। এখান থেকে শুরু করলে ভালো হবে।</span></p>`:''}
-    <div class="row" style="margin-top:26px"><a class="btn" href="#/exam/${e.id}">${icon('arrow').replace('class="ic"','class="ic" style="transform:rotate(180deg)"')}পরীক্ষার পাতায় ফিরুন</a><a class="btn ghost" href="#/board">${icon('trophy')}লিডারবোর্ড দেখুন</a></div>
+    ${subs.length > 1 ? `<div style="margin-top:30px;border-top:1px solid var(--line);padding-top:24px"><p class="kicker" style="margin-bottom:14px">বিষয়ভিত্তিক হিসাব</p>
+      ${subs.map(([k, s]) => `<div class="sbar"><div class="spread"><span>${esc(k)}</span><span class="muted">${bn(s.c)} / ${bn(s.t)}</span></div><div class="bar-track"><div class="bar-fill" data-w="${s.t ? Math.round(s.c/s.t*100) : 0}"></div></div></div>`).join('')}</div>` : ''}
+    ${weak && subs.length > 1 ? `<p class="notice" style="margin-top:20px">${icon('info')}<span>সবচেয়ে দুর্বল জায়গা ${esc(weak[0])}। এখান থেকে শুরু করলে ভালো হবে।</span></p>` : ''}
+    <div class="row" style="margin-top:26px"><a class="btn" href="#/exam/${e.id}">পরীক্ষার পাতায় ফিরুন</a><a class="btn ghost" href="#/board">${icon('trophy')}লিডারবোর্ড দেখুন</a></div>
   </section>
-  <section class="sec"><div><p class="kicker">পর্যালোচনা</p><h2>কোন উত্তর কেমন হলো</h2></div></section>
+  <div class="sec"><div><p class="kicker">পর্যালোচনা</p><h2>কোন উত্তর কেমন হলো</h2></div></div>
   <section class="panel enter">
-    ${reveal?e.questions.map((q,i)=>{
-      const u=a.answers[q.id],ok=u===q.ans;
-      return `<div class="rev ${u===undefined?'':ok?'ok':'bad'}">
-        <div class="spread"><span class="subj">${bn(i+1)}. ${esc(q.subject)}</span><span class="tag">${u===undefined?'উত্তর দেওয়া হয়নি':ok?'সঠিক':'ভুল'}</span></div>
+    ${review && review.answers ? e.questions.map((q, i) => {
+      const given = (a.answers || {})[q.id];
+      const correctIdx = review.answers[q.id];
+      const ok = given === correctIdx;
+      return `<div class="rev ${given === undefined ? '' : ok ? 'ok' : 'bad'}">
+        <div class="spread"><span class="subj">${bn(i+1)}. ${esc(q.subject)}</span><span class="tag">${given === undefined ? 'উত্তর দেওয়া হয়নি' : ok ? 'সঠিক' : 'ভুল'}</span></div>
         <p class="qtext" style="font-size:17px;margin:0">${esc(q.text)}</p>
-        <p class="ans-row">আপনার উত্তর: ${u===undefined?'দেওয়া হয়নি':esc(q.opts[u])}</p>
-        <p class="ans-row correct">সঠিক উত্তর: ${esc(q.opts[q.ans])}</p>
-        ${q.exp?`<p class="muted" style="font-size:15px">${esc(q.exp)}</p>`:''}
-      </div>`;}).join(''):`<p class="notice">${icon('info')}<span>সঠিক উত্তর ও ব্যাখ্যা মেয়াদ শেষ হওয়ার পর দেখা যাবে।</span></p>`}
+        <p class="ans-row">আপনার উত্তর: ${given === undefined ? 'দেওয়া হয়নি' : esc(q.opts[given])}</p>
+        <p class="ans-row correct">সঠিক উত্তর: ${esc(q.opts[correctIdx])}</p>
+        ${review.explanations && review.explanations[q.id] ? `<p class="muted" style="font-size:15px">${esc(review.explanations[q.id])}</p>` : ''}
+      </div>`;
+    }).join('')
+    : `<p class="notice">${icon('info')}<span>${review === 'denied'
+        ? 'সঠিক উত্তর ও ব্যাখ্যা মেয়াদ শেষ হওয়ার পর দেখা যাবে।'
+        : 'সঠিক উত্তর লোড হচ্ছে…'}</span></p>`}
   </section>`);
 }
-
-/* লিডারবোর্ড */
-function examTable(list){
-  return `<div class="table-wrap"><table><thead><tr><th>র‍্যাংক</th><th>প্রার্থী</th><th>স্কোর</th><th>শতাংশ</th><th class="hide-sm">সময়</th></tr></thead><tbody>
-  ${list.map((a,i)=>`<tr><td class="rank ${i<3?'podium':''}">${bn(i+1)}</td><td><b>${esc(a.name)}</b><div class="muted" style="font-size:13px">@${esc(a.username)}</div></td><td>${num(a.score)} / ${num(a.max)}</td><td>${num(a.pct)}%</td><td class="hide-sm">${mmss(a.secs)}</td></tr>`).join('')}
-  </tbody></table></div>`;
-}
-function vBoard(){
-  setMeta('লিডারবোর্ড | Quiz Barry','সব প্রার্থীর গড় শতাংশ ও প্রতিটি পরীক্ষার র‍্যাংকিং।');
-  const exams=db.exams.filter(e=>state(e)!=='draft'&&state(e)!=='trash');
-  const sel=ui.board;
-  let body;
-  if(sel==='all'){
-    const all=boardData(),ranked=all.filter(r=>r.n>=3);
-    body=ranked.length?rankTable(ranked):empty(icon('trophy')+'এখনো কেউ তিনটি পরীক্ষা শেষ করেননি।');
-    if(all.length>ranked.length)body+=`<p class="muted" style="margin:16px 4px 8px;font-size:14px">আরও ${bn(all.length-ranked.length)} জন প্রার্থী তিনটি পরীক্ষা শেষ করলে তালিকায় আসবেন।</p>`;
-  }else{
-    const list=db.attempts.filter(a=>a.examId===sel&&!a.practice).sort((x,y)=>y.pct-x.pct||x.secs-y.secs);
-    body=list.length?examTable(list):empty('এই পরীক্ষায় এখনো কেউ অংশ নেননি।');
+async function loadReview(a) {
+  ui.review[a.attemptId] = 'loading';
+  try {
+    const data = await api(`/api/exam-result-answers?examId=${encodeURIComponent(a.examId)}&attemptId=${encodeURIComponent(a.attemptId)}`,
+      null, 'GET', { 'x-username': me().username, 'x-device-token': me().deviceToken });
+    ui.review[a.attemptId] = data;
+  } catch (_) {
+    ui.review[a.attemptId] = 'denied';
   }
+  if (location.hash === '#/result/' + a.attemptId) render();
+}
+async function loadMyAttempts() {
+  if (!me() || !WORKER_URL || myLoading) return;
+  myLoading = true;
+  try {
+    const data = await api('/api/my-attempts', { username: me().username, deviceToken: me().deviceToken });
+    myAttempts = data.rows;
+    if (data.user) { session = { ...session, ...data.user }; localStorage.setItem('qb_session', JSON.stringify(session)); }
+  } catch (err) {
+    myAttempts = [];
+    toast(err.message, 'alert');
+  }
+  myLoading = false;
+  render();
+}
+
+/* ---------- লিডারবোর্ড ---------- */
+function vBoard() {
+  setMeta('লিডারবোর্ড | Quiz Barry', 'সব প্রার্থীর গড় শতাংশ ও প্রতিটি পরীক্ষার র‍্যাংকিং।');
+  if (loading) return loadingHTML();
+  const sel = ui.board;
+  let body;
+  if (sel === 'all') {
+    const ranked = boardRows.filter(r => r.eligible || r.n >= 3);
+    body = ranked.length ? rankTable(ranked) : empty('এখনো কেউ তিনটি পরীক্ষা শেষ করেননি।');
+    const waiting = boardRows.length - ranked.length;
+    if (waiting > 0) body += `<p class="muted" style="margin:16px 4px 8px;font-size:14px">আরও ${bn(waiting)} জন প্রার্থী তিনটি পরীক্ষা শেষ করলে তালিকায় আসবেন।</p>`;
+  } else {
+    const rows = ui.boardRowsCache[sel];
+    if (rows === undefined) { loadExamBoard(sel); body = empty('লোড হচ্ছে…'); }
+    else if (!rows) body = empty('লোড হচ্ছে…');
+    else if (!rows.length) body = empty('এই পরীক্ষায় এখনো কেউ অংশ নেননি।');
+    else body = `<div class="table-wrap"><table><thead><tr><th>র‍্যাংক</th><th>প্রার্থী</th><th>স্কোর</th><th>শতাংশ</th><th class="hide-sm">সময়</th></tr></thead><tbody>
+      ${rows.map((a, i) => `<tr><td class="rank ${i<3?'podium':''}">${bn(i+1)}</td><td><b>${esc(a.name)}</b><div class="muted" style="font-size:13px">@${esc(a.username)}</div></td><td>${num(a.score)} / ${num(a.max)}</td><td>${num(a.pct)}%</td><td class="hide-sm">${mmss(a.secs || 0)}</td></tr>`).join('')}
+      </tbody></table></div>`;
+  }
+  const boardExams = exams.filter(e => state(e) === 'live' || state(e) === 'closed');
   return shell(`
   <div class="sec enter" style="margin-top:48px"><div><p class="kicker">লিডারবোর্ড</p><h1 style="font-size:clamp(26px,3.4vw,34px)">প্রার্থীদের র‍্যাংকিং</h1></div></div>
-  <div class="chips enter enter-d" style="margin-bottom:20px"><button class="chip" aria-pressed="${sel==='all'}" data-act="board" data-v="all">সামগ্রিক</button>${exams.map(e=>`<button class="chip" aria-pressed="${sel===e.id}" data-act="board" data-v="${e.id}">${esc(e.title)}</button>`).join('')}</div>
+  <div class="chips enter enter-d" style="margin-bottom:20px">
+    <button class="chip" aria-pressed="${sel === 'all'}" data-act="board" data-v="all">সামগ্রিক</button>
+    ${boardExams.map(e => `<button class="chip" aria-pressed="${sel === e.id}" data-act="board" data-v="${e.id}">${esc(e.title)}</button>`).join('')}
+  </div>
   <div class="panel enter" style="padding:8px 20px">${body}</div>
-  <p class="hint" style="margin:16px 4px">সামগ্রিক র‍্যাংক হয় গড় শতাংশ দিয়ে। গড় সমান হলে মোট নম্বর দেখা হয়। প্রতিটি পরীক্ষারও আলাদা র‍্যাংক আছে।</p>`,'board');
+  <p class="hint" style="margin:16px 4px">সামগ্রিক র‍্যাংক হয় গড় শতাংশ দিয়ে (কমপক্ষে তিনটি পরীক্ষা)। পাশের কলামে মোট নম্বর ও পরীক্ষার সংখ্যা থাকে।</p>`, 'board');
+}
+async function loadExamBoard(examId) {
+  ui.boardRowsCache[examId] = null;
+  try {
+    const data = await api('/api/exam-board?examId=' + encodeURIComponent(examId), null, 'GET');
+    ui.boardRowsCache[examId] = data.rows;
+  } catch (_) { ui.boardRowsCache[examId] = []; }
+  if (location.hash === '#/board') render();
 }
 
-/* প্রোফাইল */
-function vProfile(){
-  const u=me();
-  if(!u){ui.next='#/me';to('#/login');return ''}
-  setMeta('আমার পাতা | Quiz Barry');
-  setRobots(true);
-  const mine=db.attempts.filter(a=>a.userId===u.id).sort((a,b)=>b.submittedAt-a.submittedAt);
-  const pts=mine.filter(a=>!a.practice);
-  const avg=pts.length?r1(pts.reduce((s,a)=>s+a.pct,0)/pts.length):0;
-  const total=r1(pts.reduce((s,a)=>s+a.score,0));
+/* ---------- আমার পাতা ---------- */
+function vProfile() {
+  const u = me();
+  if (!u) { ui.next = '#/me'; setTimeout(() => to('#/login'), 0); return shell(empty('আগে লগইন করুন…')); }
+  setMeta('আমার পাতা | Quiz Barry'); setRobots(true);
+  if (!myAttempts && !myLoading && WORKER_URL) loadMyAttempts();
+  const mine = myAttempts || Object.values(resultsCache()).sort((a, b) => b.submittedAt - a.submittedAt);
+  const pts = mine.filter(a => !a.practice);
+  const avg = u.avgPct ?? (pts.length ? r1(pts.reduce((s, a) => s + a.pct, 0) / pts.length) : 0);
+  const total = u.totalPoints ?? r1(pts.reduce((s, a) => s + a.score, 0));
+  const count = u.attemptCount ?? pts.length;
   return shell(`
   <div class="sec enter" style="margin-top:48px">
-    <div class="row" style="gap:16px"><span class="avatar" style="width:56px;height:56px;font-size:20px">${initial(u.name)}</span><div><h1 style="font-size:clamp(24px,3vw,30px)">${esc(u.name)}</h1><span class="muted">@${esc(u.username)}</span></div></div>
+    <div class="row" style="gap:16px"><span class="avatar" style="width:56px;height:56px;font-size:20px">${initial(u.name)}</span>
+      <div><h1 style="font-size:clamp(24px,3vw,30px)">${esc(u.name)}</h1><span class="muted">@${esc(u.username)}</span></div></div>
     <button class="btn ghost sm" data-act="logout">${icon('logout')}লগআউট</button>
   </div>
-  <div class="stats enter enter-d" style="margin-top:0">${stat('পরীক্ষা',bn(pts.length))}${stat('গড় শতাংশ',num(avg)+'%')}${stat('মোট নম্বর',num(total))}</div>
+  <div class="stats enter enter-d" style="margin-top:0">${stat('পরীক্ষা', bn(count))}${stat('গড় শতাংশ', num(avg) + '%')}${stat('মোট নম্বর', num(total))}</div>
   <div class="sec"><div><p class="kicker">ইতিহাস</p><h2>আমার পরীক্ষাসমূহ</h2></div></div>
-  <div class="panel" style="padding:8px 20px">${mine.length?`<div class="table-wrap"><table><thead><tr><th>পরীক্ষা</th><th>স্কোর</th><th>শতাংশ</th><th></th></tr></thead><tbody>
-    ${mine.map(a=>`<tr><td>${esc(getExam(a.examId)?.title||'')}${a.practice?' <span class="tag">অনুশীলন</span>':''}</td><td>${num(a.score)} / ${num(a.max)}</td><td>${num(a.pct)}%</td><td style="text-align:right"><a class="btn sm ghost" href="#/result/${a.id}">দেখুন</a></td></tr>`).join('')}
-    </tbody></table></div>`:empty(icon('book')+'এখনো কোনো পরীক্ষা দেননি।','<div style="margin-top:14px"><a class="btn primary" href="#/">পরীক্ষা খুঁজুন</a></div>')}</div>`,'me');
+  <div class="panel" style="padding:8px 20px">${myLoading ? empty('লোড হচ্ছে…')
+    : mine.length ? `<div class="table-wrap"><table><thead><tr><th>পরীক্ষা</th><th>স্কোর</th><th>শতাংশ</th><th></th></tr></thead><tbody>
+      ${mine.map(a => `<tr><td>${esc((getExam(a.examId) || {}).title || 'পরীক্ষা')}${a.practice ? ' <span class="tag">অনুশীলন</span>' : ''}</td><td>${num(a.score)} / ${num(a.max)}</td><td>${num(a.pct)}%</td><td style="text-align:right"><a class="btn sm ghost" href="#/result/${a.attemptId}">দেখুন</a></td></tr>`).join('')}
+      </tbody></table></div>`
+    : empty('এখনো কোনো পরীক্ষা দেননি।', '<div style="margin-top:14px"><a class="btn primary" href="#/">পরীক্ষা খুঁজুন</a></div>')}</div>`, 'me');
 }
 
-/* অ্যাডমিন */
-function vAdminLogin(){
-  setMeta('অ্যাডমিন | Quiz Barry');
-  setRobots(true);
+/* ============================================================
+   অ্যাডমিন — Firebase Auth Email/Password (ফোন OTP নয়)
+   শুধু rules-এ বসানো UID-র অ্যাকাউন্ট ডেটা পড়তে/লিখতে পারবে।
+   ============================================================ */
+function vAdminLogin() {
+  setMeta('অ্যাডমিন | Quiz Barry'); setRobots(true);
   return shell(`<section class="panel narrow enter" style="margin-top:60px;max-width:440px;margin-left:auto;margin-right:auto">
     <p class="kicker">অ্যাডমিন</p>
     <h2>প্রবেশ করুন</h2>
-    <p class="muted" style="margin:10px 0 22px">এই পাতা শুধু পরীক্ষা পরিচালনার জন্য।</p>
-    <form data-form="adminLogin" class="stack"><label class="f">পাসকোড<input type="password" name="code" required autocomplete="current-password"></label><button class="btn primary block">প্রবেশ করুন ${icon('arrow')}</button></form>
+    <p class="muted" style="margin:10px 0 22px">এই পাতা শুধু পরীক্ষা পরিচালনার জন্য। Firebase-এ তৈরি করা অ্যাডমিন ইমেইল ও পাসওয়ার্ড দিন। ফোন নম্বর বা OTP লাগবে না।</p>
+    <form data-form="adminLogin" class="stack">
+      <label class="f">ইমেইল<input type="email" name="email" required autocomplete="username" placeholder="আপনার অ্যাডমিন ইমেইল"></label>
+      <label class="f">পাসওয়ার্ড<input type="password" name="password" required autocomplete="current-password" placeholder="পাসওয়ার্ড"></label>
+      <button class="btn primary block" ${ui.busy ? 'disabled' : ''}>প্রবেশ করুন ${icon('arrow')}</button>
+    </form>
   </section>`);
 }
-function vAdmin(){
-  if(!db.admin)return vAdminLogin();
-  setMeta('অ্যাডমিন | Quiz Barry');
-  const list=db.exams.filter(e=>ui.trash?e.trashed:!e.trashed);
-  const live=db.exams.filter(e=>state(e)==='live').length;
-  const total=db.attempts.filter(a=>!a.practice).length;
-  const today=db.attempts.filter(a=>Date.now()-a.submittedAt<86400000).length;
+async function loadAdmin() {
+  if (!adminUser || adminLoading) return;
+  adminLoading = true; adminError = '';
+  try {
+    const [eSnap, uSnap, aSnap, sSnap] = await Promise.all([
+      getDocs(collection(db, 'exams')),
+      getDocs(collection(db, 'users')),
+      getDocs(collection(db, 'attempts')),
+      getDoc(doc(db, 'settings', 'site'))
+    ]);
+    adminData = {
+      exams: eSnap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)),
+      users: uSnap.docs.map(d => ({ id: d.id, ...d.data() })),
+      attempts: aSnap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (b.submittedAt || 0) - (a.submittedAt || 0))
+    };
+    if (sSnap.exists()) settings = { ...settings, ...sSnap.data() };
+  } catch (err) {
+    console.error(err);
+    adminError = 'অ্যাডমিন ডেটা পড়া যাচ্ছে না। সম্ভবত Firestore Rules-এ আপনার UID বসানো হয়নি, অথবা rules প্রকাশ হয়নি। SETUP-BN.md-এর ধাপ ৩ দেখুন।';
+  }
+  adminLoading = false;
+  render();
+}
+function storageEstimate() {
+  if (!adminData) return null;
+  const size = rows => rows.reduce((s, r) => s + JSON.stringify(r).length + 100, 0);
+  const parts = [
+    ['পরীক্ষা (প্রশ্নসহ)', size(adminData.exams)],
+    ['প্রার্থী', size(adminData.users)],
+    ['Attempt ও ফলাফল', size(adminData.attempts)]
+  ];
+  const total = parts.reduce((s, [, v]) => s + v, 0);
+  return { parts, total, limit: 1024 * 1024 * 1024 };
+}
+const fmtBytes = b => b < 1024 ? bn(b) + ' B'
+  : b < 1024 * 1024 ? num(r1(b / 1024)) + ' KB'
+  : num(r1(b / 1024 / 1024)) + ' MB';
+
+function vAdmin() {
+  setMeta('অ্যাডমিন | Quiz Barry'); setRobots(true);
+  if (!adminUser) return vAdminLogin();
+  if (!adminData && !adminLoading && !adminError) loadAdmin();
+  if (adminLoading || !adminData) {
+    return shell(`<div class="panel enter" style="margin-top:48px">${adminError
+      ? `<p class="notice">${icon('alert')}<span>${esc(adminError)}</span></p>
+         <p class="hint" style="margin-top:14px">আপনার UID: <b>${esc(adminUser.uid)}</b>
+         <button class="btn sm" data-act="copy" data-copy="${esc(adminUser.uid)}">কপি করুন</button></p>
+         <div class="row" style="margin-top:16px"><button class="btn" data-act="adminReload">আবার চেষ্টা করুন</button>
+         <button class="btn ghost" data-act="adminOut">বের হন</button></div>`
+      : empty('অ্যাডমিন ডেটা লোড হচ্ছে…')}</div>`);
+  }
+  const { exams: allExams, users, attempts } = adminData;
+  const list = allExams.filter(e => ui.trash ? e.trashed : !e.trashed);
+  const live = allExams.filter(e => state(e) === 'live').length;
+  const pointAttempts = attempts.filter(a => !a.practice && a.status === 'submitted');
+  const today = attempts.filter(a => a.submittedAt && Date.now() - a.submittedAt < 86400000).length;
+  const attCount = id => pointAttempts.filter(a => a.examId === id).length;
+  const st = storageEstimate();
+  const userQ = ui.userQ.trim().toLowerCase();
+  const shownUsers = users.filter(u => !userQ || u.name.toLowerCase().includes(userQ) || u.username.includes(userQ));
+  const resQ = ui.resQ.trim().toLowerCase();
+  const shownAttempts = attempts.filter(a => a.status === 'submitted')
+    .filter(a => !resQ || (a.name || '').toLowerCase().includes(resQ) || (a.username || '').includes(resQ)
+      || ((allExams.find(e => e.id === a.examId) || {}).title || '').toLowerCase().includes(resQ))
+    .slice(0, 100);
   return shell(`
   <div class="sec enter" style="margin-top:48px">
-    <div><p class="kicker">অ্যাডমিন</p><h1 style="font-size:clamp(26px,3.4vw,34px)">পরীক্ষা ব্যবস্থাপনা</h1></div>
-    <div class="row"><a class="btn primary sm" href="#/admin/new">${icon('pencil')}নতুন পরীক্ষা</a><button class="btn sm" data-act="backup">ব্যাকআপ নিন</button><button class="btn ghost sm" data-act="adminOut">বের হন</button></div>
+    <div><p class="kicker">অ্যাডমিন · ${esc(adminUser.email || '')}</p>
+      <h1 style="font-size:clamp(26px,3.4vw,34px)">পরীক্ষা ব্যবস্থাপনা</h1></div>
+    <div class="row"><a class="btn primary sm" href="#/admin/new">${icon('pencil')}নতুন পরীক্ষা</a>
+      <button class="btn sm" data-act="adminReload">হালনাগাদ করুন</button>
+      <button class="btn ghost sm" data-act="adminOut">বের হন</button></div>
   </div>
-  <div class="stats enter enter-d" style="margin-top:0">${stat('মোট পরীক্ষা',bn(db.exams.filter(e=>!e.trashed).length))}${stat('চলমান',bn(live))}${stat('প্রার্থী',bn(db.users.length))}${stat('মোট অংশগ্রহণ',bn(total))}${stat('গত ২৪ ঘণ্টা',bn(today))}</div>
-  <div class="sec"><div><p class="kicker">সব পরীক্ষা</p><h2>তালিকা</h2></div><button class="chip" aria-pressed="${ui.trash}" data-act="trashView">${ui.trash?'মূল তালিকায় ফিরুন':'ট্র্যাশ দেখুন'}</button></div>
+  <div class="stats enter enter-d" style="margin-top:0">
+    ${stat('মোট পরীক্ষা', bn(allExams.filter(e => !e.trashed).length))}
+    ${stat('চলমান', bn(live))}${stat('প্রার্থী', bn(users.length))}
+    ${stat('মোট অংশগ্রহণ', bn(pointAttempts.length))}${stat('গত ২৪ ঘণ্টা', bn(today))}
+  </div>
+
+  <div class="sec"><div><p class="kicker">সব পরীক্ষা</p><h2>তালিকা</h2></div>
+    <button class="chip" aria-pressed="${ui.trash}" data-act="trashView">${ui.trash ? 'মূল তালিকায় ফিরুন' : 'ট্র্যাশ দেখুন'}</button></div>
   <div class="panel" style="padding:8px 20px">
-    ${list.length?`<div class="table-wrap"><table><thead><tr><th>পরীক্ষা</th><th>অবস্থা</th><th class="hide-sm">অংশগ্রহণ</th><th></th></tr></thead><tbody>
-    ${list.map(e=>`<tr><td><a href="#/admin/exam/${e.id}" style="font-weight:600;text-decoration:none">${esc(e.title||'নামহীন পরীক্ষা')}</a><div class="muted" style="font-size:13px">${bn(e.questions.length)} / ${bn(e.declared)} টি প্রশ্ন</div></td>
+    ${list.length ? `<div class="table-wrap"><table><thead><tr><th>পরীক্ষা</th><th>অবস্থা</th><th class="hide-sm">অংশগ্রহণ</th><th></th></tr></thead><tbody>
+    ${list.map(e => `<tr>
+      <td><a href="#/admin/exam/${e.id}" style="font-weight:600;text-decoration:none">${esc(e.title || 'নামহীন পরীক্ষা')}</a>
+        <div class="muted" style="font-size:13px">${bn((e.questions || []).length)} / ${bn(e.declared || 0)} টি প্রশ্ন${e.pinEnabled ? ' · PIN চালু' : ''}</div></td>
       <td>${badge(state(e))}</td><td class="hide-sm">${bn(attCount(e.id))}</td>
       <td style="text-align:right"><div class="row" style="justify-content:flex-end">${e.trashed
-        ?`<button class="btn sm" data-act="restore" data-id="${e.id}">ফিরিয়ে আনুন</button>`
-        :`<a class="btn sm" href="#/admin/exam/${e.id}">সম্পাদনা</a><button class="btn sm ghost" data-act="dup" data-id="${e.id}">কপি</button><button class="btn sm ghost danger" data-act="trash" data-id="${e.id}">ট্র্যাশ</button>`}</div></td></tr>`).join('')}
-    </tbody></table></div>`:empty('এখনো কোনো পরীক্ষা নেই।')}
+        ? `<button class="btn sm" data-act="restore" data-id="${e.id}">ফিরিয়ে আনুন</button>
+           <button class="btn sm ghost danger" data-act="permDelete" data-id="${e.id}">চিরতরে মুছুন</button>`
+        : `<a class="btn sm" href="#/admin/exam/${e.id}">সম্পাদনা</a>
+           <button class="btn sm ghost" data-act="dup" data-id="${e.id}">কপি</button>
+           <button class="btn sm ghost danger" data-act="trash" data-id="${e.id}">ট্র্যাশ</button>`}</div></td></tr>`).join('')}
+    </tbody></table></div>` : empty(ui.trash ? 'ট্র্যাশে কিছু নেই।' : 'এখনো কোনো পরীক্ষা নেই। "নতুন পরীক্ষা" দিয়ে শুরু করুন।')}
   </div>
-  <div class="sec"><div><p class="kicker">প্রার্থী</p><h2>ইউজারের তালিকা</h2></div></div>
-  <div class="panel" style="padding:8px 20px">${db.users.length?`<div class="table-wrap"><table><thead><tr><th>নাম</th><th>ইউজারনেম</th><th class="hide-sm">অংশগ্রহণ</th></tr></thead><tbody>
-    ${db.users.map(u=>`<tr><td>${esc(u.name)}</td><td>@${esc(u.username)}</td><td class="hide-sm">${bn(db.attempts.filter(a=>a.userId===u.id).length)}</td></tr>`).join('')}
-    </tbody></table></div>`:empty('এখনো কোনো প্রার্থী নিবন্ধন করেননি।')}</div>
-  <p class="hint" style="margin:16px 4px">ব্যাকআপ ফাইলে সব ডেটা JSON আকারে থাকবে। ফাইলটি নিরাপদ জায়গায় রাখুন।</p>
-  `);
+
+  <div class="sec"><div><p class="kicker">প্রার্থী</p><h2>ইউজারের তালিকা</h2></div>
+    <label class="search" style="max-width:280px"><span class="sr">ইউজার খুঁজুন</span>${icon('search')}
+      <input id="userq" type="search" placeholder="নাম বা ইউজারনেম…" value="${esc(ui.userQ)}"></label></div>
+  <div class="panel" style="padding:8px 20px">${shownUsers.length
+    ? `<div class="table-wrap"><table><thead><tr><th>নাম</th><th>ইউজারনেম</th><th class="hide-sm">পরীক্ষা</th><th class="hide-sm">গড়</th><th class="hide-sm">মোট নম্বর</th><th></th></tr></thead><tbody>
+      ${shownUsers.map(u => `<tr><td><b>${esc(u.name)}</b>${u.disabled ? ' <span class="tag">বন্ধ</span>' : ''}</td>
+        <td>@${esc(u.username)}</td><td class="hide-sm">${bn(u.attemptCount || 0)}</td>
+        <td class="hide-sm">${u.attemptCount ? num(r1((u.sumPct || 0) / u.attemptCount)) + '%' : '—'}</td>
+        <td class="hide-sm">${num(u.totalPoints || 0)}</td>
+        <td style="text-align:right"><div class="row" style="justify-content:flex-end">
+          <button class="btn sm ghost" data-act="resetCode" data-id="${esc(u.username)}">কোড রিসেট</button>
+          <button class="btn sm ghost ${u.disabled ? '' : 'danger'}" data-act="toggleUser" data-id="${esc(u.username)}">${u.disabled ? 'চালু করুন' : 'বন্ধ করুন'}</button>
+        </div></td></tr>`).join('')}
+      </tbody></table></div>`
+    : empty('কোনো প্রার্থী পাওয়া যায়নি।')}</div>
+  <p class="hint" style="margin:10px 4px">রিকভারি কোড কেউ দেখতে পারে না, অ্যাডমিনও না। প্রার্থী কোড ভুলে গেলে "কোড রিসেট" দিয়ে নতুন কোড বসিয়ে তাঁকে জানিয়ে দিন।</p>
+
+  <div class="sec"><div><p class="kicker">ফলাফল</p><h2>সব অংশগ্রহণ</h2></div>
+    <label class="search" style="max-width:280px"><span class="sr">ফলাফল খুঁজুন</span>${icon('search')}
+      <input id="resq" type="search" placeholder="নাম, ইউজারনেম বা পরীক্ষা…" value="${esc(ui.resQ)}"></label></div>
+  <div class="panel" style="padding:8px 20px">${shownAttempts.length
+    ? `<div class="table-wrap"><table><thead><tr><th>প্রার্থী</th><th>পরীক্ষা</th><th>স্কোর</th><th class="hide-sm">শতাংশ</th><th class="hide-sm">সময়</th></tr></thead><tbody>
+      ${shownAttempts.map(a => `<tr><td><b>${esc(a.name || '')}</b><div class="muted" style="font-size:13px">@${esc(a.username || '')}${a.practice ? ' · অনুশীলন' : ''}</div></td>
+        <td>${esc((allExams.find(e => e.id === a.examId) || {}).title || a.examId)}</td>
+        <td>${num(a.score)} / ${num(a.max)}</td><td class="hide-sm">${num(a.pct)}%</td>
+        <td class="hide-sm">${a.submittedAt ? bn(fmtDate(a.submittedAt)) : ''}</td></tr>`).join('')}
+      </tbody></table></div>`
+    : empty('এখনো কেউ পরীক্ষা জমা দেননি।')}</div>
+
+  <div class="split" style="margin-top:36px">
+    <section class="panel stack">
+      <p class="kicker" style="margin:0">Storage Status</p><h3>ডেটাবেজের জায়গা (আনুমানিক)</h3>
+      <div class="bar-track" role="progressbar" aria-valuenow="${Math.min(100, Math.round(st.total / st.limit * 100))}" aria-valuemin="0" aria-valuemax="100">
+        <div class="bar-fill" data-w="${Math.max(1, Math.min(100, st.total / st.limit * 100))}"></div></div>
+      <p class="muted" style="margin:0">${fmtBytes(st.total)} ব্যবহৃত · ফ্রি সীমা ১ GiB · বাকি প্রায় ${fmtBytes(st.limit - st.total)}</p>
+      ${st.parts.map(([label, v]) => `<div class="spread"><span>${label}</span><b>${fmtBytes(v)}</b></div>`).join('')}
+      <p class="hint">এটি আনুমানিক হিসাব, কারণ Firestore সরাসরি quota দেখায় না। আসল অবস্থা:
+        <a href="https://console.firebase.google.com/project/quizbari-eea14/firestore/usage" target="_blank" rel="noopener">Firebase Console → Firestore → Usage</a></p>
+      ${st.total / st.limit > 0.8 ? `<p class="notice">${icon('alert')}<span>জায়গা প্রায় শেষের দিকে। পুরোনো পরীক্ষা ট্র্যাশ থেকে চিরতরে মুছে ফেলুন।</span></p>` : ''}
+    </section>
+    <form data-form="settings" class="panel stack">
+      <p class="kicker" style="margin:0">সেটিংস</p><h3>সাইটের তথ্য</h3>
+      <label class="f">সাইটের নাম<input name="siteName" maxlength="40" value="${esc(settings.siteName || 'Quiz Barry')}"></label>
+      <label class="f">হোমপেজের নোটিশ (ফাঁকা রাখলে দেখাবে না)<textarea name="notice" rows="3" maxlength="300">${esc(settings.notice || '')}</textarea></label>
+      <div class="row"><button class="btn primary">সেভ করুন</button></div>
+      <p class="hint">আপনার Admin UID: <b>${esc(adminUser.uid)}</b>
+        <button type="button" class="btn sm ghost" data-act="copy" data-copy="${esc(adminUser.uid)}">কপি</button></p>
+    </form>
+  </div>`);
 }
-function vEditor(id){
-  if(!db.admin)return vAdminLogin();
-  if(!id){const e=newExam();db.exams.unshift(e);persist();to('#/admin/exam/'+e.id);return ''}
-  const e=getExam(id);
-  if(!e)return shell(empty('পরীক্ষাটি পাওয়া যায়নি।'));
-  setMeta('পরীক্ষা সম্পাদনা | Quiz Barry');
-  const st=state(e);
-  const missing=e.declared-e.questions.length;
-  const link=location.href.split('#')[0]+'#/exam/'+e.id;
-  const flash=ui.flash&&ui.flash.examId===e.id?ui.flash:null;
-  const sel=(list,val)=>list.map(([v,l])=>`<option value="${v}" ${String(v)===String(val)?'selected':''}>${l}</option>`).join('');
-  const subjList=[...new Set([...SUBJECTS,...e.questions.map(q=>q.subject)])];
-  const hintText=missing>0?`আরও ${bn(missing)} টি প্রশ্ন যোগ করলে পরীক্ষা প্রকাশ করা যাবে।`:missing<0?`ঘোষিত সংখ্যার চেয়ে ${bn(-missing)} টি বেশি প্রশ্ন আছে। সংখ্যা মিলিয়ে নিন।`:'প্রশ্নের সংখ্যা ঘোষিত সংখ্যার সঙ্গে মিলেছে।';
-  const shareMsg=`${e.title}\nপরীক্ষা দিন: ${link}${flash?`\nPIN: ${flash.pin}`:''}`;
-  const iconOpts=ICONS.map(n=>[n,n]);
+
+/* ---------- পরীক্ষা সম্পাদনা ---------- */
+function blankExam() {
+  return { id: uid('e'), title:'', desc:'', icon:'book', minutes:0, correctMark:1, wrongMark:0.5,
+    blankMark:0, cutPct:50, declared:10, published:false, trashed:false, scheduledAt:null,
+    expiresAt:null, resultMode:'instant', pinEnabled:false, _pinHash:null, _pinSalt:null,
+    createdAt: Date.now(), questions: [] };
+}
+async function loadEditor(id) {
+  edLoading = true; render();
+  try {
+    const [eSnap, kSnap] = await Promise.all([
+      getDoc(doc(db, 'exams', id)),
+      getDoc(doc(db, 'answerKeys', id))
+    ]);
+    if (!eSnap.exists()) { ed = null; edFor = id; edLoading = false; render(); return; }
+    const exam = { id, ...eSnap.data() };
+    const key = kSnap.exists() ? kSnap.data() : { answers:{}, explanations:{}, pinHash:null, pinSalt:null };
+    exam.questions = (exam.questions || []).map(q => ({
+      ...q, ans: (key.answers || {})[q.id] ?? 0, exp: (key.explanations || {})[q.id] || ''
+    }));
+    exam._pinHash = key.pinHash || null;
+    exam._pinSalt = key.pinSalt || null;
+    ed = exam; edFor = id;
+  } catch (err) {
+    console.error(err);
+    toast('পরীক্ষা লোড করা যাচ্ছে না। Rules-এ UID বসানো আছে কি না দেখুন।', 'alert');
+    ed = null; edFor = id;
+  }
+  edLoading = false;
+  render();
+}
+/* সেভ: পাবলিক পরীক্ষা (উত্তর ছাড়া) + গোপন answerKeys — এক batch-এ */
+async function saveExam(publish) {
+  if (!ed || ui.busy) return;
+  if (!ed.title.trim()) { toast('পরীক্ষার নাম লিখুন', 'alert'); return; }
+  if (publish && ed.questions.length !== ed.declared) {
+    toast(`ঘোষিত ${bn(ed.declared)} টি প্রশ্নের মধ্যে এখন ${bn(ed.questions.length)} টি আছে। সংখ্যা মিলিয়ে তারপর প্রকাশ করুন।`, 'alert');
+    return;
+  }
+  if (publish && !ed.questions.length) { toast('অন্তত একটি প্রশ্ন যোগ করুন', 'alert'); return; }
+  ui.busy = true; render();
+  try {
+    if (publish !== undefined) ed.published = publish;
+    const subjects = examSubjects(ed).map(name => ({
+      name, count: ed.questions.filter(q => q.subject === name).length
+    }));
+    const publicExam = {
+      title: ed.title.trim(), desc: ed.desc || '', icon: ed.icon || 'book',
+      minutes: ed.minutes || 0, correctMark: ed.correctMark, wrongMark: ed.wrongMark,
+      blankMark: ed.blankMark, cutPct: ed.cutPct, declared: ed.declared,
+      published: !!ed.published, trashed: !!ed.trashed,
+      scheduledAt: ed.scheduledAt || null, expiresAt: ed.expiresAt || null,
+      resultMode: ed.resultMode || 'instant', pinEnabled: !!ed.pinEnabled,
+      questionCount: ed.questions.length, subjects,
+      // প্রশ্নে সঠিক উত্তর বা ব্যাখ্যা নেই — ওগুলো শুধু answerKeys-এ
+      questions: ed.questions.map(q => ({ id: q.id, subject: q.subject, text: q.text, opts: q.opts })),
+      createdAt: ed.createdAt || Date.now(), updatedAt: Date.now()
+    };
+    const answers = {}, explanations = {};
+    for (const q of ed.questions) {
+      answers[q.id] = q.ans;
+      if (q.exp) explanations[q.id] = q.exp;
+    }
+    const batch = writeBatch(db);
+    batch.set(doc(db, 'exams', ed.id), publicExam);
+    batch.set(doc(db, 'answerKeys', ed.id), {
+      answers, explanations,
+      pinHash: ed.pinEnabled ? (ed._pinHash || null) : null,
+      pinSalt: ed.pinEnabled ? (ed._pinSalt || null) : null,
+      updatedAt: Date.now()
+    });
+    await batch.commit();
+    toast(publish === true ? 'পরীক্ষা প্রকাশ হয়েছে' : publish === false ? 'প্রকাশ বন্ধ করা হয়েছে' : 'সেভ হয়েছে', 'check');
+    adminData = null;
+    await loadPublic();
+  } catch (err) {
+    console.error(err);
+    toast('সেভ করা যাচ্ছে না। Rules-এ আপনার UID বসানো ও প্রকাশ করা হয়েছে কি না দেখুন।', 'alert');
+  }
+  ui.busy = false;
+  render();
+}
+function vEditor(id) {
+  setMeta('পরীক্ষা সম্পাদনা | Quiz Barry'); setRobots(true);
+  if (!adminUser) return vAdminLogin();
+  if (!id) {
+    if (!ed || edFor !== 'new') { ed = blankExam(); edFor = 'new'; ui.flashPin = null; ui.editQid = null; }
+  } else if (edFor !== id && !edLoading) {
+    loadEditor(id);
+    return shell(empty('পরীক্ষা লোড হচ্ছে…'));
+  }
+  if (edLoading) return shell(empty('পরীক্ষা লোড হচ্ছে…'));
+  if (!ed) return shell(empty('পরীক্ষাটি পাওয়া যায়নি।', '<div style="margin-top:14px"><a class="btn primary" href="#/admin">সব পরীক্ষায় ফিরুন</a></div>'));
+  const e = ed;
+  const st = state(e);
+  const missing = e.declared - e.questions.length;
+  const link = location.href.split('#')[0] + '#/exam/' + e.id;
+  const sel = (list, val) => list.map(([v, l]) =>
+    `<option value="${v}" ${String(v) === String(val) ? 'selected' : ''}>${l}</option>`).join('');
+  const subjList = [...new Set([...SUBJECTS, ...e.questions.map(q => q.subject)])];
+  const hintText = missing > 0 ? `আরও ${bn(missing)} টি প্রশ্ন যোগ করলে পরীক্ষা প্রকাশ করা যাবে।`
+    : missing < 0 ? `ঘোষিত সংখ্যার চেয়ে ${bn(-missing)} টি বেশি প্রশ্ন আছে। সংখ্যা মিলিয়ে নিন।`
+    : 'প্রশ্নের সংখ্যা ঘোষিত সংখ্যার সঙ্গে মিলেছে।';
+  const editing = ui.editQid ? e.questions.find(q => q.id === ui.editQid) : null;
+  const shareMsg = `${e.title}\nসম্পূর্ণ ফ্রি MCQ পরীক্ষা দিন: ${link}${ui.flashPin ? `\nExam PIN: ${ui.flashPin}` : ''}`;
   return shell(`
   <div class="sec enter" style="margin-top:44px">
-    <div><a class="muted" href="#/admin" style="font-size:14px;text-decoration:none">${icon('arrow').replace('class="ic"','class="ic" style="transform:rotate(180deg);width:14px;height:14px"')} সব পরীক্ষায় ফিরুন</a><h1 style="font-size:clamp(24px,3vw,30px);margin-top:8px">${esc(e.title||'নামহীন পরীক্ষা')}</h1></div>
-    <div class="row">${badge(st)}<button class="btn ${e.published?'':'primary'} sm" data-act="pub" data-id="${e.id}">${e.published?'প্রকাশ বন্ধ করুন':'প্রকাশ করুন'}</button></div>
+    <div><a class="muted" href="#/admin" style="font-size:14px;text-decoration:none">← সব পরীক্ষায় ফিরুন</a>
+      <h1 style="font-size:clamp(24px,3vw,30px);margin-top:8px">${esc(e.title || 'নতুন পরীক্ষা')}</h1></div>
+    <div class="row">${badge(st)}
+      <button class="btn sm" data-act="saveExam" ${ui.busy ? 'disabled' : ''}>সেভ করুন</button>
+      <button class="btn ${e.published ? '' : 'primary'} sm" data-act="pub" ${ui.busy ? 'disabled' : ''}>${e.published ? 'প্রকাশ বন্ধ করুন' : 'প্রকাশ করুন'}</button>
+    </div>
   </div>
-  <p class="hint" style="margin:-4px 0 20px">${hintText}</p>
+  <p class="hint" style="margin:-4px 0 20px">${hintText} সেভ না করা পর্যন্ত কোনো পরিবর্তন সাইটে যাবে না।</p>
   <div class="split enter enter-d">
     <div class="stack">
-      <form data-form="meta" data-id="${e.id}" class="panel stack">
+      <form data-form="meta" class="panel stack">
         <p class="kicker" style="margin:0">ধাপ ১</p><h3>পরীক্ষার তথ্য</h3>
-        <label class="f">পরীক্ষার নাম<input name="title" value="${esc(e.title)}" maxlength="120" required></label>
-        <label class="f">সংক্ষিপ্ত বর্ণনা<textarea name="desc" rows="3" maxlength="300">${esc(e.desc)}</textarea></label>
-        <label class="f">প্রতীক<select name="icon">${sel(iconOpts,e.icon||'book')}</select></label>
+        <label class="f">পরীক্ষার নাম<input name="title" value="${esc(e.title)}" maxlength="120" required placeholder="যেমন: BCS প্রিলিমিনারি মডেল টেস্ট ১"></label>
+        <label class="f">সংক্ষিপ্ত বর্ণনা<textarea name="desc" rows="3" maxlength="300" placeholder="কারা দেবেন, কোন বিষয়ে…">${esc(e.desc)}</textarea></label>
+        <label class="f">প্রতীক<select name="icon">${sel(ICONS.map(n => [n, n]), e.icon || 'book')}</select></label>
         <div class="grid2">
           <label class="f">ঘোষিত প্রশ্ন সংখ্যা<input type="number" name="declared" min="1" max="200" value="${e.declared}"></label>
           <label class="f">সময় (মিনিট, ০ মানে সময়সীমা নেই)<input type="number" name="minutes" min="0" max="300" value="${e.minutes}"></label>
           <label class="f">সঠিক উত্তরের নম্বর<input type="number" name="correctMark" min="0.5" max="10" step="0.5" value="${e.correctMark}"></label>
           <label class="f">পাস নম্বর (%)<input type="number" name="cutPct" min="0" max="100" value="${e.cutPct}"></label>
-          <label class="f">ভুল উত্তরে কাটা হবে<select name="wrongMark">${sel([[0,'কাটা হবে না'],[0.25,'০.২৫ নম্বর'],[0.5,'০.৫ নম্বর'],[1,'১ নম্বর']],e.wrongMark)}</select></label>
-          <label class="f">ফাঁকা প্রশ্নে কাটা হবে<select name="blankMark">${sel([[0,'কাটা হবে না'],[0.5,'০.৫ নম্বর'],[1,'১ নম্বর']],Math.abs(e.blankMark))}</select></label>
-          <label class="f">খোলার সময়<input type="datetime-local" name="scheduledAt" value="${localInput(e.scheduledAt)}"></label>
-          <label class="f">মেয়াদ শেষ<input type="datetime-local" name="expiresAt" value="${localInput(e.expiresAt)}"></label>
+          <label class="f">ভুল উত্তরে কাটা হবে<select name="wrongMark">${sel([[0,'কাটা হবে না'],[0.25,'০.২৫ নম্বর'],[0.5,'০.৫ নম্বর'],[1,'১ নম্বর']], e.wrongMark)}</select></label>
+          <label class="f">ফাঁকা প্রশ্নে কাটা হবে<select name="blankMark">${sel([[0,'কাটা হবে না'],[0.5,'০.৫ নম্বর'],[1,'১ নম্বর']], Math.abs(e.blankMark))}</select></label>
+          <label class="f">খোলার সময় (ঐচ্ছিক)<input type="datetime-local" name="scheduledAt" value="${localInput(e.scheduledAt)}"></label>
+          <label class="f">মেয়াদ শেষ (ঐচ্ছিক)<input type="datetime-local" name="expiresAt" value="${localInput(e.expiresAt)}"></label>
         </div>
-        <label class="f">সঠিক উত্তর কখন দেখাবে<select name="resultMode">${sel([['instant','স্কোরের সঙ্গে সঙ্গেই'],['after','মেয়াদ শেষ হলে']],e.resultMode)}</select></label>
-        <div class="row"><button class="btn primary">সেভ করুন</button></div>
+        <label class="f">সঠিক উত্তর কখন দেখাবে<select name="resultMode">${sel([['instant','স্কোরের সঙ্গে সঙ্গেই'],['after','মেয়াদ শেষ হলে']], e.resultMode)}</select></label>
+        <p class="hint">মিশ্র বিষয়ের সেট বানাতে প্রশ্ন যোগের সময় প্রতিটি প্রশ্নে আলাদা বিষয় লিখুন (গণিত, বাংলা, ICT…)। সেকশন নিজে থেকেই তৈরি হবে। মেয়াদ না দিলে পরীক্ষা সবসময় খোলা থাকবে।</p>
+        <div class="row"><button class="btn primary" ${ui.busy ? 'disabled' : ''}>তথ্য সেভ করুন</button></div>
       </form>
 
       <section class="panel stack">
-        <p class="kicker" style="margin:0">ধাপ ২</p><h3>প্রবেশ নিয়ন্ত্রণ</h3>
-        <p class="muted" style="margin:0">Exam PIN ${e.pinHash?'চালু আছে। যাঁরা PIN জানেন শুধু তাঁরাই পরীক্ষা দিতে পারবেন।':'বন্ধ আছে। যে কেউ পরীক্ষা দিতে পারবেন।'}</p>
-        <div class="row">
-          <button class="btn sm" data-act="pinNew" data-id="${e.id}">${e.pinHash?'নতুন PIN তৈরি করুন':'PIN চালু করুন'}</button>
-          ${e.pinHash?`<button class="btn sm ghost" data-act="pinOff" data-id="${e.id}">PIN বন্ধ করুন</button>`:''}
-        </div>
-        ${flash?`<div class="flash pop"><span>নতুন PIN। এটি এখন একবারই দেখানো হচ্ছে।</span><span class="row"><b>${esc(flash.pin)}</b><button class="btn sm" data-act="copy" data-copy="${esc(flash.pin)}">কপি</button></span></div>`:''}
+        <p class="kicker" style="margin:0">ধাপ ২</p><h3>প্রবেশ নিয়ন্ত্রণ (Exam PIN)</h3>
+        <p class="muted" style="margin:0">Exam PIN ${e.pinEnabled
+          ? 'চালু আছে। যাঁরা PIN জানেন শুধু তাঁরাই পরীক্ষা দিতে পারবেন। PIN কোথাও লেখা থাকে না, শুধু তার hash থাকে — তাই হারালে নতুন PIN বসাতে হবে।'
+          : 'বন্ধ আছে। যে কেউ পরীক্ষা দিতে পারবেন।'}</p>
+        <form data-form="pin" class="row" style="align-items:flex-end">
+          <label class="f" style="flex:1;min-width:160px">নতুন PIN (৪–৬ সংখ্যা, ফাঁকা রাখলে নিজে তৈরি হবে)
+            <input name="pin" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="যেমন 4821"></label>
+          <button class="btn sm" ${ui.busy ? 'disabled' : ''}>${e.pinEnabled ? 'PIN বদলান' : 'PIN চালু করুন'}</button>
+          ${e.pinEnabled ? `<button type="button" class="btn sm ghost" data-act="pinOff">PIN বন্ধ করুন</button>` : ''}
+        </form>
+        ${ui.flashPin ? `<div class="flash pop"><span>নতুন PIN। এটি এখন একবারই দেখানো হচ্ছে, লিখে রাখুন। পরীক্ষা সেভ/প্রকাশ করলেই PIN কার্যকর হবে।</span>
+          <span class="row"><b>${esc(ui.flashPin)}</b><button class="btn sm" data-act="copy" data-copy="${esc(ui.flashPin)}">কপি</button></span></div>` : ''}
       </section>
 
       <section class="panel stack">
         <p class="kicker" style="margin:0">ধাপ ৩</p><h3>প্রশ্নসমূহ (${bn(e.questions.length)} / ${bn(e.declared)})</h3>
-        ${e.questions.length?e.questions.map((q,i)=>`<div class="qitem">
+        ${examSubjects(e).length ? `<div class="chips">${examSubjects(e).map(s =>
+          `<span class="tag">${esc(s)} ${bn(e.questions.filter(q => q.subject === s).length)} টি</span>`).join('')}</div>` : ''}
+        ${e.questions.length ? e.questions.map((q, i) => `<div class="qitem">
           <div class="spread"><span class="tag">${bn(i+1)}. ${esc(q.subject)}</span>
-            <div class="row"><button class="btn sm ghost" data-act="move" data-id="${e.id}" data-qid="${q.id}" data-d="-1" aria-label="উপরে সরান">উপরে</button><button class="btn sm ghost" data-act="move" data-id="${e.id}" data-qid="${q.id}" data-d="1" aria-label="নিচে সরান">নিচে</button><button class="btn sm ghost danger" data-act="delq" data-id="${e.id}" data-qid="${q.id}">মুছুন</button></div></div>
+            <div class="row">
+              <button class="btn sm ghost" data-act="editq" data-qid="${q.id}">সম্পাদনা</button>
+              <button class="btn sm ghost" data-act="move" data-qid="${q.id}" data-d="-1">উপরে</button>
+              <button class="btn sm ghost" data-act="move" data-qid="${q.id}" data-d="1">নিচে</button>
+              <button class="btn sm ghost danger" data-act="delq" data-qid="${q.id}">মুছুন</button>
+            </div></div>
           <p style="margin:0;font-weight:600">${esc(q.text)}</p>
-          <div style="display:grid;gap:4px">${q.opts.map((o,j)=>`<span class="ans-row ${j===q.ans?'correct':''}">${LETTERS[j]}. ${esc(o)}</span>`).join('')}</div>
-          ${q.exp?`<p class="muted" style="margin:0;font-size:14px">${esc(q.exp)}</p>`:''}
-        </div>`).join(''):empty('এখনো কোনো প্রশ্ন যোগ হয়নি।')}
+          <div style="display:grid;gap:4px">${q.opts.map((o, j) =>
+            `<span class="ans-row ${j === q.ans ? 'correct' : ''}">${LETTERS[j]}. ${esc(o)}${j === q.ans ? ' ✓' : ''}</span>`).join('')}</div>
+          ${q.exp ? `<p class="muted" style="margin:0;font-size:14px">ব্যাখ্যা: ${esc(q.exp)}</p>` : ''}
+        </div>`).join('') : empty('এখনো কোনো প্রশ্ন যোগ হয়নি।')}
 
-        <form data-form="addq" data-id="${e.id}" class="stack" style="margin-top:8px;border-top:1px solid var(--line);padding-top:22px">
-          <label class="f">বিষয়<input name="subject" list="subj" required value="${esc(ui.lastSubject)}" maxlength="40"></label>
-          <datalist id="subj">${subjList.map(s=>`<option value="${esc(s)}">`).join('')}</datalist>
-          <label class="f">প্রশ্ন<textarea name="text" rows="2" required maxlength="500"></textarea></label>
-          ${[0,1,2,3].map(i=>`<label class="f">${LETTERS[i]} অপশন<input name="o${i}" required maxlength="200"></label>`).join('')}
+        <form data-form="addq" class="stack" style="margin-top:8px;border-top:1px solid var(--line);padding-top:22px">
+          <h3>${editing ? 'প্রশ্ন সম্পাদনা করুন' : 'নতুন প্রশ্ন যোগ করুন'}</h3>
+          <label class="f">বিষয়<input name="subject" list="subj" required value="${esc(editing ? editing.subject : ui.lastSubject)}" maxlength="40" placeholder="যেমন: গণিত"></label>
+          <datalist id="subj">${subjList.map(s => `<option value="${esc(s)}">`).join('')}</datalist>
+          <label class="f">প্রশ্ন<textarea name="text" rows="2" required maxlength="500">${esc(editing ? editing.text : '')}</textarea></label>
+          ${[0,1,2,3].map(i => `<label class="f">${LETTERS[i]} অপশন<input name="o${i}" required maxlength="200" value="${esc(editing ? editing.opts[i] : '')}"></label>`).join('')}
           <fieldset style="border:0;padding:0;margin:0"><legend class="muted" style="font-size:14px;margin-bottom:8px">সঠিক উত্তর</legend>
-            ${[0,1,2,3].map(i=>`<label class="radio"><input type="radio" name="ans" value="${i}" ${i===0?'checked':''}> ${LETTERS[i]}</label>`).join('')}
+            ${[0,1,2,3].map(i => `<label class="radio"><input type="radio" name="ans" value="${i}" ${(editing ? editing.ans : 0) === i ? 'checked' : ''}> ${LETTERS[i]}</label>`).join('')}
           </fieldset>
-          <label class="f">ব্যাখ্যা (ঐচ্ছিক)<textarea name="exp" rows="2" maxlength="400"></textarea></label>
-          <div class="row"><button class="btn primary">প্রশ্ন যোগ করুন</button></div>
+          <label class="f">ব্যাখ্যা (ঐচ্ছিক)<textarea name="exp" rows="2" maxlength="400">${esc(editing ? editing.exp : '')}</textarea></label>
+          <div class="row"><button class="btn primary">${editing ? 'প্রশ্ন হালনাগাদ করুন' : 'প্রশ্ন যোগ করুন'}</button>
+            ${editing ? `<button type="button" class="btn ghost" data-act="cancelEditq">বাতিল</button>` : ''}</div>
+          <p class="hint">প্রশ্ন যোগ করার পর উপরে "সেভ করুন" বা "প্রকাশ করুন" চাপতে হবে। সঠিক উত্তর ও ব্যাখ্যা পাবলিক পরীক্ষায় থাকে না, গোপন জায়গায় থাকে।</p>
         </form>
       </section>
     </div>
@@ -1055,305 +1368,403 @@ function vEditor(id){
     <aside class="stack sticky">
       <section class="panel stack">
         <p class="kicker" style="margin:0">শেয়ার</p>
-        ${e.published?`<label class="f">পরীক্ষার লিংক<input readonly value="${esc(link)}" onclick="this.select()"></label>
-          <div class="row"><button class="btn sm" data-act="copy" data-copy="${esc(link)}">লিংক কপি</button><button class="btn sm ghost" data-act="copy" data-copy="${esc(shareMsg)}">শেয়ার বার্তা কপি</button></div>
-          <p class="hint">PIN চালু থাকলে PIN আলাদা করে পাঠাবেন।</p>`:`<p class="hint">পরীক্ষা প্রকাশ হলে এখানে লিংক পাওয়া যাবে।</p>`}
+        ${e.published ? `<label class="f">পরীক্ষার লিংক<input readonly value="${esc(link)}" onclick="this.select()"></label>
+          <div class="row"><button class="btn sm" data-act="copy" data-copy="${esc(link)}">লিংক কপি</button>
+          <button class="btn sm ghost" data-act="copy" data-copy="${esc(shareMsg)}">শেয়ার বার্তা কপি</button></div>
+          <p class="hint">PIN চালু থাকলে PIN আলাদা করে পাঠাবেন, পাবলিক পোস্টে নয়।</p>`
+        : `<p class="hint">পরীক্ষা প্রকাশ হলে এখানে শেয়ার করার লিংক পাওয়া যাবে।</p>`}
       </section>
       <section class="panel stack">
         <p class="kicker" style="margin:0">ঝুঁকিপূর্ণ কাজ</p>
-        <button class="btn sm ghost danger" data-act="trash" data-id="${e.id}" style="justify-self:start">পরীক্ষাটি ট্র্যাশে পাঠান</button>
+        <button class="btn sm ghost danger" data-act="trashCurrent" style="justify-self:start">পরীক্ষাটি ট্র্যাশে পাঠান</button>
       </section>
     </aside>
   </div>`);
 }
 
-/* ---------- রুট ও অ্যাকশন ---------- */
-const ROUTES=[
-  [/^#?\/?$/,vHome],
-  [/^#\/login$/,vAuth],
-  [/^#\/exam\/(\w+)$/,vDetail],
-  [/^#\/exam\/(\w+)\/start$/,vStart],
-  [/^#\/take\/(\w+)$/,vTake],
-  [/^#\/result\/(\w+)$/,vResult],
-  [/^#\/board$/,vBoard],
-  [/^#\/me$/,vProfile],
-  [/^#\/admin$/,vAdmin],
-  [/^#\/admin\/new$/,()=>vEditor()],
-  [/^#\/admin\/exam\/(\w+)$/,vEditor]
+/* ---------- রুট ---------- */
+const ROUTES = [
+  [/^#?\/?$/, vHome],
+  [/^#\/login$/, vAuth],
+  [/^#\/exam\/([\w-]+)$/, vDetail],
+  [/^#\/exam\/([\w-]+)\/start$/, vStart],
+  [/^#\/take\/([\w-]+)$/, vTake],
+  [/^#\/result\/([\w-]+)$/, vResult],
+  [/^#\/board$/, vBoard],
+  [/^#\/me$/, vProfile],
+  [/^#\/admin$/, vAdmin],
+  [/^#\/admin\/new$/, () => vEditor(null)],
+  [/^#\/admin\/exam\/([\w-]+)$/, vEditor]
 ];
-
-/* ঘরের সংখ্যা ও বার একবারই অ্যানিমেট হয়, পরের রেন্ডারে সরাসরি শেষ মান */
-function animateIn(){
-  document.querySelectorAll('[data-w]').forEach(el=>{
-    const v=el.dataset.w;
-    if(!fresh){el.style.transition='none';el.style.width=v+'%';return}
-    requestAnimationFrame(()=>requestAnimationFrame(()=>{el.style.width=v+'%'}));
+function animateIn() {
+  document.querySelectorAll('[data-w]').forEach(el => {
+    const v = el.dataset.w;
+    if (!fresh) { el.style.transition = 'none'; el.style.width = v + '%'; return; }
+    requestAnimationFrame(() => requestAnimationFrame(() => { el.style.width = v + '%'; }));
   });
-  document.querySelectorAll('[data-ring]').forEach(el=>{
-    const pct=+el.dataset.ring;
-    const val=el.querySelector('.val');
-    const off=RING*(1-pct/100);
-    if(!fresh){val.style.transition='none';val.style.strokeDashoffset=off;return}
-    requestAnimationFrame(()=>requestAnimationFrame(()=>{val.style.strokeDashoffset=off}));
+  document.querySelectorAll('[data-ring]').forEach(el => {
+    const pct = +el.dataset.ring;
+    const val = el.querySelector('.val');
+    if (!val) return;
+    const off = RING * (1 - pct / 100);
+    if (!fresh) { val.style.transition = 'none'; val.style.strokeDashoffset = off; return; }
+    requestAnimationFrame(() => requestAnimationFrame(() => { val.style.strokeDashoffset = off; }));
   });
-  document.querySelectorAll('[data-count]').forEach(el=>{
-    const target=+el.dataset.count;
-    if(!fresh||target===0){el.textContent=bn(target);return}
-    const t0=performance.now(),dur=900;
-    const step=now=>{
-      const p=Math.min(1,(now-t0)/dur);
-      const e=1-Math.pow(1-p,3);
-      el.textContent=bn(Math.round(target*e));
-      if(p<1)requestAnimationFrame(step);
+  document.querySelectorAll('[data-count]').forEach(el => {
+    const target = +el.dataset.count;
+    if (!fresh || target === 0) { el.textContent = bn(target); return; }
+    const t0 = performance.now(), dur = 900;
+    const step = now => {
+      const p = Math.min(1, (now - t0) / dur);
+      const e = 1 - Math.pow(1 - p, 3);
+      el.textContent = bn(Math.round(target * e));
+      if (p < 1) requestAnimationFrame(step);
     };
     requestAnimationFrame(step);
   });
 }
-function syncHeader(){const h=document.querySelector('header.top');if(h)h.classList.toggle('scrolled',scrollY>8)}
-
-function render(){
-  clearInterval(timer);timer=null;
-  const h=location.hash||'#/';
-  fresh=h!==lastH;
-  const y=scrollY;
-  const hit=ROUTES.find(([re])=>re.test(h));
+function syncHeader() {
+  const h = document.querySelector('header.top');
+  if (h) h.classList.toggle('scrolled', scrollY > 8);
+}
+function render() {
+  clearInterval(timer); timer = null;
+  const h = location.hash || '#/';
+  fresh = h !== lastH;
+  const y = scrollY;
+  const hit = ROUTES.find(([re]) => re.test(h));
   let out;
-  try{
-    out=hit?hit[1](...((h.match(hit[0])||[]).slice(1))):shell(empty('পাতাটি পাওয়া যায়নি।'));
-  }catch(err){
+  try {
+    out = hit ? hit[1](...((h.match(hit[0]) || []).slice(1))) : shell(empty('পাতাটি পাওয়া যায়নি।'));
+  } catch (err) {
     console.error(err);
-    out=shell(empty('কিছু একটা সমস্যা হয়েছে। পাতাটি আবার খুলুন।'));
+    out = shell(empty('কিছু একটা সমস্যা হয়েছে। পাতাটি আবার খুলুন।'));
   }
-  app.innerHTML=out;
-  if(!hit||!/#\/(take|result|me|login|admin|exam\/\w+\/start)/.test(h))setRobots(false);
+  app.innerHTML = out;
+  if (!/#\/(take|result|me|login|admin|exam\/[\w-]+\/start)/.test(h)) setRobots(false);
   animateIn();
-  if(afterRender){const f=afterRender;afterRender=null;f()}
-  if(fresh){scrollTo(0,0);lastH=h}else scrollTo(0,y);
+  if (fresh) { scrollTo(0, 0); lastH = h; } else scrollTo(0, y);
   syncHeader();
+  bindInputs();
 }
-
-/* ভেসে বেড়ানো উপকরণ */
-function buildFloat(){
-  const layer=document.createElement('div');
-  layer.className='float-layer';
-  layer.setAttribute('aria-hidden','true');
-  const n=innerWidth<700?9:18;
-  let html='';
-  for(let i=0;i<n;i++){
-    const name=ICONS[i%ICONS.length];
-    const size=24+Math.random()*26;
-    const left=Math.random()*100;
-    const dur=28+Math.random()*26;
-    const delay=-Math.random()*dur;
-    const sw=(Math.random()*12-6).toFixed(1);
-    const r0=Math.round(Math.random()*40-20);
-    const r1v=r0+(Math.random()>.5?50:-50);
-    html+=`<svg class="fi" width="${size.toFixed(0)}" height="${size.toFixed(0)}" style="left:${left.toFixed(1)}%;--dur:${dur.toFixed(1)}s;--delay:${delay.toFixed(1)}s;--sw:${sw}vw;--r0:${r0}deg;--r1:${r1v}deg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><use href="#i-${name}"/></svg>`;
-  }
-  layer.innerHTML=html;
-  document.body.prepend(layer);
-}
-
-const A={
-  theme(){db.theme=db.theme==='dark'?'light':'dark';applyTheme();persist();render()},
-  subj(el){ui.subj=el.dataset.v;render()},
-  authTab(el){ui.authTab=el.dataset.v;render()},
-  board(el){ui.board=el.dataset.v;render()},
-  trashView(){ui.trash=!ui.trash;render()},
-  pick(el){const d=curDraft();if(!d)return;const e=getExam(d.examId);d.answers[e.questions[d.idx].id]=+el.dataset.i;saveDraft(d);render()},
-  go(el){const d=curDraft();if(!d)return;d.idx=+el.dataset.i;ui.confirm=false;saveDraft(d);render()},
-  next(){const d=curDraft();if(!d)return;d.idx++;ui.confirm=false;saveDraft(d);render()},
-  prev(){const d=curDraft();if(!d)return;d.idx=Math.max(0,d.idx-1);ui.confirm=false;saveDraft(d);render()},
-  finish(){
-    const d=curDraft();if(!d)return;
-    const e=getExam(d.examId);
-    const blank=e.questions.length-Object.keys(d.answers).length;
-    if(blank>0&&!ui.confirm){ui.confirm=true;render();return}
-    submitNow(false);
-  },
-  submitNowBtn(){submitNow(false)},
-  cancelFinish(){ui.confirm=false;render()},
-  savedOk(){
-    const chk=$('#savedchk');
-    if(!chk||!chk.checked){toast('আগে নিশ্চিত করুন যে তথ্যটি লিখে রেখেছেন','alert');return}
-    const n=ui.next||'#/me';
-    ui.justRegistered=null;ui.next=null;
-    to(n);
-    render();
-  },
-  logout(){db.session=null;persist();toast('আপনি বের হয়েছেন','logout');to('#/')},
-  copy(el){
-    const t=el.dataset.copy;
-    if(!navigator.clipboard){toast('এই ব্রাউজারে কপি করা যাচ্ছে না','alert');return}
-    navigator.clipboard.writeText(t).then(()=>toast('কপি হয়েছে','check'),()=>toast('কপি করা যায়নি','alert'));
-  },
-  adminOut(){db.admin=false;persist();to('#/admin')},
-  backup(){
-    const b=new Blob([JSON.stringify(db,null,2)],{type:'application/json'});
-    const a=document.createElement('a');
-    a.href=URL.createObjectURL(b);a.download='quizbarry-backup.json';a.click();
-    setTimeout(()=>URL.revokeObjectURL(a.href),1000);
-  },
-  trash(el){const e=getExam(el.dataset.id);if(!e)return;e.trashed=true;e.published=false;persist();toast('ট্র্যাশে সরানো হয়েছে','check');if(location.hash.startsWith('#/admin/exam/'))to('#/admin');else render()},
-  restore(el){const e=getExam(el.dataset.id);if(!e)return;e.trashed=false;persist();toast('ফিরিয়ে আনা হয়েছে','check');render()},
-  dup(el){
-    const s=getExam(el.dataset.id);if(!s)return;
-    const n=JSON.parse(JSON.stringify(s));
-    n.id=uid('e');n.title=s.title+' (কপি)';n.published=false;n.trashed=false;n.pinHash=null;n.createdAt=Date.now();
-    n.questions.forEach(q=>q.id=uid('q'));
-    db.exams.unshift(n);persist();toast('কপি তৈরি হয়েছে','check');to('#/admin/exam/'+n.id);
-  },
-  pub(el){
-    const e=getExam(el.dataset.id);if(!e)return;
-    if(e.published){e.published=false}
-    else{
-      const missing=e.declared-e.questions.length;
-      if(missing!==0||!e.questions.length){toast('প্রশ্নের সংখ্যা ঘোষিত সংখ্যার সঙ্গে মিলতে হবে','alert');return}
-      e.published=true;
+function bindInputs() {
+  const hq = $('#hq');
+  if (hq) hq.addEventListener('input', () => {
+    ui.q = hq.value;
+    const grid = $('#grid');
+    if (grid) {
+      const live = exams.filter(e => state(e) === 'live' || state(e) === 'scheduled');
+      const q = ui.q.trim().toLowerCase();
+      const filtered = live.filter(e =>
+        (ui.subj === 'সব' || examSubjects(e).includes(ui.subj)) &&
+        (!q || e.title.toLowerCase().includes(q) || (e.desc || '').toLowerCase().includes(q)));
+      grid.innerHTML = filtered.length ? filtered.map(card).join('') : empty('কিছু পাওয়া যায়নি।');
     }
-    persist();toast(e.published?'পরীক্ষা প্রকাশ হয়েছে':'প্রকাশ বন্ধ হয়েছে','check');render();
-  },
-  async pinNew(el){
-    const e=getExam(el.dataset.id);if(!e)return;
-    const pin=String(Math.floor(1000+Math.random()*9000));
-    e.pinHash=await hash(pin);persist();
-    ui.flash={examId:e.id,pin};render();
-  },
-  pinOff(el){const e=getExam(el.dataset.id);if(!e)return;e.pinHash=null;ui.flash=null;persist();toast('PIN বন্ধ করা হয়েছে','check');render()},
-  delq(el){const e=getExam(el.dataset.id);if(!e)return;e.questions=e.questions.filter(q=>q.id!==el.dataset.qid);persist();render()},
-  move(el){
-    const e=getExam(el.dataset.id);if(!e)return;
-    const i=e.questions.findIndex(q=>q.id===el.dataset.qid);
-    const j=i+Number(el.dataset.d);
-    if(i<0||j<0||j>=e.questions.length)return;
-    [e.questions[i],e.questions[j]]=[e.questions[j],e.questions[i]];
-    persist();render();
-  }
-};
-
-async function fLogin(f){
-  const fd=new FormData(f);
-  const un=String(fd.get('username')||'').trim().toLowerCase();
-  const code=String(fd.get('code')||'').trim();
-  const mins=blockCheck(un);
-  if(mins)return shake(f,`অনেকবার ভুল চেষ্টা হয়েছে। ${bn(mins)} মিনিট পরে আবার চেষ্টা করুন।`);
-  const found=db.users.find(x=>x.username===un);
-  if(!found||(await hash(code))!==found.codeHash){
-    if(un)failed(un);
-    return shake(f,'ইউজারনেম বা রিকভারি কোড মেলেনি');
-  }
-  cleared(un);
-  db.session=found.id;persist();
-  toast(`স্বাগতম, ${found.name}`,'check');
-  const n=ui.next||'#/';ui.next=null;
-  to(n);
-  if(location.hash===n)render();
-}
-async function fRegister(f){
-  const fd=new FormData(f);
-  const name=String(fd.get('name')||'').trim();
-  const un=String(fd.get('username')||'').trim().toLowerCase()||suggest(name);
-  const code=String(fd.get('code')||'').trim();
-  const code2=String(fd.get('code2')||'').trim();
-  if(name.length<2)return shake(f,'আপনার নাম লিখুন');
-  if(!UNAME.test(un)||RESERVED.includes(un))return shake(f,'ইউজারনেমের নিয়ম মেনে অন্য একটি নাম দিন');
-  if(db.users.some(x=>x.username===un))return shake(f,'এই ইউজারনেমটি আগে নেওয়া হয়েছে');
-  if(!CODE.test(code))return shake(f,'রিকভারি কোড ৪ থেকে ৬ সংখ্যার হতে হবে');
-  if(code!==code2)return shake(f,'দুটি কোড মেলেনি');
-  const u={id:uid('u'),name,username:un,codeHash:await hash(code),createdAt:Date.now()};
-  db.users.push(u);db.session=u.id;persist();
-  ui.justRegistered={name,username:un};
-  render();
-}
-async function fStart(f){
-  const e=getExam(f.dataset.id);
-  if(!e||state(e)!=='live')return;
-  const fd=new FormData(f);
-  if(e.pinHash){
-    const pin=String(fd.get('pin')||'');
-    if((await hash(pin))!==e.pinHash)return shake(f,'PIN মেলেনি, আবার চেষ্টা করুন');
-  }
-  const u=me();
-  if(!u){ui.next='#/exam/'+e.id+'/start';to('#/login');return}
-  beginExam(e,u);
-}
-function fMeta(f){
-  const e=getExam(f.dataset.id);if(!e)return;
-  const fd=new FormData(f);
-  const title=String(fd.get('title')||'').trim();
-  const declared=+fd.get('declared'),cut=+fd.get('cutPct');
-  if(title.length<3)return toast('পরীক্ষার নাম কমপক্ষে ৩ অক্ষরের হতে হবে','alert');
-  if(!(declared>=1&&declared<=200))return toast('প্রশ্নের সংখ্যা ১ থেকে ২০০ এর মধ্যে দিন','alert');
-  if(!(cut>=0&&cut<=100))return toast('পাস নম্বর ০ থেকে ১০০ এর মধ্যে হতে হবে','alert');
-  const blankAbs=+fd.get('blankMark')||0;
-  Object.assign(e,{
-    title,desc:String(fd.get('desc')||'').trim(),icon:String(fd.get('icon')||'book'),declared,
-    minutes:Math.max(0,+fd.get('minutes')||0),
-    correctMark:+fd.get('correctMark')||1,
-    wrongMark:+fd.get('wrongMark'),
-    blankMark:-blankAbs,
-    cutPct:cut,
-    resultMode:fd.get('resultMode')==='after'?'after':'instant',
-    scheduledAt:tsOf(fd.get('scheduledAt')),
-    expiresAt:tsOf(fd.get('expiresAt'))
   });
-  persist();toast('সেভ হয়েছে','check');render();
+  const userq = $('#userq');
+  if (userq) userq.addEventListener('input', () => {
+    ui.userQ = userq.value;
+    const pos = userq.selectionStart;
+    render();
+    const el = $('#userq'); if (el) { el.focus(); el.setSelectionRange(pos, pos); }
+  });
+  const resq = $('#resq');
+  if (resq) resq.addEventListener('input', () => {
+    ui.resQ = resq.value;
+    const pos = resq.selectionStart;
+    render();
+    const el = $('#resq'); if (el) { el.focus(); el.setSelectionRange(pos, pos); }
+  });
+  const uname = $('#uname');
+  if (uname) {
+    let deb = null;
+    uname.addEventListener('input', () => {
+      clearTimeout(deb);
+      const hint = $('#uhint');
+      const v = uname.value.trim().toLowerCase();
+      if (!v) { hint.textContent = 'না লিখলে নাম থেকে একটি ইউজারনেম সাজিয়ে দেওয়া হবে।'; return; }
+      if (!UNAME.test(v) || RESERVED.includes(v)) {
+        hint.textContent = 'ইংরেজি ছোট অক্ষর, সংখ্যা, ডট ও আন্ডারস্কোর চলবে (৪–২০ অক্ষর)।';
+        return;
+      }
+      hint.textContent = 'যাচাই করা হচ্ছে…';
+      deb = setTimeout(async () => {
+        try {
+          const data = await api('/api/check-username', { username: v });
+          hint.textContent = data.available ? '✓ এই ইউজারনেমটি ফাঁকা আছে।' : (data.reason || 'এই ইউজারনেম নেওয়া হয়েছে।');
+        } catch (err) { hint.textContent = err.message; }
+      }, 450);
+    });
+  }
 }
-function fAddq(f){
-  const e=getExam(f.dataset.id);if(!e)return;
-  const fd=new FormData(f);
-  const text=String(fd.get('text')||'').trim(),subject=String(fd.get('subject')||'').trim();
-  const opts=[0,1,2,3].map(i=>String(fd.get('o'+i)||'').trim());
-  if(!subject||!text||opts.some(o=>!o))return toast('বিষয়, প্রশ্ন ও চারটি অপশনই লিখুন','alert');
-  if(new Set(opts).size<4)return toast('চারটি অপশন একে অপরের থেকে আলাদা হতে হবে','alert');
-  e.questions.push({id:uid('q'),subject,text,opts,ans:+(fd.get('ans')||0),exp:String(fd.get('exp')||'').trim()});
-  ui.lastSubject=subject;persist();toast('প্রশ্ন যোগ হয়েছে','check');render();
-}
-function fAdminLogin(f){
-  if(String(new FormData(f).get('code'))===ADMIN_PASSCODE){db.admin=true;persist();render()}
-  else shake(f,'পাসকোড মেলেনি');
-}
-function shake(f,msg){
-  toast(msg,'alert');
-  f.classList.remove('shake');void f.offsetWidth;f.classList.add('shake');
-}
-const F={login:fLogin,register:fRegister,start:fStart,meta:fMeta,addq:fAddq,adminLogin:fAdminLogin};
 
-document.addEventListener('click',e=>{
-  const el=e.target.closest('[data-act]');
-  if(!el)return;
-  const fn=A[el.dataset.act];
-  if(fn){e.preventDefault();fn(el)}
-});
-document.addEventListener('submit',e=>{
-  const f=e.target;
-  if(!f.dataset||!f.dataset.form)return;
-  e.preventDefault();
-  const fn=F[f.dataset.form];
-  if(fn)fn(f);
-});
-document.addEventListener('input',e=>{
-  const t=e.target;
-  if(t.name==='q'&&t.dataset.live){
-    ui.q=t.value;
-    const g=$('#grid');
-    if(g)g.innerHTML=gridHTML(liveList());
-    return;
+/* ---------- অ্যাকশন ---------- */
+document.addEventListener('click', async ev => {
+  const el = ev.target.closest('[data-act]');
+  if (!el) return;
+  const act = el.dataset.act, id = el.dataset.id;
+  try {
+    if (act === 'theme') {
+      theme = theme === 'dark' ? 'light' : 'dark';
+      localStorage.setItem('qb_theme', theme);
+      applyTheme(); render();
+    } else if (act === 'subj') { ui.subj = el.dataset.v; render(); }
+    else if (act === 'board') { ui.board = el.dataset.v; render(); }
+    else if (act === 'authTab') { ui.authTab = el.dataset.v; render(); }
+    else if (act === 'copy') {
+      await navigator.clipboard.writeText(el.dataset.copy || '');
+      toast('কপি হয়েছে', 'check');
+    } else if (act === 'savedOk') {
+      if (!$('#savedchk') || !$('#savedchk').checked) { toast('আগে নিশ্চিত করুন যে আইডি ও কোড লিখে রেখেছেন', 'alert'); return; }
+      ui.justRegistered = null;
+      to(ui.next || '#/'); ui.next = null;
+    } else if (act === 'logout') {
+      session = null; myAttempts = null;
+      localStorage.removeItem('qb_session');
+      toast('লগআউট হয়েছে। পয়েন্ট ও ইতিহাস সার্ভারেই থাকবে।', 'check');
+      to('#/');
+    } else if (act === 'pick') {
+      const m = location.hash.match(/^#\/take\/([\w-]+)$/);
+      const d = draftOf(m[1]);
+      const e = getExam(m[1]);
+      d.answers[e.questions[d.idx].id] = +el.dataset.i;
+      saveDraft(d); render();
+    } else if (act === 'prev' || act === 'next' || act === 'go') {
+      const m = location.hash.match(/^#\/take\/([\w-]+)$/);
+      const d = draftOf(m[1]);
+      if (act === 'prev') d.idx = Math.max(0, d.idx - 1);
+      if (act === 'next') d.idx = Math.min(getExam(m[1]).questions.length - 1, d.idx + 1);
+      if (act === 'go') d.idx = +el.dataset.i;
+      ui.confirm = false;
+      saveDraft(d); render();
+    } else if (act === 'finish') {
+      const m = location.hash.match(/^#\/take\/([\w-]+)$/);
+      const d = draftOf(m[1]);
+      const total = getExam(m[1]).questions.length;
+      if (Object.keys(d.answers).length < total) { ui.confirm = true; render(); }
+      else submitNow(false);
+    } else if (act === 'cancelFinish') { ui.confirm = false; render(); }
+    else if (act === 'submitNowBtn') { submitNow(false); }
+
+    /* অ্যাডমিন অ্যাকশন */
+    else if (act === 'adminOut') { await signOut(auth); adminData = null; ed = null; edFor = null; to('#/admin'); }
+    else if (act === 'adminReload') { adminData = null; adminError = ''; loadAdmin(); }
+    else if (act === 'trashView') { ui.trash = !ui.trash; render(); }
+    else if (act === 'saveExam') { await saveExam(undefined); }
+    else if (act === 'pub') { await saveExam(!ed.published); }
+    else if (act === 'pinOff') {
+      ed.pinEnabled = false; ed._pinHash = null; ed._pinSalt = null; ui.flashPin = null;
+      toast('PIN বন্ধ করা হয়েছে। কার্যকর করতে সেভ করুন।', 'check'); render();
+    } else if (act === 'editq') { ui.editQid = el.dataset.qid; render(); scrollTo(0, document.body.scrollHeight); }
+    else if (act === 'cancelEditq') { ui.editQid = null; render(); }
+    else if (act === 'delq') {
+      ed.questions = ed.questions.filter(q => q.id !== el.dataset.qid);
+      if (ui.editQid === el.dataset.qid) ui.editQid = null;
+      render();
+    } else if (act === 'move') {
+      const i = ed.questions.findIndex(q => q.id === el.dataset.qid);
+      const j = i + (+el.dataset.d);
+      if (i >= 0 && j >= 0 && j < ed.questions.length) {
+        [ed.questions[i], ed.questions[j]] = [ed.questions[j], ed.questions[i]];
+      }
+      render();
+    } else if (act === 'trashCurrent') {
+      if (!confirm('পরীক্ষাটি ট্র্যাশে পাঠাবেন? প্রকাশও বন্ধ হয়ে যাবে।')) return;
+      ed.trashed = true; ed.published = false;
+      await saveExam(false);
+      to('#/admin');
+    } else if (act === 'trash' || act === 'restore') {
+      await updateDoc(doc(db, 'exams', id), {
+        trashed: act === 'trash',
+        ...(act === 'trash' ? { published: false } : {}),
+        updatedAt: Date.now()
+      });
+      toast(act === 'trash' ? 'ট্র্যাশে পাঠানো হয়েছে' : 'ফিরিয়ে আনা হয়েছে', 'check');
+      adminData = null; loadAdmin(); loadPublic();
+    } else if (act === 'permDelete') {
+      if (!confirm('পরীক্ষাটি চিরতরে মুছে ফেলবেন? প্রশ্ন ও সঠিক উত্তর আর ফিরে পাওয়া যাবে না।')) return;
+      const batch = writeBatch(db);
+      batch.delete(doc(db, 'exams', id));
+      batch.delete(doc(db, 'answerKeys', id));
+      await batch.commit();
+      toast('চিরতরে মোছা হয়েছে', 'check');
+      adminData = null; loadAdmin(); loadPublic();
+    } else if (act === 'dup') {
+      const src = adminData.exams.find(e => e.id === id);
+      const keySnap = await getDoc(doc(db, 'answerKeys', id));
+      const key = keySnap.exists() ? keySnap.data() : { answers:{}, explanations:{} };
+      const newId = uid('e');
+      const batch = writeBatch(db);
+      batch.set(doc(db, 'exams', newId), {
+        ...Object.fromEntries(Object.entries(src).filter(([k])=>k!=='id')), title: (src.title || 'পরীক্ষা') + ' (কপি)',
+        published: false, trashed: false, pinEnabled: false,
+        createdAt: Date.now(), updatedAt: Date.now()
+      });
+      batch.set(doc(db, 'answerKeys', newId), {
+        answers: key.answers || {}, explanations: key.explanations || {},
+        pinHash: null, pinSalt: null, updatedAt: Date.now()
+      });
+      await batch.commit();
+      toast('কপি তৈরি হয়েছে। PIN বন্ধ রাখা হয়েছে, দরকার হলে নতুন PIN বসান।', 'check');
+      adminData = null; loadAdmin();
+    } else if (act === 'toggleUser') {
+      const u = adminData.users.find(x => x.username === id);
+      await updateDoc(doc(db, 'users', id), { disabled: !u.disabled, updatedAt: Date.now() });
+      toast(u.disabled ? 'ইউজার চালু করা হয়েছে' : 'ইউজার বন্ধ করা হয়েছে', 'check');
+      adminData = null; loadAdmin();
+    } else if (act === 'resetCode') {
+      const code = prompt(`@${id}-এর জন্য নতুন রিকভারি কোড লিখুন (৪–৬ সংখ্যা)। এই কোডটি প্রার্থীকে জানিয়ে দিতে হবে।`);
+      if (code === null) return;
+      if (!CODE.test(code.trim())) { toast('কোড ৪ থেকে ৬ সংখ্যার হতে হবে', 'alert'); return; }
+      const salt = randHex(16);
+      await updateDoc(doc(db, 'users', id), {
+        codeSalt: salt, codeHash: await hashSecret(code.trim(), salt),
+        tokenHashes: [], updatedAt: Date.now()
+      });
+      toast('নতুন কোড বসানো হয়েছে। প্রার্থীকে কোডটি জানিয়ে দিন।', 'check');
+    }
+  } catch (err) {
+    console.error(err);
+    toast(err.message || 'কাজটি করা যায়নি। আবার চেষ্টা করুন।', 'alert');
   }
-  if(t.name==='username'){
-    const h=$('#uhint');if(!h)return;
-    const v=t.value.trim().toLowerCase();
-    if(!v){h.className='hint';h.textContent='না লিখলে নাম থেকে একটি ইউজারনেম সাজিয়ে দেওয়া হবে। ইংরেজি ছোট অক্ষর, সংখ্যা ও আন্ডারস্কোর চলবে।';return}
-    if(!UNAME.test(v)){h.className='hint bad';h.textContent='শুধু ছোট হাতের ইংরেজি অক্ষর, সংখ্যা ও আন্ডারস্কোর চলবে। ৪ থেকে ২০ অক্ষর।';return}
-    if(RESERVED.includes(v)||db.users.some(x=>x.username===v)){h.className='hint bad';h.textContent='এই নামটি ব্যবহার করা যাবে না, অন্য একটি বেছে নিন';return}
-    h.className='hint ok';h.textContent='এই নামটি ব্যবহার করা যাবে';
+});
+
+/* ---------- ফর্ম ---------- */
+document.addEventListener('submit', async ev => {
+  const form = ev.target.closest('[data-form]');
+  if (!form) return;
+  ev.preventDefault();
+  const fd = new FormData(form);
+  const kind = form.dataset.form;
+  try {
+    if (kind === 'register') {
+      const name = String(fd.get('name') || '').trim();
+      let username = String(fd.get('username') || '').trim().toLowerCase();
+      const code = String(fd.get('code') || ''), code2 = String(fd.get('code2') || '');
+      if (!username) username = suggest(name);
+      if (!UNAME.test(username) || RESERVED.includes(username)) { toast('ইউজারনেম ঠিক নেই। ইংরেজি ছোট অক্ষর, সংখ্যা, ডট ও আন্ডারস্কোর (৪–২০)।', 'alert'); return; }
+      if (!CODE.test(code)) { toast('রিকভারি কোড ৪ থেকে ৬ সংখ্যার হতে হবে।', 'alert'); return; }
+      if (code !== code2) { toast('দুইবার লেখা কোড মিলছে না।', 'alert'); return; }
+      ui.busy = true; render();
+      const data = await api('/api/register', { name, username, code });
+      session = { ...data.user, deviceToken: data.deviceToken };
+      localStorage.setItem('qb_session', JSON.stringify(session));
+      ui.justRegistered = data.user;
+      ui.busy = false; render();
+    } else if (kind === 'login') {
+      const username = String(fd.get('username') || '').trim().toLowerCase();
+      const code = String(fd.get('code') || '');
+      ui.busy = true; render();
+      const data = await api('/api/login', { username, code });
+      session = { ...data.user, deviceToken: data.deviceToken };
+      localStorage.setItem('qb_session', JSON.stringify(session));
+      ui.busy = false;
+      toast(`স্বাগতম, ${data.user.name}`, 'check');
+      to(ui.next || '#/me'); ui.next = null;
+    } else if (kind === 'start') {
+      const examId = form.dataset.id;
+      const pin = String(fd.get('pin') || '');
+      ui.busy = true; render();
+      const data = await api('/api/start', {
+        username: me().username, deviceToken: me().deviceToken, examId, pin
+      });
+      const old = draftOf(examId);
+      const draft = (old && old.attemptId === data.attemptId && old.username === me().username)
+        ? { ...old, deadline: data.deadline, practice: data.practice }
+        : { examId, username: me().username, attemptId: data.attemptId,
+            practice: data.practice, startedAt: data.startedAt,
+            deadline: data.deadline, answers: {}, idx: 0 };
+      saveDraft(draft);
+      ui.busy = false; ui.confirm = false; ui.qkey = '';
+      to('#/take/' + examId);
+    } else if (kind === 'adminLogin') {
+      ui.busy = true; render();
+      try {
+        await signInWithEmailAndPassword(auth,
+          String(fd.get('email') || '').trim(), String(fd.get('password') || ''));
+        toast('অ্যাডমিন হিসেবে প্রবেশ হয়েছে', 'check');
+      } catch (err) {
+        console.error(err);
+        toast('ইমেইল বা পাসওয়ার্ড মিলছে না। Firebase Authentication-এ Email/Password চালু ও অ্যাডমিন ইউজার তৈরি আছে কি না দেখুন।', 'alert');
+      }
+      ui.busy = false; render();
+    } else if (kind === 'meta') {
+      ed.title = String(fd.get('title') || '').trim();
+      ed.desc = String(fd.get('desc') || '').trim();
+      ed.icon = String(fd.get('icon') || 'book');
+      ed.declared = Math.min(200, Math.max(1, +fd.get('declared') || 1));
+      ed.minutes = Math.min(300, Math.max(0, +fd.get('minutes') || 0));
+      ed.correctMark = +fd.get('correctMark') || 1;
+      ed.cutPct = Math.min(100, Math.max(0, +fd.get('cutPct') || 0));
+      ed.wrongMark = +fd.get('wrongMark') || 0;
+      const blank = +fd.get('blankMark') || 0;
+      ed.blankMark = blank ? -blank : 0;
+      ed.scheduledAt = fd.get('scheduledAt') ? new Date(fd.get('scheduledAt')).getTime() : null;
+      ed.expiresAt = fd.get('expiresAt') ? new Date(fd.get('expiresAt')).getTime() : null;
+      ed.resultMode = String(fd.get('resultMode') || 'instant');
+      await saveExam(undefined);
+      if (edFor === 'new') { edFor = ed.id; history.replaceState(null, '', '#/admin/exam/' + ed.id); }
+      render();
+    } else if (kind === 'pin') {
+      let pin = String(fd.get('pin') || '').trim();
+      if (!pin) pin = String(Math.floor(1000 + Math.random() * 9000));
+      if (!CODE.test(pin)) { toast('PIN ৪ থেকে ৬ সংখ্যার হতে হবে।', 'alert'); return; }
+      const salt = randHex(16);
+      ed._pinSalt = salt;
+      ed._pinHash = await hashSecret(pin, salt); // plain PIN কোথাও সেভ হয় না
+      ed.pinEnabled = true;
+      ui.flashPin = pin;
+      toast('নতুন PIN তৈরি হয়েছে। সেভ/প্রকাশ করলেই কার্যকর হবে।', 'check');
+      render();
+    } else if (kind === 'addq') {
+      const subject = String(fd.get('subject') || '').trim();
+      const text = String(fd.get('text') || '').trim();
+      const opts = [0,1,2,3].map(i => String(fd.get('o' + i) || '').trim());
+      const ans = +fd.get('ans');
+      const exp = String(fd.get('exp') || '').trim();
+      if (!subject || !text || opts.some(o => !o)) { toast('বিষয়, প্রশ্ন ও চারটি অপশনই লিখুন।', 'alert'); return; }
+      ui.lastSubject = subject;
+      if (ui.editQid) {
+        const q = ed.questions.find(x => x.id === ui.editQid);
+        Object.assign(q, { subject, text, opts, ans, exp });
+        ui.editQid = null;
+        toast('প্রশ্ন হালনাগাদ হয়েছে। সেভ করতে ভুলবেন না।', 'check');
+      } else {
+        ed.questions.push({ id: uid('q'), subject, text, opts, ans, exp });
+        toast('প্রশ্ন যোগ হয়েছে। শেষে সেভ/প্রকাশ করুন।', 'check');
+      }
+      render();
+    } else if (kind === 'settings') {
+      const data = {
+        siteName: String(fd.get('siteName') || 'Quiz Barry').trim() || 'Quiz Barry',
+        notice: String(fd.get('notice') || '').trim(),
+        updatedAt: Date.now()
+      };
+      await setDoc(doc(db, 'settings', 'site'), data);
+      settings = { ...settings, ...data };
+      toast('সেটিংস সেভ হয়েছে', 'check');
+      render();
+    }
+  } catch (err) {
+    console.error(err);
+    ui.busy = false;
+    toast(err.message || 'কাজটি করা যায়নি।', 'alert');
+    render();
   }
 });
-window.addEventListener('hashchange',render);
-window.addEventListener('scroll',syncHeader,{passive:true});
+
+/* ---------- শুরু ---------- */
 applyTheme();
-buildFloat();
+addEventListener('hashchange', render);
+addEventListener('scroll', syncHeader, { passive: true });
+onAuthStateChanged(auth, user => {
+  adminUser = user;
+  if (user && location.hash.startsWith('#/admin')) { adminData = null; loadAdmin(); }
+  render();
+});
 render();
+loadPublic();
+
 </script>
 </body>
 </html>

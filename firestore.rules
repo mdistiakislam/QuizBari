@@ -1,0 +1,73 @@
+rules_version = '2';
+
+// ============================================================
+// Quiz Barry — Firestore Rules
+//
+// ⚠️ প্রকাশের আগে একটি কাজ বাকি:
+// নিচের 'REPLACE_WITH_ADMIN_UID' লেখাটির জায়গায় আপনার নিজের
+// Firebase Admin UID বসান। UID কোথায় পাবেন:
+// Firebase Console → Authentication → Users → আপনার ইমেইলের পাশে
+// "User UID" কলামে লম্বা কোডটি। সেটি কপি করে এখানে বসান।
+// উদাহরণ:  return request.auth != null
+//             && request.auth.uid == 'xY7abc123...আপনার UID...';
+//
+// নীতি: ক্লায়েন্টকে বিশ্বাস নয়।
+// - প্রকাশিত পরীক্ষা, লিডারবোর্ড ও সাইট সেটিংস সবাই পড়তে পারবে।
+// - সঠিক উত্তর (answerKeys), ইউজার, attempt, rate limit —
+//   ক্লায়েন্ট থেকে কেউ পড়তে/লিখতে পারবে না (শুধু অ্যাডমিন)।
+// - প্রার্থীর সব কাজ Cloudflare Worker দিয়ে হয়; Worker service
+//   account ব্যবহার করে, তাই এই rules তাকে আটকায় না।
+// ============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isAdmin() {
+      return request.auth != null
+        && request.auth.uid == 'REPLACE_WITH_ADMIN_UID';
+    }
+
+    // পরীক্ষা: প্রকাশিত হলে সবাই পড়তে পারবে; অ্যাডমিন সব পারবে
+    match /exams/{examId} {
+      allow get, list: if resource.data.published == true || isAdmin();
+      allow create, update, delete: if isAdmin();
+    }
+
+    // সঠিক উত্তর, ব্যাখ্যা, PIN hash — শুধু অ্যাডমিন (ক্লায়েন্টে)
+    match /answerKeys/{examId} {
+      allow read, write: if isAdmin();
+    }
+
+    // প্রার্থীর তথ্য (রিকভারি কোডের hashসহ) — শুধু অ্যাডমিন
+    match /users/{username} {
+      allow read, write: if isAdmin();
+    }
+
+    // পরীক্ষার attempt ও ফলাফল — শুধু অ্যাডমিন
+    match /attempts/{attemptId} {
+      allow read, write: if isAdmin();
+    }
+
+    // PIN / লগইন rate limit — শুধু অ্যাডমিন
+    match /rateLimits/{key} {
+      allow read, write: if isAdmin();
+    }
+
+    // লিডারবোর্ড: সবাই পড়তে পারবে, লিখবে Worker (বা অ্যাডমিন)
+    match /leaderboardSummary/{docId} {
+      allow get, list: if true;
+      allow create, update, delete: if isAdmin();
+    }
+
+    // সাইট সেটিংস (নাম, নোটিশ): সবাই পড়তে পারবে, বদলাবেন অ্যাডমিন
+    match /settings/{docId} {
+      allow get, list: if true;
+      allow create, update, delete: if isAdmin();
+    }
+
+    // বাকি সব বন্ধ
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
