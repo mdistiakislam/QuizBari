@@ -13,6 +13,10 @@
 <meta property="og:locale" content="bn_BD">
 <meta property="og:title" content="Quiz Barry | সম্পূর্ণ ফ্রি MCQ পরীক্ষা">
 <meta property="og:description" content="অ্যাকাউন্ট ছাড়াই ফ্রি MCQ পরীক্ষা দিন এবং নিজের প্রস্তুতি যাচাই করুন।">
+<meta property="og:image" content="https://mdistiakislam.github.io/QuizBari/logo-512.png">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 <meta name="twitter:card" content="summary">
 <meta name="twitter:title" content="Quiz Barry | সম্পূর্ণ ফ্রি MCQ পরীক্ষা">
 <meta name="twitter:description" content="অ্যাকাউন্ট ছাড়াই ফ্রি MCQ পরীক্ষা দিন এবং নিজের প্রস্তুতি যাচাই করুন।">
@@ -81,8 +85,7 @@ header.top{position:sticky;top:0;z-index:30;background:var(--header);backdrop-fi
 header.top.scrolled{border-bottom-color:var(--line);box-shadow:0 8px 24px -18px rgba(0,0,0,.25)}
 .bar{display:flex;align-items:center;justify-content:space-between;height:70px;gap:14px}
 .brand{font-weight:700;font-size:19px;text-decoration:none;display:flex;align-items:center;gap:11px;letter-spacing:-.1px}
-.mark{width:36px;height:36px;border-radius:11px;background:linear-gradient(145deg,var(--accent),color-mix(in srgb,var(--accent) 70%,#000));color:var(--accent-ink);display:grid;place-items:center;font-weight:700;font-size:13px;letter-spacing:.6px;box-shadow:0 6px 16px -8px var(--accent);transition:transform .4s var(--ease)}
-.brand:hover .mark{transform:rotate(-6deg) scale(1.05)}
+.mark{width:36px;height:36px;border-radius:11px;flex:none;display:block;box-shadow:0 6px 16px -8px var(--accent)}
 .nav{display:flex;gap:2px;align-items:center}
 .nav a.link{color:var(--muted);text-decoration:none;font-size:15px;padding:8px 13px;border-radius:10px;position:relative;transition:color .2s,background-color .2s}
 .nav a.link:hover{color:var(--text);background:var(--surface2)}
@@ -419,6 +422,7 @@ const fmtDate = t => new Intl.DateTimeFormat('bn-BD', { dateStyle:'medium', time
 const mmss = s => bn(`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`);
 const localInput = t => t ? new Date(t - new Date(t).getTimezoneOffset()*60000).toISOString().slice(0,16) : '';
 const initial = n => esc((String(n || '?').trim()[0] || '?').toUpperCase());
+const LOGO_SVG = `<svg class="mark" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><defs><linearGradient id="qbg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#227c63"/><stop offset="1" stop-color="#0e4a3a"/></linearGradient></defs><rect width="64" height="64" rx="15" fill="url(#qbg)"/><path d="M32 11 53 29.5h-5.6V51a2 2 0 0 1-2 2H18.6a2 2 0 0 1-2-2V29.5H11Z" fill="#fff"/><path d="M26.6 30.2a5.6 5.6 0 1 1 8.1 4.7c-1.8 1-2.7 1.9-2.7 4.1" fill="none" stroke="#145c47" stroke-width="4.2" stroke-linecap="round"/><circle cx="32" cy="45.4" r="2.5" fill="#145c47"/></svg>`;
 const icon = (n, cls='ic') => `<svg class="${cls}" aria-hidden="true"><use href="#i-${n}"/></svg>`;
 const hexOf = buf => [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2,'0')).join('');
 async function hashSecret(secret, saltHex) {
@@ -566,7 +570,7 @@ function shell(inner, page = '') {
   const dark = theme === 'dark';
   const siteName = settings.siteName || 'Quiz Barry';
   return `<header class="top"><div class="wrap bar">
-    <a class="brand" href="${BASE}/"><span class="mark" aria-hidden="true">QB</span><span class="name">${esc(siteName)}</span></a>
+    <a class="brand" href="${BASE}/">${LOGO_SVG}<span class="name">${esc(siteName)}</span></a>
     <nav class="nav" aria-label="প্রধান মেনু">
       <a class="link" href="${BASE}/" ${page==='home'?'aria-current="page"':''}>পরীক্ষা</a>
       <a class="link" href="${BASE}/board" ${page==='board'?'aria-current="page"':''}>লিডারবোর্ড</a>
@@ -586,7 +590,7 @@ function shell(inner, page = '') {
     <main class="wrap enter" id="main">${inner}</main>
     <footer class="foot">
       <div class="wrap foot-in">
-        <div><a class="brand" href="${BASE}/"><span class="mark" aria-hidden="true">QB</span><span>${esc(siteName)}</span></a>
+        <div><a class="brand" href="${BASE}/">${LOGO_SVG}<span>${esc(siteName)}</span></a>
         <p class="muted" style="margin-top:10px;max-width:340px">সম্পূর্ণ ফ্রি MCQ পরীক্ষা। নিজের প্রস্তুতি যাচাই করুন, কোনো পেমেন্ট ছাড়াই।</p>
         ${settings.supportText ? `<p class="muted" style="margin-top:10px;max-width:340px">${esc(settings.supportText)}</p>` : ''}</div>
         <div class="row"><a class="link" href="${BASE}/">পরীক্ষা</a><a class="link" href="${BASE}/board">লিডারবোর্ড</a><a class="link" href="${BASE}/admin">অ্যাডমিন</a></div>
