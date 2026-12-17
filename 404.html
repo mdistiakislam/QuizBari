@@ -69,6 +69,16 @@ a{color:inherit}
 .stagger>*{animation:up .65s var(--ease) both}
 .stagger>*:nth-child(2){animation-delay:.07s}.stagger>*:nth-child(3){animation-delay:.14s}.stagger>*:nth-child(4){animation-delay:.21s}.stagger>*:nth-child(5){animation-delay:.28s}
 .enter-d{animation-delay:.1s}
+/* অ্যাডমিনে enter অ্যানিমেশন নয়: রিলোড ও হালনাগাদে লেআউট নড়বে না */
+main.admin-page.enter,main.admin-page .enter{animation:none!important}
+.skel{display:grid;gap:14px;margin-top:28px}
+.skel-bar{border-radius:12px;background:linear-gradient(100deg,var(--surface2) 40%,var(--line) 50%,var(--surface2) 60%);background-size:200% 100%;animation:skel 1.2s ease-in-out infinite}
+.skel-title{height:34px;max-width:320px}.skel-sub{height:16px;max-width:460px}
+.skel-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px}
+.skel-stat{height:72px}.skel-panel{height:220px}
+@keyframes skel{from{background-position:180% 0}to{background-position:-20% 0}}
+.spin{width:34px;height:34px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--accent);animation:spin .8s linear infinite;margin:0 auto}
+@keyframes spin{to{transform:rotate(360deg)}}
 .enter-dd{animation-delay:.18s}
 @keyframes up{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
 .qin{animation:qin .45s var(--ease) both}
@@ -666,7 +676,7 @@ const maintenanceNotice = () => `<p class="notice">${icon('alert')}<span><b>র�
 let loading = true, loadError = '', settingsLoaded = false;
 let popupImageDraft; // undefined = অপরিবর্তিত, '' = ছবি সরানো, data URL = নতুন ছবি
 let noticeShownThisSession = false;
-let adminUser = null, adminData = null, adminLoading = false, adminError = '';
+let adminUser = null, adminData = null, adminLoading = false, adminError = '', authReady = false;
 let adminRole = null, teacherProfile = null, teacherRegistering = false; // super | teacher | pending | disabled | none
 const isSuper = () => adminRole === 'super';
 const isTeacher = () => adminRole === 'teacher';
@@ -691,8 +701,23 @@ function routePath() {
   if (p.length > 1 && p.endsWith('/')) p = p.slice(0, -1);
   return p;
 }
-const urlFor = r => BASE + (r === '/' ? '/' : r);
-const to = r => { const u = urlFor(r); if (location.pathname !== u) history.pushState(null, '', u); render(); };
+/* সব ভেতরের পথ এক নিয়মে: একটাই স্ল্যাশ দিয়ে শুরু, BASE একবারই।
+   ডবল স্ল্যাশ (//take/...) ব্রাউজার অন্য হোস্ট ভাবে, তাই এখানেই ঠিক করা হয়। */
+function normRoute(r) {
+  let p = String(r || '/').trim();
+  if (/^https?:\/\//i.test(p)) { try { p = new URL(p).pathname; } catch (_) { p = '/'; } }
+  p = '/' + p.replace(/^\/+/, '');
+  if (BASE && (p === BASE || p.startsWith(BASE + '/'))) p = p.slice(BASE.length) || '/';
+  if (p.length > 1 && p.endsWith('/')) p = p.slice(0, -1);
+  return p || '/';
+}
+const urlFor = r => { const p = normRoute(r); return BASE + (p === '/' ? '/' : p); };
+const to = r => {
+  const u = urlFor(r);
+  try { if (location.pathname !== u) history.pushState(null, '', u); }
+  catch (err) { console.error(err); }
+  render();
+};
 const me = () => session;
 const getExam = id => exams.find(e => e.id === id) || (adminData ? adminData.exams.find(e => e.id === id) : null);
 const examSubjects = e => [...new Set((e.questions || []).map(q => q.subject))];
@@ -820,6 +845,35 @@ const successPopup = ({ title, msg, html = '', buttons }) =>
   openPopup({ title, msg, html, iconName:'check', buttons: buttons || [{ label:'ঠিক আছে', value:true, primary:true }] });
 const infoPopup = ({ title, msg, html = '', buttons }) =>
   openPopup({ title, msg, html, iconName:'info', buttons: buttons || [{ label:'ঠিক আছে', value:true, primary:true }] });
+/* কাঁচা কারিগরি এরর কখনো ব্যবহারকারীকে দেখানো হবে না।
+   Worker-এর বাংলা বার্তা যেমন আছে তেমন, বাকি সব সহজ বাংলায় বদলে যায়। */
+function friendlyError(err, fallback = 'কিছু একটা সমস্যা হয়েছে। আবার চেষ্টা করুন।') {
+  const msg = String((err && err.message) || '');
+  const code = String((err && err.code) || '');
+  if (/PIN/.test(msg) && /(মিলছে না|ঠিক হয়নি)/.test(msg))
+    return 'PIN ঠিক হয়নি। পরীক্ষার পাতায় দেওয়া PIN-টি আবার দেখে বসান।';
+  if (/অনেকবার ভুল PIN/.test(msg)) return msg;
+  if (/Failed to fetch|NetworkError|network|Load failed/i.test(msg) || code === 'unavailable')
+    return 'ইন্টারনেট সংযোগে সমস্যা হচ্ছে। সংযোগ দেখে আবার চেষ্টা করুন।';
+  if (code.includes('permission') || /permission|insufficient/i.test(msg))
+    return 'এই কাজের অনুমতি পাওয়া যাচ্ছে না। আবার লগইন করে চেষ্টা করুন।';
+  if (code.startsWith('auth/'))
+    return 'লগইনের তথ্য মিলছে না। আবার যাচাই করে লিখুন।';
+  /* বাংলা বার্তা (Worker থেকে) হলে সেটাই দেখাও, ইংরেজি কারিগরি লেখা হলে নয় */
+  if (/[\u0980-\u09FF]/.test(msg) && !/Failed|Error:|undefined|null|pushState|History/.test(msg)) return msg;
+  return fallback;
+}
+const isPinError = err => /PIN/.test(String((err && err.message) || ''))
+  && /(মিলছে না|ঠিক হয়নি|অনেকবার ভুল PIN)/.test(String((err && err.message) || ''));
+async function errorPopup(err, fallback) {
+  const pin = isPinError(err);
+  await openPopup({
+    title: pin ? 'PIN ঠিক হয়নি' : 'কিছু একটা সমস্যা হয়েছে',
+    msg: friendlyError(err, fallback),
+    iconName: 'alert', danger: true,
+    buttons: [{ label: 'আবার চেষ্টা করুন', value: true, primary: true }]
+  });
+}
 const selectionPopup = ({ title, msg, options }) =>
   openPopup({ title, msg, column:true, buttons: options });
 async function loginPopup(next) {
@@ -947,7 +1001,11 @@ async function api(path, body, method = 'POST', headers = {}) {
   });
   let data = {};
   try { data = await res.json(); } catch (_) {}
-  if (!res.ok || data.ok === false) throw new Error(data.error || 'সার্ভারে সমস্যা হয়েছে। আবার চেষ্টা করুন।');
+  if (!res.ok || data.ok === false) {
+    const err = new Error(data.error || 'সার্ভারে সমস্যা হয়েছে। আবার চেষ্টা করুন।');
+    err.status = res.status;
+    throw err;
+  }
   return data;
 }
 
@@ -1387,9 +1445,9 @@ function vTake(id) {
     <div class="row" style="margin-top:20px"><a class="btn primary" href="${BASE}/">হোমপেজে ফিরুন</a></div>
   </section>`);
   const e = getExam(id), u = me();
-  if (!e || !u) { setTimeout(() => to('//exam/' + id), 0); return shell(empty('…')); }
+  if (!e || !u) { setTimeout(() => to('/exam/' + id), 0); return shell(empty('…')); }
   const d = draftOf(id);
-  if (!d || d.username !== u.username) { setTimeout(() => to('//exam/' + id + '/start'), 0); return shell(empty('আগে পরীক্ষা শুরু করুন…')); }
+  if (!d || d.username !== u.username) { setTimeout(() => to('/exam/' + id + '/start'), 0); return shell(empty('আগে পরীক্ষা শুরু করুন…')); }
   setMeta(`${e.title} | QuizBari`); setRobots(true);
   const total = e.questions.length;
   d.idx = Math.min(Math.max(0, d.idx || 0), total - 1);
@@ -1450,7 +1508,7 @@ async function submitNow(auto) {
     if (res.user) { session = { ...session, ...res.user }; localStorage.setItem('qb_session', JSON.stringify(session)); }
     clearDraft(m[1]);
     ui.confirm = false; ui.busy = false; myAttempts = null;
-    to('//result/' + res.attemptId);
+    to('/result/' + res.attemptId);
     loadPublic();
     const choice = await successPopup({
       title: auto ? 'সময় শেষ, উত্তর জমা হয়েছে' : 'উত্তর জমা হয়েছে',
@@ -1468,9 +1526,10 @@ async function submitNow(auto) {
       if (sec) sec.scrollIntoView({ behavior:'smooth', block:'start' });
     }
   } catch (err) {
+    console.error(err);
     ui.busy = false;
-    toast(err.message, 'alert');
     render();
+    await errorPopup(err, 'উত্তর জমা দেওয়া যায়নি। ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।');
   }
 }
 
@@ -1560,8 +1619,9 @@ async function loadMyAttempts() {
     myAttempts = data.rows;
     if (data.user) { session = { ...session, ...data.user }; localStorage.setItem('qb_session', JSON.stringify(session)); }
   } catch (err) {
+    console.error(err);
     myAttempts = [];
-    toast(err.message, 'alert');
+    toast(friendlyError(err, 'ফলাফল লোড করা যাচ্ছে না। আবার চেষ্টা করুন।'), 'alert');
   }
   myLoading = false;
   render();
@@ -1644,6 +1704,16 @@ function vProfile() {
    অ্যাডমিন: Firebase Auth Email/Password (ফোন OTP নয়)
    শুধু rules-এ বসানো UID-র অ্যাকাউন্ট ডেটা পড়তে/লিখতে পারবে।
    ============================================================ */
+/* ড্যাশবোর্ড লোডের স্থির কাঠামো: লগইন ফর্মের ঝলক বা লেআউট লাফ নয় */
+function adminSkeleton(section = 'overview') {
+  return shell(`<div class="skel" aria-busy="true" aria-label="ড্যাশবোর্ড লোড হচ্ছে">
+    <div class="skel-bar skel-title"></div>
+    <div class="skel-bar skel-sub"></div>
+    <div class="skel-stats">${'<div class="skel-bar skel-stat"></div>'.repeat(4)}</div>
+    <div class="skel-bar skel-panel"></div>
+    <p class="hint" style="text-align:center">ড্যাশবোর্ড লোড হচ্ছে…</p>
+  </div>`, '', adminUser ? section : '');
+}
 function vAdminLogin() {
   setMeta('অ্যাডমিন | QuizBari'); setRobots(true);
   const tab = ui.adminTab === 'teacher' ? 'teacher' : 'login';
@@ -1741,7 +1811,7 @@ async function loadAdmin() {
     }
   } catch (err) {
     console.error(err);
-    adminError = 'ড্যাশবোর্ডের তথ্য পড়া যাচ্ছে না। Firestore Rules নতুন করে প্রকাশ করা হয়েছে কি না দেখুন। SETUP-BN.md দেখুন।';
+    adminError = 'ড্যাশবোর্ডের তথ্য পড়া যাচ্ছে না। ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।';
   }
   adminLoading = false;
   render();
@@ -1764,6 +1834,7 @@ const fmtBytes = b => b < 1024 ? bn(b) + ' B'
 
 function vAdmin(section = 'overview') {
   setMeta(isTeacher() ? 'শিক্ষক ড্যাশবোর্ড | QuizBari' : 'অ্যাডমিন | QuizBari'); setRobots(true);
+  if (!authReady) return adminSkeleton(section);
   if (!adminUser) return vAdminLogin();
   if (!adminRole && !adminLoading && !adminError) loadAdmin();
   if (adminRole && !canManageExams()) return vTeacherWaiting();
@@ -1781,7 +1852,7 @@ function vAdmin(section = 'overview') {
          <button class="btn sm" data-act="copy" data-copy="${esc(adminUser.uid)}">কপি করুন</button></p>
          <div class="row" style="margin-top:16px"><button class="btn" data-act="adminReload">আবার চেষ্টা করুন</button>
          <button class="btn ghost" data-act="adminOut">বের হন</button></div>`
-      : empty('অ্যাডমিন ডেটা লোড হচ্ছে…')}</div>`, '', section);
+      : `<div class="skel" aria-busy="true"><div class="skel-bar skel-title"></div><div class="skel-stats">${'<div class="skel-bar skel-stat"></div>'.repeat(4)}</div><div class="skel-bar skel-panel"></div><p class="hint" style="text-align:center">ড্যাশবোর্ড লোড হচ্ছে…</p></div>`}</div>`, '', section);
   }
   const { exams: allExams, users, attempts, teachers = [] } = adminData;
   const list = allExams.filter(e => ui.trash ? e.trashed : !e.trashed);
@@ -2147,7 +2218,7 @@ async function loadEditor(id) {
     ed = exam; edFor = id;
   } catch (err) {
     console.error(err);
-    toast('পরীক্ষা লোড করা যাচ্ছে না। Rules-এ UID বসানো আছে কি না দেখুন।', 'alert');
+    toast('পরীক্ষা লোড করা যাচ্ছে না। আবার চেষ্টা করুন।', 'alert');
     ed = null; edFor = id;
   }
   edLoading = false;
@@ -2220,24 +2291,25 @@ async function saveExam(publish) {
     }
   } catch (err) {
     console.error(err);
-    toast('সেভ করা যাচ্ছে না। Rules-এ আপনার UID বসানো ও প্রকাশ করা হয়েছে কি না দেখুন।', 'alert');
+    toast('সেভ করা যাচ্ছে না। আবার চেষ্টা করুন।', 'alert');
   }
   ui.busy = false;
   render();
 }
 function vEditor(id) {
   setMeta('পরীক্ষা সম্পাদনা | QuizBari'); setRobots(true);
+  if (!authReady) return adminSkeleton('exams');
   if (!adminUser) return vAdminLogin();
   if (!adminRole && !adminLoading) loadAdmin();
   if (adminRole && !canManageExams()) return vTeacherWaiting();
-  if (!canManageExams()) return shell(empty('ড্যাশবোর্ড লোড হচ্ছে…'));
+  if (!canManageExams()) return adminSkeleton('exams');
   if (!id) {
     if (!ed || edFor !== 'new') { ed = blankExam(); edFor = 'new'; ui.flashPin = null; ui.editQid = null; }
   } else if (edFor !== id && !edLoading) {
     loadEditor(id);
-    return shell(empty('পরীক্ষা লোড হচ্ছে…'));
+    return adminSkeleton('exams');
   }
-  if (edLoading) return shell(empty('পরীক্ষা লোড হচ্ছে…'));
+  if (edLoading) return adminSkeleton('exams');
   if (!ed) return shell(empty('পরীক্ষাটি পাওয়া যায়নি।', '<div style="margin-top:14px"><a class="btn primary" href="'+BASE+'/admin/exams">সব পরীক্ষায় ফিরুন</a></div>'));
   const e = ed;
   const st = state(e);
@@ -2655,7 +2727,7 @@ function bindInputs() {
         try {
           const data = await api('/api/check-username', { username: v });
           hint.textContent = data.available ? '✓ এই ইউজারনেমটি ফাঁকা আছে।' : (data.reason || 'এই ইউজারনেম নেওয়া হয়েছে।');
-        } catch (err) { hint.textContent = err.message; }
+        } catch (err) { hint.textContent = friendlyError(err, 'এখন যাচাই করা যাচ্ছে না। একটু পরে আবার লিখুন।'); }
       }, 450);
     });
   }
@@ -2718,7 +2790,7 @@ document.addEventListener('click', async ev => {
       session = null; myAttempts = null; ui._loginPopupFor = null;
       localStorage.removeItem('qb_session');
       toast('লগআউট হয়েছে। পয়েন্ট ও ইতিহাস সার্ভারেই থাকবে।', 'check');
-      to('//');
+      to('/');
     } else if (act === 'pick') {
       const m = routePath().match(/^\/take\/([\w-]+)$/);
       const d = draftOf(m[1]);
@@ -2851,7 +2923,7 @@ document.addEventListener('click', async ev => {
       if (!okTrash) return;
       ed.trashed = true; ed.published = false;
       await saveExam(false);
-      to('//admin');
+      to('/admin');
     } else if (act === 'trash' || act === 'restore') {
       if (act === 'trash') {
         const ok = await confirmPopup({ title:'ট্র্যাশে পাঠাবেন?', msg:'পরীক্ষাটির প্রকাশ বন্ধ হয়ে যাবে। পরে ট্র্যাশ থেকে ফিরিয়ে আনা যাবে।', okText:'ট্র্যাশে পাঠান', cancelText:'থাক', danger:true });
@@ -2938,7 +3010,7 @@ document.addEventListener('click', async ev => {
     }
   } catch (err) {
     console.error(err);
-    toast(err.message || 'কাজটি করা যায়নি। আবার চেষ্টা করুন।', 'alert');
+    await errorPopup(err, 'কাজটি করা যায়নি। আবার চেষ্টা করুন।');
   }
 });
 
@@ -2989,7 +3061,7 @@ document.addEventListener('submit', async ev => {
             deadline: data.deadline, answers: {}, idx: 0 };
       saveDraft(draft);
       ui.busy = false; ui.confirm = false; ui.qkey = '';
-      to('//take/' + examId);
+      to('/take/' + examId);
     } else if (kind === 'adminLogin') {
       ui.busy = true; render();
       try {
@@ -3055,7 +3127,7 @@ document.addEventListener('submit', async ev => {
       ed.expiresAt = fd.get('expiresAt') ? new Date(fd.get('expiresAt')).getTime() : null;
       ed.resultMode = String(fd.get('resultMode') || 'instant');
       await saveExam(undefined);
-      if (edFor === 'new') { edFor = ed.id; history.replaceState(null, '', BASE + '/admin/exam/' + ed.id); }
+      if (edFor === 'new') { edFor = ed.id; history.replaceState(null, '', urlFor('/admin/exam/' + ed.id)); }
       render();
     } else if (kind === 'pin') {
       let pin = String(fd.get('pin') || '').trim();
@@ -3144,8 +3216,8 @@ document.addEventListener('submit', async ev => {
   } catch (err) {
     console.error(err);
     ui.busy = false;
-    toast(err.message || 'কাজটি করা যায়নি।', 'alert');
     render();
+    await errorPopup(err, 'কাজটি করা যায়নি। আবার চেষ্টা করুন।');
   }
 });
 
@@ -3153,7 +3225,7 @@ document.addEventListener('submit', async ev => {
 applyTheme();
 /* পুরোনো hash লিংক (#/admin ইত্যাদি) clean URL-এ বদলে দাও */
 if (location.hash.startsWith('#/')) {
-  history.replaceState(null, '', BASE + location.hash.slice(1));
+  history.replaceState(null, '', urlFor(location.hash.slice(1)));
 }
 addEventListener('popstate', render);
 document.addEventListener('click', ev => {
@@ -3170,6 +3242,7 @@ document.addEventListener('click', ev => {
 });
 addEventListener('scroll', syncHeader, { passive: true });
 onAuthStateChanged(auth, user => {
+  authReady = true;
   const changed = (adminUser?.uid || null) !== (user?.uid || null);
   adminUser = user;
   if (changed) { adminRole = null; teacherProfile = null; adminData = null; ed = null; edFor = null; }

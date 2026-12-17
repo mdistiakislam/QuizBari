@@ -380,7 +380,7 @@ export default {
           const okPin = okPlain || okHash;
           if (!okPin) {
             await rateFail(env, key);
-            return fail(env, request, 401, 'Exam PIN মিলছে না।');
+            return fail(env, request, 401, 'PIN ঠিক হয়নি। পরীক্ষার পাতায় দেওয়া PIN-টি আবার দেখে বসান।');
           }
           await rateClear(env, key);
         }
@@ -416,11 +416,11 @@ export default {
         const body = await readBody(request);
         const username = String(body.username || '').trim().toLowerCase();
         const attemptId = cleanId(body.attemptId);
-        if (!attemptId) return fail(env, request, 400, 'Attempt পাওয়া যায়নি।');
+        if (!attemptId) return fail(env, request, 400, 'পরীক্ষার তথ্য পাওয়া যায়নি। আবার শুরু করুন।');
         const user = await authUser(env, username, body.deviceToken);
         if (!user) return fail(env, request, 401, 'আগে লগইন করুন।');
         const attempt = await getDoc(env, 'attempts/' + attemptId);
-        if (!attempt || attempt.username !== username) return fail(env, request, 404, 'Attempt পাওয়া যায়নি।');
+        if (!attempt || attempt.username !== username) return fail(env, request, 404, 'পরীক্ষার তথ্য পাওয়া যায়নি। আবার শুরু করুন।');
         if (attempt.status === 'submitted') return fail(env, request, 409, 'এই পরীক্ষা আগেই জমা দেওয়া হয়েছে।');
         const exam = await getDoc(env, 'exams/' + attempt.examId);
         const keyDoc = await getDoc(env, 'answerKeys/' + attempt.examId);
