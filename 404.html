@@ -538,6 +538,21 @@ footer.admin-page{display:none}
 .qstat-bar{display:grid;grid-template-columns:52px 1fr 58px;gap:9px;align-items:center;font-size:13px;color:var(--muted)}
 .qstat-bar .bar-fill.ok{background:var(--ok)}.qstat-bar .bar-fill.bad{background:var(--bad)}.qstat-bar .bar-fill.blank{background:var(--faint)}
 .admin-content td{padding-top:11px;padding-bottom:11px}
+/* ---------- হোম সেকশন ও টপিক ---------- */
+.home-sec{margin-top:34px}
+.subject-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+.subject-card{font:inherit;font-family:var(--font-body);text-align:left;display:grid;gap:6px;padding:16px;border-radius:15px;border:1px solid var(--line);background:var(--surface);color:var(--text);cursor:pointer;transition:border-color .2s,transform .2s}
+.subject-card:hover{border-color:var(--accent);transform:translateY(-2px)}
+.subject-card .card-ico{width:38px;height:38px;border-radius:11px}
+.subject-card b{font-family:var(--font-head);font-size:18px}
+.subject-card span{color:var(--muted);font-size:13.5px}
+.topics-panel{margin-top:24px}
+.topic-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;margin-top:12px}
+.topic-item{display:grid;gap:3px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--surface2,var(--surface))}
+.topic-item b{font-size:15px}
+.topic-item span{color:var(--muted);font-size:13.5px;line-height:1.55}
+@media (max-width:700px){.subject-grid{grid-template-columns:repeat(2,1fr)}.subject-card{padding:14px}.topic-grid{grid-template-columns:1fr}}
+
 
 /* ---------- পরীক্ষা শেয়ার ---------- */
 .card-actions{display:flex;gap:8px;position:relative;z-index:2}
@@ -1447,6 +1462,28 @@ function heroArt() {
     </div>
   </div></div>`;
 }
+
+const SUBJECT_TOPICS = {
+  'বাংলা':'ব্যাকরণ ও সাহিত্য',
+  'English':'Grammar ও Vocabulary',
+  'ICT':'কম্পিউটার ও ইন্টারনেট',
+  'সাধারণ জ্ঞান':'বাংলাদেশ ও আন্তর্জাতিক',
+  'গণিত':'পাটিগণিত ও বীজগণিত'
+};
+const SUBJECT_ICONS = {'বাংলা':'book','English':'pencil','ICT':'info','সাধারণ জ্ঞান':'globe','গণিত':'check'};
+function topicsPanel(e) {
+  const subs = examSubjects(e);
+  const level = examLevel(e);
+  const total = (e.questions || []).length;
+  return `<section class="panel topics-panel enter enter-d">
+    <p class="kicker">এই পরীক্ষায় যা থাকবে</p>
+    <div class="chips">${subs.map(s => `<span class="tag">${esc(s)} ${bn(e.questions.filter(q => q.subject === s).length)} টি</span>`).join('')}
+    ${level ? `<span class="level-badge">স্তর: ${esc(level)}</span>` : ''}
+    <span class="tag">${bn(total)} টি প্রশ্ন</span>
+    <span class="tag">${e.minutes ? bn(e.minutes) + ' মিনিট' : 'সময়সীমা নেই'}</span></div>
+    <div class="topic-grid">${subs.map(s => `<div class="topic-item"><b>${esc(s)}</b><span>টপিক: ${esc(SUBJECT_TOPICS[s] || 'সাধারণ অনুশীলন')}</span><span>${bn(e.questions.filter(q => q.subject === s).length)}টি প্রশ্ন থাকবে</span></div>`).join('')}</div>
+  </section>`;
+}
 function vHome() {
   setMeta('QuizBari | সম্পূর্ণ ফ্রি MCQ পরীক্ষা ও প্রস্তুতি যাচাই',
     'বিনামূল্যে MCQ পরীক্ষা দিন। ফলাফল পাবেন সঙ্গে সঙ্গে। কোন বিষয়ে কেমন করলেন তাও দেখতে পাবেন।');
@@ -1458,6 +1495,12 @@ function vHome() {
   const pg = paginate(filtered, ui.page); ui.page = pg.page;
   const filteredClosed = closed.filter(e => examMatches(e, { q: ui.q, subj: ui.subj, type: ui.type, level: ui.level }));
   const hasFilter = ui.q.trim() || ui.subj !== 'সব' || ui.type !== 'সব' || ui.level !== 'সব';
+  const modelExams = live.filter(e => isModelExam(e));
+  const subjectNames = ['বাংলা','English','ICT','সাধারণ জ্ঞান','গণিত'];
+  const subjectStats = subjectNames.map(name => {
+    const sets = live.filter(e => !isModelExam(e) && examSubjects(e).includes(name));
+    return { name, sets: sets.length, questions: sets.reduce((s,e)=>s+(e.questions||[]).length,0) };
+  });
   const eligible = boardRows.filter(r => (r.n || 0) >= boardMin());
   const totalAttempts = boardRows.reduce((s, r) => s + (r.n || 0), 0);
   return shell(`
@@ -1482,6 +1525,21 @@ function vHome() {
     </div>
   </section>
   ${loadError ? `<p class="notice" style="margin-bottom:20px">${icon('alert')}<span>${esc(loadError)}</span></p>` : ''}
+  <section class="home-sec enter">
+    <div class="sec" style="margin-top:0"><div><p class="kicker">সব বিষয় একসাথে</p><h2>মডেল টেস্ট</h2></div>
+    <span class="muted" style="font-size:14px">${bn(modelExams.length)} টি সেট</span></div>
+    <p class="muted" style="max-width:680px">বাংলা, English, ICT, সাধারণ জ্ঞান ও গণিত মিশিয়ে পূর্ণাঙ্গ অনুশীলন। কোচিং ধাঁচের সেট থেকে বেছে নিন।</p>
+    ${modelExams.length ? `<div class="grid exam-grid" style="margin-top:14px">${modelExams.slice(0,3).map(card).join('')}</div>` : empty('এখনো কোনো মডেল টেস্ট নেই।')}
+    <div style="margin-top:14px"><button type="button" class="btn primary sm" data-act="showModel">সব মডেল টেস্ট দেখুন ${icon('arrow')}</button></div>
+  </section>
+  <section class="home-sec enter">
+    <div class="sec" style="margin-top:0"><div><p class="kicker">বিষয় বেছে অনুশীলন</p><h2>বিষয়ভিত্তিক পরীক্ষা</h2></div></div>
+    <div class="subject-grid">${subjectStats.map(s => `<button type="button" class="subject-card" data-act="showSubject" data-v="${esc(s.name)}" aria-label="${esc(s.name)} বিষয়ের পরীক্ষা দেখুন">
+      <span class="card-ico">${icon(SUBJECT_ICONS[s.name] || 'book')}</span><b>${esc(s.name)}</b>
+      <span>${bn(s.sets)}টি সেট · ${bn(s.questions)}টি প্রশ্ন</span><span>টপিক: ${esc(SUBJECT_TOPICS[s.name])}</span>
+    </button>`).join('')}</div>
+  </section>
+  <div class="sec home-sec"><div><p class="kicker">খুঁজে বেছে নিন</p><h2>সব পরীক্ষা</h2></div></div>
   <div class="toolbar enter enter-dd" id="exam-list-top">
     <label class="search"><span class="sr">পরীক্ষা খুঁজুন</span>${icon('search')}
       <input id="hq" type="search" placeholder="পরীক্ষা খুঁজুন…" value="${esc(ui.q)}" autocomplete="off"></label>
@@ -1493,7 +1551,7 @@ function vHome() {
       ${hasFilter ? '<button type="button" class="btn sm ghost" data-act="clearFilters">সব ফিল্টার মুছুন</button>' : ''}</div>
     </div>
   </div>
-  <div class="sec"><div><p class="kicker">এখন খোলা আছে</p><h2>চলমান পরীক্ষা</h2></div><span class="muted" style="font-size:14px">${bn(filtered.length)} টি পরীক্ষা</span></div>
+  <div class="sec"><div><p class="kicker">এখন খোলা আছে</p><h2>পরীক্ষার তালিকা</h2></div><span class="muted" style="font-size:14px">${bn(filtered.length)} টি পরীক্ষা</span></div>
   <div id="grid" class="grid exam-grid">${pg.items.length ? pg.items.map(card).join('') : empty('এই ফিল্টারে কোনো পরীক্ষা পাওয়া যায়নি। ফিল্টার বদলে আবার দেখুন।')}</div>
   ${paginationHTML(filtered.length, pg.page, 'homePage')}
   ${filteredClosed.length ? `<div class="sec"><div><p class="kicker">ফলাফল দেখা যাবে</p><h2>শেষ হওয়া পরীক্ষা</h2></div></div><div class="grid exam-grid">${filteredClosed.slice(0, pageSize()).map(card).join('')}</div>` : ''}
@@ -1542,6 +1600,7 @@ function vDetail(id) {
     <div class="chips" style="margin-top:16px">${examSubjects(e).map(s =>
       `<span class="tag">${esc(s)} ${bn(e.questions.filter(q => q.subject === s).length)} টি</span>`).join('')}</div>
   </section>
+  ${topicsPanel(e)}
   <div class="split enter enter-d" style="margin-top:28px">
     <section class="panel">
       <p class="kicker">পরীক্ষার নিয়ম</p>
@@ -3329,6 +3388,8 @@ document.addEventListener('click', async ev => {
     else if (act === 'examType') { ui.type = el.dataset.v; ui.page = 1; render(); }
     else if (act === 'examLevel') { ui.level = el.dataset.v; ui.page = 1; render(); }
     else if (act === 'clearFilters') { ui.q=''; ui.subj='সব'; ui.type='সব'; ui.level='সব'; ui.page=1; render(); }
+    else if (act === 'showModel') { ui.type='মডেল টেস্ট'; ui.subj='সব'; ui.page=1; render(); document.getElementById('exam-list-top')?.scrollIntoView({behavior:'smooth',block:'start'}); }
+    else if (act === 'showSubject') { ui.subj=el.dataset.v; ui.type='বিষয়ভিত্তিক'; ui.page=1; render(); document.getElementById('exam-list-top')?.scrollIntoView({behavior:'smooth',block:'start'}); }
     else if (act === 'homePage') { ui.page = +el.dataset.v; render(); document.getElementById('exam-list-top')?.scrollIntoView({behavior:'smooth',block:'start'}); }
     else if (act === 'adminPage') { ui.adminPage = +el.dataset.v; render(); document.getElementById('admin-exam-list')?.scrollIntoView({behavior:'smooth',block:'start'}); }
     else if (act === 'adminSubj') { ui.adminSubj = el.dataset.v; ui.adminPage=1; render(); }
