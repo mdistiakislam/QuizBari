@@ -343,7 +343,15 @@ tbody tr:hover{background:var(--surface2)}
 .hint{text-align:left}
 .notice span{text-align:justify;text-justify:inter-word;hyphens:none}
 .foot-bottom .wrap{display:flex;justify-content:space-between;gap:8px 16px;flex-wrap:wrap;align-items:center}
-.foot-credit b{color:var(--text);font-weight:600}
+/* ফুটার ক্রেডিট হাইলাইট */
+.foot-credit{position:relative;overflow:hidden;display:inline-flex;align-items:center;gap:11px;padding:7px 18px 7px 8px;border-radius:999px;background:linear-gradient(120deg,var(--accent),var(--accent-hover));color:var(--accent-ink);box-shadow:0 10px 24px -10px var(--accent);border:1px solid color-mix(in srgb,var(--accent) 65%,#fff);text-align:left}
+.foot-credit::after{content:"";position:absolute;top:0;bottom:0;width:42%;left:-60%;background:linear-gradient(105deg,transparent,rgba(255,255,255,.28),transparent);transform:skewX(-18deg);animation:creditShine 4.5s ease-in-out infinite;pointer-events:none}
+@keyframes creditShine{0%,55%{left:-60%}85%,100%{left:130%}}
+.foot-credit .mark{width:34px;height:34px;border-radius:50%;box-shadow:0 0 0 2px rgba(255,255,255,.55)}
+.fc-text{display:flex;flex-direction:column;line-height:1.15}
+.fc-text small{font-size:11.5px;font-weight:600;letter-spacing:.4px;opacity:.85}
+.fc-text b{font-family:var(--font-head);font-size:17.5px;font-weight:800;letter-spacing:.2px;white-space:nowrap}
+@media (prefers-reduced-motion:reduce){.foot-credit::after{animation:none;display:none}}
 .flash{padding:16px 18px;border-radius:var(--radius-sm);border:1px dashed var(--accent);background:var(--accent-soft);display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
 .flash b{font-size:23px;letter-spacing:5px;font-variant-numeric:tabular-nums}
 .tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:12px;background:var(--surface2);border:1px solid var(--line);margin-bottom:20px}
@@ -418,7 +426,9 @@ tbody tr:hover{background:var(--surface2)}
   .foot{margin-top:36px}
   .foot-in{grid-template-columns:1fr;gap:20px;padding-top:26px;padding-bottom:20px}
   .foot nav ul{grid-template-columns:1fr 1fr;gap:7px 16px}
-  .foot-bottom .wrap{justify-content:center;text-align:center}
+  .foot-bottom .wrap{justify-content:center;text-align:center;flex-direction:column;gap:10px}
+  .foot-credit{order:-1;padding:8px 20px 8px 9px}
+  .fc-text b{font-size:18.5px}
 }
 
 
@@ -1292,7 +1302,7 @@ function shell(inner, page = '', adminSection = '') {
           <li>${icon('shield')}নিরাপদ স্কোর ও রেজাল্ট</li>
         </ul></div>
       </div>
-      <div class="foot-bottom"><div class="wrap"><span class="foot-credit">© ২০২৬ ${esc(siteName)} · তৈরি করেছেন <b>Md Istiak Islam</b></span><span>সব পরীক্ষা বিনামূল্যে</span></div></div>
+      <div class="foot-bottom"><div class="wrap"><span>© ২০২৬ ${esc(siteName)}</span><span class="foot-credit">${LOGO_SVG}<span class="fc-text"><small>তৈরি করেছেন</small><b>Md Istiak Islam</b></span></span><span>সব পরীক্ষা বিনামূল্যে</span></div></div>
     </footer>`;
 }
 const empty = (t, extra = '') => `<div class="empty">${icon('book')}<div>${t}</div>${extra}</div>`;
