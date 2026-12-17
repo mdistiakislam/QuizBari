@@ -2096,6 +2096,45 @@ function vBoard() {
       </tbody></table></div>`;
   }
   const boardExams = exams.filter(e => state(e) === 'live' || state(e) === 'closed');
+  return shell(`
+  <div class="sec enter" style="margin-top:40px"><div><p class="kicker">লিডারবোর্ড</p><h1 style="font-size:clamp(26px,3.4vw,34px)">প্রার্থীদের র‍্যাংকিং</h1></div></div>
+  <div class="toolbar enter enter-d">
+    <div class="filter-chips" role="group" aria-label="লিডারবোর্ড বেছে নিন">
+      <button type="button" class="chip" aria-pressed="${sel === 'all'}" data-act="board" data-v="all">সামগ্রিক</button>
+    </div>
+    <label class="f" style="max-width:420px">পরীক্ষাভিত্তিক র‍্যাংকিং
+      <select id="boardsel">
+        <option value="all" ${sel === 'all' ? 'selected' : ''}>সামগ্রিক র‍্যাংকিং</option>
+        ${boardExams.map(e => `<option value="${esc(e.id)}" ${sel === e.id ? 'selected' : ''}>${esc(e.title)}</option>`).join('')}
+      </select>
+    </label>
+  </div>
+  <div class="panel enter enter-dd" style="padding:8px 18px">${body}</div>
+  <p class="hint" style="margin-top:14px">র‍্যাংক হয় গড় শতাংশ অনুযায়ী। কমপক্ষে ${bn(boardMin())}টি পরীক্ষা শেষ করলে সামগ্রিক তালিকায় নাম উঠবে।</p>
+  `, 'board');
+}
+async function loadExamBoard(examId) {
+  ui.boardRowsCache[examId] = null;
+  try {
+    const data = await api('/api/exam-board?examId=' + encodeURIComponent(examId), null, 'GET');
+    ui.boardRowsCache[examId] = data.rows || [];
+  } catch (_) {
+    ui.boardRowsCache[examId] = [];
+  }
+  if (routePath() === '/board') render();
+}
+
+/* ---------- প্রার্থীর ড্যাশবোর্ড ---------- */
+function vProfile() {
+  setMeta('আমার পাতা | QuizBari'); setRobots(true);
+  const u = me();
+  if (!u) return shell(empty('আগে লগইন করুন।', '<div style="margin-top:14px"><a class="btn primary" href="' + BASE + '/login">লগইন করুন</a></div>'));
+  if (loading) return loadingHTML();
+  if (myAttempts === null && !myLoading) loadMyAttempts();
+  const mine = (myAttempts || []).filter(a => !a.practice);
+  const count = mine.length;
+  const avg = count ? mine.reduce((s, a) => s + (Number(a.pct) || 0), 0) / count : 0;
+  const total = mine.reduce((s, a) => s + (Number(a.score) || 0), 0);
   const eligible = boardRows.filter(r => (r.n || 0) >= boardMin());
   const rankIdx = eligible.findIndex(r => r.username === u.username);
   const recent = mine.slice(0, 5);
@@ -3344,9 +3383,17 @@ function render() {
   let out;
   try {
     out = hit ? hit[1](...((h.match(hit[0]) || []).slice(1))) : vNotFound();
+    if (!out || !String(out).trim()) throw new Error('empty render');
   } catch (err) {
     console.error(err);
-    out = shell(empty('কিছু একটা সমস্যা হয়েছে। পাতাটি আবার খুলুন।'));
+    try {
+      out = shell(empty('কিছু একটা সমস্যা হয়েছে। পাতাটি আবার লোড করুন।',
+        '<div style="margin-top:14px"><button type="button" class="btn primary" onclick="location.reload()">আবার লোড করুন</button></div>'));
+    } catch (_) {
+      out = '<main class="wrap" style="padding:48px 20px;text-align:center"><h1>QuizBari</h1>'
+        + '<p>কিছু একটা সমস্যা হয়েছে। পাতাটি আবার লোড করুন।</p>'
+        + '<button type="button" class="btn primary" onclick="location.reload()">আবার লোড করুন</button></main>';
+    }
   }
   app.classList.toggle('no-anim', !fresh);
   app.innerHTML = out;
@@ -3358,11 +3405,13 @@ function render() {
     if (target) { lastH = h; setTimeout(() => target.scrollIntoView({ behavior:'smooth', block:'start' }), 60); }
     else if (fresh) { scrollTo(0, 0); lastH = h; }
   } else if (fresh) { scrollTo(0, 0); lastH = h; } else scrollTo(0, y);
-  setTimeout(async () => { await maybeShowNoticePopup(); maybeShowNewExamPopup(); }, 650);
+  setTimeout(async () => { try { await maybeShowNoticePopup(); } catch (err) { console.error(err); } try { await maybeShowNewExamPopup(); } catch (err) { console.error(err); } }, 650);
   syncHeader();
   bindInputs();
 }
 function bindInputs() {
+  const boardsel = $('#boardsel');
+  if (boardsel) boardsel.addEventListener('change', () => { ui.board = boardsel.value; render(); });
   const hq = $('#hq');
   if (hq) hq.addEventListener('input', () => {
     ui.q = hq.value; ui.page = 1;
@@ -3985,7 +4034,12 @@ onAuthStateChanged(auth, user => {
   if (user && routePath().startsWith('/admin')) loadAdmin();
   render();
 });
-render();
+try { render(); } catch (err) {
+  console.error(err);
+  app.innerHTML = '<main class="wrap" style="padding:48px 20px;text-align:center"><h1>QuizBari</h1>'
+    + '<p>কিছু একটা সমস্যা হয়েছে। পাতাটি আবার লোড করুন।</p>'
+    + '<button type="button" class="btn primary" onclick="location.reload()">আবার লোড করুন</button></main>';
+}
 loadPublic();
 (async () => {
   try {
