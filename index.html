@@ -451,7 +451,8 @@ footer.admin-page{display:none}
   .admin-quick{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
   .admin-content .empty{padding:20px 16px}
   .admin-side{display:none}
-  .admin-bottom{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;left:0;right:0;bottom:0;z-index:70;background:color-mix(in srgb,var(--surface) 94%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-top:1px solid var(--line);padding:7px 8px calc(7px + env(safe-area-inset-bottom));box-shadow:0 -10px 30px -18px rgba(0,0,0,.35)}
+  /* বটম বার main-এর বাইরে থাকে, তাই main-এর enter অ্যানিমেশনের transform এটিকে পেজের নিচে আটকাতে পারে না */
+  .admin-bottom{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;left:0;right:0;bottom:0;width:100%;margin:0;transform:none;z-index:70;background:color-mix(in srgb,var(--surface) 94%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-top:1px solid var(--line);padding:7px 8px calc(7px + env(safe-area-inset-bottom));box-shadow:0 -10px 30px -18px rgba(0,0,0,.35)}
   .admin-bottom a,.admin-bottom button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:52px;padding:5px 2px;border:0;border-radius:13px;background:none;color:var(--muted);font:inherit;font-size:12px;font-weight:600;text-decoration:none;cursor:pointer}
   .admin-bottom .ic{width:21px;height:21px}
   .admin-bottom a.on,.admin-bottom button.on{background:var(--accent-soft);color:var(--accent)}
@@ -1050,6 +1051,7 @@ function shell(inner, page = '', adminSection = '') {
   const u = me();
   const dark = theme === 'dark';
   const siteName = settings.siteName || 'QuizBari';
+  const adminNavigation = adminSection && adminUser ? adminNav(adminSection) : null;
   return `<header class="top"><div class="wrap bar">
     <a class="brand" href="${BASE}/">${LOGO_SVG}<span class="name">${esc(siteName)}</span></a>
     <nav class="nav" aria-label="প্রধান মেনু">
@@ -1068,9 +1070,10 @@ function shell(inner, page = '', adminSection = '') {
     ${settings.notice ? `<div class="wrap" style="margin-top:16px"><p class="notice">${icon('info')}<span>${esc(settings.notice)}</span></p></div>` : ''}
     ${settings.maintenanceMode && !routePath().startsWith('/admin') ? `<div class="wrap" style="margin-top:16px">${maintenanceNotice()}</div>` : ''}
     ${!WORKER_URL ? `<div class="wrap" style="margin-top:16px"><p class="notice">${icon('alert')}<span><b>সেটআপ চলছে।</b> পরীক্ষা দেওয়ার সার্ভার (Worker) এখনো যুক্ত হয়নি, তাই এখন পরীক্ষা শুরু করা যাবে না। অ্যাডমিন SETUP-BN.md অনুযায়ী সেটআপ শেষ করলে সব চালু হবে।</span></p></div>` : ''}
-    <main class="wrap enter ${adminSection ? 'admin-page' : ''}" id="main">${adminSection && adminUser
-      ? `<div class="admin-layout">${adminNav(adminSection).side}<div class="admin-content">${inner}</div></div>${adminNav(adminSection).bottom}`
+    <main class="wrap enter ${adminSection ? 'admin-page' : ''}" id="main">${adminNavigation
+      ? `<div class="admin-layout">${adminNavigation.side}<div class="admin-content">${inner}</div></div>`
       : inner}</main>
+    ${adminNavigation ? adminNavigation.bottom : ''}
     <footer class="foot ${adminSection ? 'admin-page' : '' }">
       <div class="wrap foot-in">
         <div class="foot-brand"><a class="brand" href="${BASE}/">${LOGO_SVG}<span>${esc(siteName)}</span></a>
