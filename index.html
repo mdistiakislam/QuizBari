@@ -472,7 +472,19 @@ const ui = { q:'', subj:'সব', confirm:false, board:'all', boardRowsCache:{},
   flashPin:null, next:null, authTab:'login', justRegistered:null, lastSubject:'',
   examId:null, qkey:'', editQid:null, userQ:'', resQ:'', review:{}, busy:false };
 const app = $('#app');
-const to = h => { location.hash = h; };
+/* Clean URL routing (hash নয়): GitHub Pages-এ /QuizBari/ subpath,
+   নিজের ডোমেইনে root — দুটোতেই চলবে। 404.html এই ফাইলের হুবহু কপি
+   (GitHub Pages SPA fallback); বদলালে দুটো ফাইলই push করতে হবে। */
+const BASE = (location.pathname === '/QuizBari' || location.pathname.startsWith('/QuizBari/')) ? '/QuizBari' : '';
+function routePath() {
+  let p = location.pathname;
+  if (BASE && p.startsWith(BASE)) p = p.slice(BASE.length);
+  if (!p) p = '/';
+  if (p.length > 1 && p.endsWith('/')) p = p.slice(0, -1);
+  return p;
+}
+const urlFor = r => BASE + (r === '/' ? '/' : r);
+const to = r => { const u = urlFor(r); if (location.pathname !== u) history.pushState(null, '', u); render(); };
 const me = () => session;
 const getExam = id => exams.find(e => e.id === id) || (adminData ? adminData.exams.find(e => e.id === id) : null);
 const examSubjects = e => [...new Set((e.questions || []).map(q => q.subject))];
@@ -554,30 +566,30 @@ function shell(inner, page = '') {
   const dark = theme === 'dark';
   const siteName = settings.siteName || 'Quiz Barry';
   return `<header class="top"><div class="wrap bar">
-    <a class="brand" href="#/"><span class="mark" aria-hidden="true">QB</span><span class="name">${esc(siteName)}</span></a>
+    <a class="brand" href="${BASE}/"><span class="mark" aria-hidden="true">QB</span><span class="name">${esc(siteName)}</span></a>
     <nav class="nav" aria-label="প্রধান মেনু">
-      <a class="link" href="#/" ${page==='home'?'aria-current="page"':''}>পরীক্ষা</a>
-      <a class="link" href="#/board" ${page==='board'?'aria-current="page"':''}>লিডারবোর্ড</a>
-      ${u ? `<a class="link hide-sm" href="#/me" ${page==='me'?'aria-current="page"':''}>আমার পাতা</a>` : ''}
+      <a class="link" href="${BASE}/" ${page==='home'?'aria-current="page"':''}>পরীক্ষা</a>
+      <a class="link" href="${BASE}/board" ${page==='board'?'aria-current="page"':''}>লিডারবোর্ড</a>
+      ${u ? `<a class="link hide-sm" href="${BASE}/me" ${page==='me'?'aria-current="page"':''}>আমার পাতা</a>` : ''}
       <button class="switch" role="switch" aria-checked="${dark}" data-act="theme" aria-label="অন্ধকার মোড">
         <span class="track"><span class="knob">${dark
           ? '<svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>'
           : '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/></svg>'}</span></span>
         <span class="sw-label">অন্ধকার</span>
       </button>
-      ${u ? `<a class="avatar" href="#/me" title="${esc(u.name)}">${initial(u.name)}</a>`
-          : `<a class="btn primary sm" href="#/login">লগইন</a>`}
+      ${u ? `<a class="avatar" href="${BASE}/me" title="${esc(u.name)}">${initial(u.name)}</a>`
+          : `<a class="btn primary sm" href="${BASE}/login">লগইন</a>`}
     </nav></div></header>
     ${settings.notice ? `<div class="wrap" style="margin-top:16px"><p class="notice">${icon('info')}<span>${esc(settings.notice)}</span></p></div>` : ''}
-    ${settings.maintenanceMode && !location.hash.startsWith('#/admin') ? `<div class="wrap" style="margin-top:16px">${maintenanceNotice()}</div>` : ''}
+    ${settings.maintenanceMode && !routePath().startsWith('/admin') ? `<div class="wrap" style="margin-top:16px">${maintenanceNotice()}</div>` : ''}
     ${!WORKER_URL ? `<div class="wrap" style="margin-top:16px"><p class="notice">${icon('alert')}<span><b>সেটআপ চলছে।</b> পরীক্ষা দেওয়ার সার্ভার (Worker) এখনো যুক্ত হয়নি, তাই এখন পরীক্ষা শুরু করা যাবে না। অ্যাডমিন SETUP-BN.md অনুযায়ী সেটআপ শেষ করলে সব চালু হবে।</span></p></div>` : ''}
     <main class="wrap enter" id="main">${inner}</main>
     <footer class="foot">
       <div class="wrap foot-in">
-        <div><a class="brand" href="#/"><span class="mark" aria-hidden="true">QB</span><span>${esc(siteName)}</span></a>
+        <div><a class="brand" href="${BASE}/"><span class="mark" aria-hidden="true">QB</span><span>${esc(siteName)}</span></a>
         <p class="muted" style="margin-top:10px;max-width:340px">সম্পূর্ণ ফ্রি MCQ পরীক্ষা। নিজের প্রস্তুতি যাচাই করুন, কোনো পেমেন্ট ছাড়াই।</p>
         ${settings.supportText ? `<p class="muted" style="margin-top:10px;max-width:340px">${esc(settings.supportText)}</p>` : ''}</div>
-        <div class="row"><a class="link" href="#/">পরীক্ষা</a><a class="link" href="#/board">লিডারবোর্ড</a><a class="link" href="#/admin">অ্যাডমিন</a></div>
+        <div class="row"><a class="link" href="${BASE}/">পরীক্ষা</a><a class="link" href="${BASE}/board">লিডারবোর্ড</a><a class="link" href="${BASE}/admin">অ্যাডমিন</a></div>
       </div>
       <div class="foot-bottom"><div class="wrap"><span>© ২০২৬ ${esc(siteName)}</span><span>সব পরীক্ষা বিনামূল্যে</span></div></div>
     </footer>`;
@@ -590,7 +602,7 @@ const loadingHTML = () => shell(`<div class="panel enter" style="margin-top:48px
 /* ---------- হোম ---------- */
 function card(e) {
   const st = state(e);
-  return `<a class="card" href="#/exam/${e.id}" aria-label="${esc(e.title)} পরীক্ষার বিবরণ">
+  return `<a class="card" href="${BASE}/exam/${e.id}" aria-label="${esc(e.title)} পরীক্ষার বিবরণ">
     <div class="card-top"><span class="card-ico">${icon(e.icon || 'book')}</span><span class="free">ফ্রি</span></div>
     <h3>${esc(e.title)}</h3>
     <p class="muted" style="margin:0">${esc(e.desc || '')}</p>
@@ -638,7 +650,7 @@ function vHome() {
       <span class="free">সম্পূর্ণ ফ্রি</span>
       <h1 id="hero-title" style="margin-top:18px">নিজের প্রস্তুতি যাচাই করুন <em>একটি পরীক্ষায়</em></h1>
       <p class="lede">MCQ পরীক্ষা দিন, সঙ্গে সঙ্গে ফলাফল দেখুন, আর জেনে নিন কোন বিষয়ে আরও মনোযোগ দরকার। অ্যাকাউন্ট ছাড়াই শুরু করা যায়, শুধু একটি নাম, ইউজারনেম ও ছোট একটি রিকভারি কোড লাগে।</p>
-      <div class="hero-cta"><a class="btn primary" href="#/login">${icon('arrow')}শুরু করুন</a><a class="btn" href="#/board">${icon('trophy')}লিডারবোর্ড</a></div>
+      <div class="hero-cta"><a class="btn primary" href="${BASE}/login">${icon('arrow')}শুরু করুন</a><a class="btn" href="${BASE}/board">${icon('trophy')}লিডারবোর্ড</a></div>
       <div class="hero-points"><span>${icon('check')}কোনো পেমেন্ট নেই</span><span>${icon('clock')}সার্ভার সময়ে যাচাই</span><span>${icon('shield')}রেজাল্ট নিরাপদ</span></div>
     </div>
     <div class="enter enter-d" style="display:grid;gap:18px">
@@ -663,7 +675,7 @@ function vHome() {
   <div class="sec"><div><p class="kicker">এখন খোলা আছে</p><h2>চলমান পরীক্ষা</h2></div><span class="muted" style="font-size:14px">${bn(filtered.length)} টি পরীক্ষা</span></div>
   <div id="grid" class="grid">${filtered.length ? filtered.map(card).join('') : empty('এখন কোনো পরীক্ষা খোলা নেই। একটু পরে আবার দেখুন।')}</div>
   ${closed.length ? `<div class="sec"><div><p class="kicker">ফলাফল দেখা যাবে</p><h2>শেষ হওয়া পরীক্ষা</h2></div></div><div class="grid">${closed.map(card).join('')}</div>` : ''}
-  <div class="sec"><div><p class="kicker">র‍্যাংকিং</p><h2>শীর্ষ প্রার্থীরা</h2></div><a class="btn ghost sm" href="#/board">পুরো তালিকা ${icon('arrow')}</a></div>
+  <div class="sec"><div><p class="kicker">র‍্যাংকিং</p><h2>শীর্ষ প্রার্থীরা</h2></div><a class="btn ghost sm" href="${BASE}/board">পুরো তালিকা ${icon('arrow')}</a></div>
   <div class="panel" style="padding:8px 18px">${eligible.length ? rankTable(eligible.slice(0, 5))
     : empty(`এখনো কেউ ${bn(boardMin())}টি পরীক্ষা শেষ করেননি। ${bn(boardMin())}টি পরীক্ষা দিলেই গড়ের তালিকায় নাম উঠবে।`)}</div>
   `, 'home');
@@ -673,17 +685,17 @@ function vHome() {
 function vDetail(id) {
   if (loading) return loadingHTML();
   const e = getExam(id);
-  if (!e || !e.published) return shell(empty('পরীক্ষাটি পাওয়া যায়নি।', '<div style="margin-top:14px"><a class="btn primary" href="#/">সব পরীক্ষা দেখুন</a></div>'));
+  if (!e || !e.published) return shell(empty('পরীক্ষাটি পাওয়া যায়নি।', '<div style="margin-top:14px"><a class="btn primary" href="'+BASE+'/">সব পরীক্ষা দেখুন</a></div>'));
   setMeta(`${e.title} | Quiz Barry`, e.desc || 'সম্পূর্ণ ফ্রি MCQ পরীক্ষা দিন।');
   const st = state(e);
   const mine = Object.values(resultsCache()).find(r => r.examId === e.id && !r.practice);
-  const link = location.href.split('#')[0] + '#/exam/' + e.id;
+  const link = location.origin + BASE + '/exam/' + e.id;
   let cta = '';
   if (settings.maintenanceMode) cta = maintenanceNotice();
   else if (st === 'live') cta = mine
-    ? `<a class="btn block" href="#/result/${mine.attemptId}">আমার ফলাফল দেখুন ${icon('arrow')}</a>
-       <a class="btn ghost block" href="#/exam/${e.id}/start">অনুশীলন হিসেবে আবার দিন</a>`
-    : `<a class="btn primary block" href="#/exam/${e.id}/start">পরীক্ষা শুরু করুন ${icon('arrow')}</a>`;
+    ? `<a class="btn block" href="${BASE}/result/${mine.attemptId}">আমার ফলাফল দেখুন ${icon('arrow')}</a>
+       <a class="btn ghost block" href="${BASE}/exam/${e.id}/start">অনুশীলন হিসেবে আবার দিন</a>`
+    : `<a class="btn primary block" href="${BASE}/exam/${e.id}/start">পরীক্ষা শুরু করুন ${icon('arrow')}</a>`;
   if (st === 'scheduled') cta = `<p class="notice">${icon('clock')}<span>এই পরীক্ষা ${bn(fmtDate(e.scheduledAt))} তারিখে খুলবে।</span></p>`;
   if (st === 'closed') cta = `<p class="notice">${icon('info')}<span>এই পরীক্ষার মেয়াদ শেষ হয়েছে। ফলাফল ও লিডারবোর্ড এখনো দেখা যাবে।</span></p>`;
   const rules = [
@@ -727,7 +739,7 @@ function suggest(name) {
 }
 function vAuth() {
   setMeta('লগইন | Quiz Barry'); setRobots(true);
-  if (me()) { const n = ui.next || '#/me'; ui.next = null; setTimeout(() => to(n), 0); return shell(empty('আপনি লগইন আছেন…')); }
+  if (me()) { const n = ui.next || '/me'; ui.next = null; setTimeout(() => to(n), 0); return shell(empty('আপনি লগইন আছেন…')); }
   const u = ui.justRegistered;
   if (u) {
     return shell(`<section class="auth"><div class="auth-side enter"><span class="free">অ্যাকাউন্ট তৈরি হয়েছে</span>
@@ -786,12 +798,12 @@ function vStart(id) {
   if (settings.maintenanceMode) return shell(`<section class="panel narrow enter" style="margin-top:60px;max-width:520px;margin-left:auto;margin-right:auto">
     <p class="kicker">পরীক্ষা শুরু করা যাচ্ছে না</p><h2 style="margin-bottom:16px">রক্ষণাবেক্ষণ চলছে</h2>
     ${maintenanceNotice()}
-    <div class="row" style="margin-top:20px"><a class="btn primary" href="#/">হোমপেজে ফিরুন</a><a class="btn" href="#/board">লিডারবোর্ড দেখুন</a></div>
+    <div class="row" style="margin-top:20px"><a class="btn primary" href="${BASE}/">হোমপেজে ফিরুন</a><a class="btn" href="${BASE}/board">লিডারবোর্ড দেখুন</a></div>
   </section>`);
   const e = getExam(id);
-  if (!e || state(e) !== 'live') return shell(empty('এই পরীক্ষা এখন খোলা নেই।', '<div style="margin-top:14px"><a class="btn primary" href="#/">সব পরীক্ষা দেখুন</a></div>'));
+  if (!e || state(e) !== 'live') return shell(empty('এই পরীক্ষা এখন খোলা নেই।', '<div style="margin-top:14px"><a class="btn primary" href="'+BASE+'/">সব পরীক্ষা দেখুন</a></div>'));
   const u = me();
-  if (!u) { ui.next = '#/exam/' + id + '/start'; setTimeout(() => to('#/login'), 0); return shell(empty('আগে লগইন করুন…')); }
+  if (!u) { ui.next = '//exam/' + id + '/start'; setTimeout(() => to('//login'), 0); return shell(empty('আগে লগইন করুন…')); }
   setMeta(`${e.title} | Quiz Barry`); setRobots(true);
   const prior = Object.values(resultsCache()).some(r => r.examId === e.id && !r.practice);
   const draft = draftOf(e.id);
@@ -836,12 +848,12 @@ function vTake(id) {
     <p class="kicker">পরীক্ষা আপাতত বন্ধ</p><h2 style="margin-bottom:16px">রক্ষণাবেক্ষণ চলছে</h2>
     ${maintenanceNotice()}
     <p class="hint" style="margin-top:14px">আপনার আগের উত্তর এই ফোনেই সংরক্ষিত আছে। রক্ষণাবেক্ষণ শেষ হলে আবার শুরু করে জমা দিতে পারবেন।</p>
-    <div class="row" style="margin-top:20px"><a class="btn primary" href="#/">হোমপেজে ফিরুন</a></div>
+    <div class="row" style="margin-top:20px"><a class="btn primary" href="${BASE}/">হোমপেজে ফিরুন</a></div>
   </section>`);
   const e = getExam(id), u = me();
-  if (!e || !u) { setTimeout(() => to('#/exam/' + id), 0); return shell(empty('…')); }
+  if (!e || !u) { setTimeout(() => to('//exam/' + id), 0); return shell(empty('…')); }
   const d = draftOf(id);
-  if (!d || d.username !== u.username) { setTimeout(() => to('#/exam/' + id + '/start'), 0); return shell(empty('আগে পরীক্ষা শুরু করুন…')); }
+  if (!d || d.username !== u.username) { setTimeout(() => to('//exam/' + id + '/start'), 0); return shell(empty('আগে পরীক্ষা শুরু করুন…')); }
   setMeta(`${e.title} | Quiz Barry`); setRobots(true);
   const total = e.questions.length;
   d.idx = Math.min(Math.max(0, d.idx || 0), total - 1);
@@ -883,8 +895,7 @@ function vTake(id) {
   return html;
 }
 async function submitNow(auto) {
-  const hash = location.hash;
-  const m = hash.match(/^#\/take\/([\w-]+)$/);
+  const m = routePath().match(/^\/take\/([\w-]+)$/);
   if (!m || ui.busy) return;
   const d = draftOf(m[1]);
   if (!d || !me()) return;
@@ -905,7 +916,7 @@ async function submitNow(auto) {
     clearDraft(m[1]);
     ui.confirm = false; ui.busy = false; myAttempts = null;
     if (auto) toast('সময় শেষ, উত্তর জমা দেওয়া হয়েছে', 'clock');
-    to('#/result/' + res.attemptId);
+    to('//result/' + res.attemptId);
     loadPublic();
   } catch (err) {
     ui.busy = false;
@@ -925,7 +936,7 @@ function vResult(attemptId) {
   if (!a) {
     if (me() && !myAttempts && !myLoading) loadMyAttempts();
     return shell(empty(myLoading ? 'ফলাফল লোড হচ্ছে…' : 'ফলাফলটি এই ফোনে পাওয়া যায়নি। লগইন করে "আমার পাতা" থেকে দেখুন।',
-      '<div style="margin-top:14px"><a class="btn primary" href="#/me">আমার পাতা</a></div>'));
+      '<div style="margin-top:14px"><a class="btn primary" href="'+BASE+'/me">আমার পাতা</a></div>'));
   }
   const e = getExam(a.examId);
   if (!e) return shell(empty('পরীক্ষাটি আর পাওয়া যাচ্ছে না।'));
@@ -955,7 +966,7 @@ function vResult(attemptId) {
     ${subs.length > 1 ? `<div style="margin-top:30px;border-top:1px solid var(--line);padding-top:24px"><p class="kicker" style="margin-bottom:14px">বিষয়ভিত্তিক হিসাব</p>
       ${subs.map(([k, s]) => `<div class="sbar"><div class="spread"><span>${esc(k)}</span><span class="muted">${bn(s.c)} / ${bn(s.t)}</span></div><div class="bar-track"><div class="bar-fill" data-w="${s.t ? Math.round(s.c/s.t*100) : 0}"></div></div></div>`).join('')}</div>` : ''}
     ${weak && subs.length > 1 ? `<p class="notice" style="margin-top:20px">${icon('info')}<span>সবচেয়ে দুর্বল জায়গা ${esc(weak[0])}। এখান থেকে শুরু করলে ভালো হবে।</span></p>` : ''}
-    <div class="row" style="margin-top:26px"><a class="btn" href="#/exam/${e.id}">পরীক্ষার পাতায় ফিরুন</a><a class="btn ghost" href="#/board">${icon('trophy')}লিডারবোর্ড দেখুন</a></div>
+    <div class="row" style="margin-top:26px"><a class="btn" href="${BASE}/exam/${e.id}">পরীক্ষার পাতায় ফিরুন</a><a class="btn ghost" href="${BASE}/board">${icon('trophy')}লিডারবোর্ড দেখুন</a></div>
   </section>
   <div class="sec"><div><p class="kicker">পর্যালোচনা</p><h2>কোন উত্তর কেমন হলো</h2></div></div>
   <section class="panel enter">
@@ -985,7 +996,7 @@ async function loadReview(a) {
   } catch (_) {
     ui.review[a.attemptId] = 'denied';
   }
-  if (location.hash === '#/result/' + a.attemptId) render();
+  if (routePath() === '/result/' + a.attemptId) render();
 }
 async function loadMyAttempts() {
   if (!me() || !WORKER_URL || myLoading) return;
@@ -1038,13 +1049,13 @@ async function loadExamBoard(examId) {
     const data = await api('/api/exam-board?examId=' + encodeURIComponent(examId), null, 'GET');
     ui.boardRowsCache[examId] = data.rows;
   } catch (_) { ui.boardRowsCache[examId] = []; }
-  if (location.hash === '#/board') render();
+  if (routePath() === '/board') render();
 }
 
 /* ---------- আমার পাতা ---------- */
 function vProfile() {
   const u = me();
-  if (!u) { ui.next = '#/me'; setTimeout(() => to('#/login'), 0); return shell(empty('আগে লগইন করুন…')); }
+  if (!u) { ui.next = '//me'; setTimeout(() => to('//login'), 0); return shell(empty('আগে লগইন করুন…')); }
   setMeta('আমার পাতা | Quiz Barry'); setRobots(true);
   if (!myAttempts && !myLoading && WORKER_URL) loadMyAttempts();
   const mine = myAttempts || Object.values(resultsCache()).sort((a, b) => b.submittedAt - a.submittedAt);
@@ -1062,9 +1073,9 @@ function vProfile() {
   <div class="sec"><div><p class="kicker">ইতিহাস</p><h2>আমার পরীক্ষাসমূহ</h2></div></div>
   <div class="panel" style="padding:8px 20px">${myLoading ? empty('লোড হচ্ছে…')
     : mine.length ? `<div class="table-wrap"><table><thead><tr><th>পরীক্ষা</th><th>স্কোর</th><th>শতাংশ</th><th></th></tr></thead><tbody>
-      ${mine.map(a => `<tr><td>${esc((getExam(a.examId) || {}).title || 'পরীক্ষা')}${a.practice ? ' <span class="tag">অনুশীলন</span>' : ''}</td><td>${num(a.score)} / ${num(a.max)}</td><td>${num(a.pct)}%</td><td style="text-align:right"><a class="btn sm ghost" href="#/result/${a.attemptId}">দেখুন</a></td></tr>`).join('')}
+      ${mine.map(a => `<tr><td>${esc((getExam(a.examId) || {}).title || 'পরীক্ষা')}${a.practice ? ' <span class="tag">অনুশীলন</span>' : ''}</td><td>${num(a.score)} / ${num(a.max)}</td><td>${num(a.pct)}%</td><td style="text-align:right"><a class="btn sm ghost" href="${BASE}/result/${a.attemptId}">দেখুন</a></td></tr>`).join('')}
       </tbody></table></div>`
-    : empty('এখনো কোনো পরীক্ষা দেননি।', '<div style="margin-top:14px"><a class="btn primary" href="#/">পরীক্ষা খুঁজুন</a></div>')}</div>`, 'me');
+    : empty('এখনো কোনো পরীক্ষা দেননি।', '<div style="margin-top:14px"><a class="btn primary" href="${BASE}/">পরীক্ষা খুঁজুন</a></div>')}</div>`, 'me');
 }
 
 /* ============================================================
@@ -1153,7 +1164,7 @@ function vAdmin() {
   <div class="sec enter" style="margin-top:48px">
     <div><p class="kicker">অ্যাডমিন · ${esc(adminUser.email || '')}</p>
       <h1 style="font-size:clamp(26px,3.4vw,34px)">পরীক্ষা ব্যবস্থাপনা</h1></div>
-    <div class="row"><a class="btn primary sm" href="#/admin/new">${icon('pencil')}নতুন পরীক্ষা</a>
+    <div class="row"><a class="btn primary sm" href="${BASE}/admin/new">${icon('pencil')}নতুন পরীক্ষা</a>
       <button class="btn sm" data-act="adminReload">হালনাগাদ করুন</button>
       <button class="btn ghost sm" data-act="adminOut">বের হন</button></div>
   </div>
@@ -1168,13 +1179,13 @@ function vAdmin() {
   <div class="panel" style="padding:8px 20px">
     ${list.length ? `<div class="table-wrap"><table><thead><tr><th>পরীক্ষা</th><th>অবস্থা</th><th class="hide-sm">অংশগ্রহণ</th><th></th></tr></thead><tbody>
     ${list.map(e => `<tr>
-      <td><a href="#/admin/exam/${e.id}" style="font-weight:600;text-decoration:none">${esc(e.title || 'নামহীন পরীক্ষা')}</a>
+      <td><a href="${BASE}/admin/exam/${e.id}" style="font-weight:600;text-decoration:none">${esc(e.title || 'নামহীন পরীক্ষা')}</a>
         <div class="muted" style="font-size:13px">${bn((e.questions || []).length)} / ${bn(e.declared || 0)} টি প্রশ্ন${e.pinEnabled ? ' · PIN চালু' : ''}</div></td>
       <td>${badge(state(e))}</td><td class="hide-sm">${bn(attCount(e.id))}</td>
       <td style="text-align:right"><div class="row" style="justify-content:flex-end">${e.trashed
         ? `<button class="btn sm" data-act="restore" data-id="${e.id}">ফিরিয়ে আনুন</button>
            <button class="btn sm ghost danger" data-act="permDelete" data-id="${e.id}">চিরতরে মুছুন</button>`
-        : `<a class="btn sm" href="#/admin/exam/${e.id}">সম্পাদনা</a>
+        : `<a class="btn sm" href="${BASE}/admin/exam/${e.id}">সম্পাদনা</a>
            <button class="btn sm ghost" data-act="dup" data-id="${e.id}">কপি</button>
            <button class="btn sm ghost danger" data-act="trash" data-id="${e.id}">ট্র্যাশ</button>`}</div></td></tr>`).join('')}
     </tbody></table></div>` : empty(ui.trash ? 'ট্র্যাশে কিছু নেই।' : 'এখনো কোনো পরীক্ষা নেই। "নতুন পরীক্ষা" দিয়ে শুরু করুন।')}
@@ -1340,11 +1351,11 @@ function vEditor(id) {
     return shell(empty('পরীক্ষা লোড হচ্ছে…'));
   }
   if (edLoading) return shell(empty('পরীক্ষা লোড হচ্ছে…'));
-  if (!ed) return shell(empty('পরীক্ষাটি পাওয়া যায়নি।', '<div style="margin-top:14px"><a class="btn primary" href="#/admin">সব পরীক্ষায় ফিরুন</a></div>'));
+  if (!ed) return shell(empty('পরীক্ষাটি পাওয়া যায়নি।', '<div style="margin-top:14px"><a class="btn primary" href="'+BASE+'/admin">সব পরীক্ষায় ফিরুন</a></div>'));
   const e = ed;
   const st = state(e);
   const missing = e.declared - e.questions.length;
-  const link = location.href.split('#')[0] + '#/exam/' + e.id;
+  const link = location.origin + BASE + '/exam/' + e.id;
   const sel = (list, val) => list.map(([v, l]) =>
     `<option value="${v}" ${String(v) === String(val) ? 'selected' : ''}>${l}</option>`).join('');
   const subjList = [...new Set([...SUBJECTS, ...e.questions.map(q => q.subject)])];
@@ -1355,7 +1366,7 @@ function vEditor(id) {
   const shareMsg = `${e.title}\nসম্পূর্ণ ফ্রি MCQ পরীক্ষা দিন: ${link}${ui.flashPin ? `\nExam PIN: ${ui.flashPin}` : ''}`;
   return shell(`
   <div class="sec enter" style="margin-top:44px">
-    <div><a class="muted" href="#/admin" style="font-size:14px;text-decoration:none">← সব পরীক্ষায় ফিরুন</a>
+    <div><a class="muted" href="${BASE}/admin" style="font-size:14px;text-decoration:none">← সব পরীক্ষায় ফিরুন</a>
       <h1 style="font-size:clamp(24px,3vw,30px);margin-top:8px">${esc(e.title || 'নতুন পরীক্ষা')}</h1></div>
     <div class="row">${badge(st)}
       <button class="btn sm" data-act="saveExam" ${ui.busy ? 'disabled' : ''}>সেভ করুন</button>
@@ -1454,17 +1465,17 @@ function vEditor(id) {
 
 /* ---------- রুট ---------- */
 const ROUTES = [
-  [/^#?\/?$/, vHome],
-  [/^#\/login$/, vAuth],
-  [/^#\/exam\/([\w-]+)$/, vDetail],
-  [/^#\/exam\/([\w-]+)\/start$/, vStart],
-  [/^#\/take\/([\w-]+)$/, vTake],
-  [/^#\/result\/([\w-]+)$/, vResult],
-  [/^#\/board$/, vBoard],
-  [/^#\/me$/, vProfile],
-  [/^#\/admin$/, vAdmin],
-  [/^#\/admin\/new$/, () => vEditor(null)],
-  [/^#\/admin\/exam\/([\w-]+)$/, vEditor]
+  [/^\/?$/, vHome],
+  [/^\/login$/, vAuth],
+  [/^\/exam\/([\w-]+)$/, vDetail],
+  [/^\/exam\/([\w-]+)\/start$/, vStart],
+  [/^\/take\/([\w-]+)$/, vTake],
+  [/^\/result\/([\w-]+)$/, vResult],
+  [/^\/board$/, vBoard],
+  [/^\/me$/, vProfile],
+  [/^\/admin$/, vAdmin],
+  [/^\/admin\/new$/, () => vEditor(null)],
+  [/^\/admin\/exam\/([\w-]+)$/, vEditor]
 ];
 function animateIn() {
   document.querySelectorAll('[data-w]').forEach(el => {
@@ -1499,7 +1510,7 @@ function syncHeader() {
 }
 function render() {
   clearInterval(timer); timer = null;
-  const h = location.hash || '#/';
+  const h = routePath();
   fresh = h !== lastH;
   const y = scrollY;
   const hit = ROUTES.find(([re]) => re.test(h));
@@ -1511,7 +1522,7 @@ function render() {
     out = shell(empty('কিছু একটা সমস্যা হয়েছে। পাতাটি আবার খুলুন।'));
   }
   app.innerHTML = out;
-  if (!/#\/(take|result|me|login|admin|exam\/[\w-]+\/start)/.test(h)) setRobots(false);
+  if (!/^\/(take|result|me|login|admin|exam\/[\w-]+\/start)/.test(h)) setRobots(false);
   animateIn();
   if (fresh) { scrollTo(0, 0); lastH = h; } else scrollTo(0, y);
   syncHeader();
@@ -1587,20 +1598,20 @@ document.addEventListener('click', async ev => {
     } else if (act === 'savedOk') {
       if (!$('#savedchk') || !$('#savedchk').checked) { toast('আগে নিশ্চিত করুন যে আইডি ও কোড লিখে রেখেছেন', 'alert'); return; }
       ui.justRegistered = null;
-      to(ui.next || '#/'); ui.next = null;
+      to(ui.next || '/'); ui.next = null;
     } else if (act === 'logout') {
       session = null; myAttempts = null;
       localStorage.removeItem('qb_session');
       toast('লগআউট হয়েছে। পয়েন্ট ও ইতিহাস সার্ভারেই থাকবে।', 'check');
-      to('#/');
+      to('//');
     } else if (act === 'pick') {
-      const m = location.hash.match(/^#\/take\/([\w-]+)$/);
+      const m = routePath().match(/^\/take\/([\w-]+)$/);
       const d = draftOf(m[1]);
       const e = getExam(m[1]);
       d.answers[e.questions[d.idx].id] = +el.dataset.i;
       saveDraft(d); render();
     } else if (act === 'prev' || act === 'next' || act === 'go') {
-      const m = location.hash.match(/^#\/take\/([\w-]+)$/);
+      const m = routePath().match(/^\/take\/([\w-]+)$/);
       const d = draftOf(m[1]);
       if (act === 'prev') d.idx = Math.max(0, d.idx - 1);
       if (act === 'next') d.idx = Math.min(getExam(m[1]).questions.length - 1, d.idx + 1);
@@ -1608,7 +1619,7 @@ document.addEventListener('click', async ev => {
       ui.confirm = false;
       saveDraft(d); render();
     } else if (act === 'finish') {
-      const m = location.hash.match(/^#\/take\/([\w-]+)$/);
+      const m = routePath().match(/^\/take\/([\w-]+)$/);
       const d = draftOf(m[1]);
       const total = getExam(m[1]).questions.length;
       if (Object.keys(d.answers).length < total) { ui.confirm = true; render(); }
@@ -1617,7 +1628,7 @@ document.addEventListener('click', async ev => {
     else if (act === 'submitNowBtn') { submitNow(false); }
 
     /* অ্যাডমিন অ্যাকশন */
-    else if (act === 'adminOut') { await signOut(auth); adminData = null; ed = null; edFor = null; to('#/admin'); }
+    else if (act === 'adminOut') { await signOut(auth); adminData = null; ed = null; edFor = null; to('//admin'); }
     else if (act === 'adminReload') { adminData = null; adminError = ''; loadAdmin(); }
     else if (act === 'trashView') { ui.trash = !ui.trash; render(); }
     else if (act === 'saveExam') { await saveExam(undefined); }
@@ -1642,7 +1653,7 @@ document.addEventListener('click', async ev => {
       if (!confirm('পরীক্ষাটি ট্র্যাশে পাঠাবেন? প্রকাশও বন্ধ হয়ে যাবে।')) return;
       ed.trashed = true; ed.published = false;
       await saveExam(false);
-      to('#/admin');
+      to('//admin');
     } else if (act === 'trash' || act === 'restore') {
       await updateDoc(doc(db, 'exams', id), {
         trashed: act === 'trash',
@@ -1730,7 +1741,7 @@ document.addEventListener('submit', async ev => {
       localStorage.setItem('qb_session', JSON.stringify(session));
       ui.busy = false;
       toast(`স্বাগতম, ${data.user.name}`, 'check');
-      to(ui.next || '#/me'); ui.next = null;
+      to(ui.next || '/me'); ui.next = null;
     } else if (kind === 'start') {
       const examId = form.dataset.id;
       const pin = String(fd.get('pin') || '');
@@ -1746,7 +1757,7 @@ document.addEventListener('submit', async ev => {
             deadline: data.deadline, answers: {}, idx: 0 };
       saveDraft(draft);
       ui.busy = false; ui.confirm = false; ui.qkey = '';
-      to('#/take/' + examId);
+      to('//take/' + examId);
     } else if (kind === 'adminLogin') {
       ui.busy = true; render();
       try {
@@ -1773,7 +1784,7 @@ document.addEventListener('submit', async ev => {
       ed.expiresAt = fd.get('expiresAt') ? new Date(fd.get('expiresAt')).getTime() : null;
       ed.resultMode = String(fd.get('resultMode') || 'instant');
       await saveExam(undefined);
-      if (edFor === 'new') { edFor = ed.id; history.replaceState(null, '', '#/admin/exam/' + ed.id); }
+      if (edFor === 'new') { edFor = ed.id; history.replaceState(null, '', BASE + '/admin/exam/' + ed.id); }
       render();
     } else if (kind === 'pin') {
       let pin = String(fd.get('pin') || '').trim();
@@ -1835,11 +1846,26 @@ document.addEventListener('submit', async ev => {
 
 /* ---------- শুরু ---------- */
 applyTheme();
-addEventListener('hashchange', render);
+/* পুরোনো hash লিংক (#/admin ইত্যাদি) clean URL-এ বদলে দাও */
+if (location.hash.startsWith('#/')) {
+  history.replaceState(null, '', BASE + location.hash.slice(1));
+}
+addEventListener('popstate', render);
+document.addEventListener('click', ev => {
+  const a = ev.target.closest('a[href^="/"]');
+  if (!a || ev.defaultPrevented || ev.button !== 0 || ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey) return;
+  if (a.target && a.target !== '_self') return;
+  const url = new URL(a.href);
+  if (url.origin !== location.origin) return;
+  if (BASE && url.pathname !== BASE && !url.pathname.startsWith(BASE + '/')) return;
+  ev.preventDefault();
+  if (url.pathname !== location.pathname) history.pushState(null, '', url.pathname);
+  render();
+});
 addEventListener('scroll', syncHeader, { passive: true });
 onAuthStateChanged(auth, user => {
   adminUser = user;
-  if (user && location.hash.startsWith('#/admin')) { adminData = null; loadAdmin(); }
+  if (user && routePath().startsWith('/admin')) { adminData = null; loadAdmin(); }
   render();
 });
 render();
