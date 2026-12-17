@@ -36,7 +36,7 @@
   --shadow:0 1px 2px rgba(23,28,25,.04),0 14px 34px -20px rgba(23,28,25,.22);
   --shadow-lg:0 2px 4px rgba(23,28,25,.05),0 28px 56px -26px rgba(23,28,25,.32);
   --header:rgba(246,245,240,.82);
-  --float:.13;--grid:rgba(23,28,25,.045);
+  --float:.17;--grid:rgba(23,28,25,.045);
   --ease:cubic-bezier(.2,.7,.2,1);
   --font-body:'Hind Siliguri',system-ui,-apple-system,'Segoe UI',sans-serif;
   --font-head:'Baloo Da 2','Hind Siliguri',system-ui,sans-serif;
@@ -51,7 +51,7 @@
   --shadow:0 1px 2px rgba(0,0,0,.35),0 16px 36px -20px rgba(0,0,0,.7);
   --shadow-lg:0 2px 6px rgba(0,0,0,.4),0 30px 60px -28px rgba(0,0,0,.8);
   --header:rgba(13,19,17,.8);
-  --float:.11;--grid:rgba(255,255,255,.028);
+  --float:.15;--grid:rgba(255,255,255,.028);
   color-scheme:dark;
 }
 *{box-sizing:border-box}
@@ -90,10 +90,19 @@ main.admin-page.enter,main.admin-page .enter{animation:none!important}
 .pop{animation:pop .32s var(--ease) both}
 @keyframes pop{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
 
-/* ভাসমান শিক্ষা উপকরণ */
+/* ভাসমান শিক্ষা উপকরণ: কনটেন্টের পেছনে, ছোঁয়া যায় না, লেআউট নাড়ায় না */
 .float-layer{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:0}
-.fi{position:absolute;bottom:-12vh;color:var(--accent);opacity:var(--float);animation:rise var(--dur) linear var(--delay) infinite;will-change:transform}
+.fi{position:absolute;bottom:-12vh;color:var(--accent);opacity:var(--float);animation:rise var(--dur) linear var(--delay) infinite;will-change:transform;line-height:0}
+.fi svg{width:var(--sz,30px);height:var(--sz,30px);fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.fi.bubble{width:var(--sz,34px);height:var(--sz,34px);display:grid;place-items:center;border:2px solid currentColor;border-radius:50% 50% 50% 8px;font-family:var(--font-head);font-weight:700;font-size:calc(var(--sz,34px)*.55);line-height:1}
+.fi.dot{width:var(--sz,10px);height:var(--sz,10px);border-radius:50%;background:currentColor}
+.fi.ring{width:var(--sz,44px);height:var(--sz,44px);border-radius:50%;border:2px solid currentColor}
 @keyframes rise{from{transform:translate3d(0,0,0) rotate(var(--r0))}to{transform:translate3d(var(--sw),-124vh,0) rotate(var(--r1))}}
+@media (max-width:560px){
+  .fi svg{width:calc(var(--sz,30px)*.75);height:calc(var(--sz,30px)*.75)}
+  .fi.bubble,.fi.ring{width:calc(var(--sz,34px)*.75);height:calc(var(--sz,34px)*.75)}
+  .fi.hide-m{display:none}
+}
 
 /* হেডার */
 header.top{position:sticky;top:0;z-index:30;background:var(--header);backdrop-filter:saturate(1.3) blur(10px);-webkit-backdrop-filter:saturate(1.3) blur(10px);border-bottom:1px solid transparent;transition:border-color .3s,box-shadow .3s,background-color .45s}
@@ -161,7 +170,11 @@ label.f{display:grid;gap:8px;font-size:14px;color:var(--muted);font-weight:500}
 .free::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor;box-shadow:0 0 0 3px color-mix(in srgb,currentColor 22%,transparent)}
 
 /* হিরো */
-.hero{padding:42px 0 26px;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:38px;align-items:center}
+.hero{padding:42px 0 26px;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:38px;align-items:center;position:relative}
+.hero::before{content:"";position:absolute;top:-46px;right:-70px;width:300px;height:300px;border-radius:50%;background:radial-gradient(circle,var(--accent-soft),transparent 68%);pointer-events:none;animation:heroGlow 9s ease-in-out infinite alternate}
+.hero::after{content:"";position:absolute;bottom:-10px;left:-56px;width:150px;height:150px;border-radius:50%;border:2px solid var(--accent-line);opacity:.45;pointer-events:none;animation:heroGlow 11s ease-in-out infinite alternate-reverse}
+@keyframes heroGlow{from{transform:translate3d(0,0,0)}to{transform:translate3d(-10px,12px,0)}}
+.hero-copy,.hero-side{position:relative;z-index:1}
 .hero-copy{min-width:0}
 .hero-side{display:grid;gap:16px;min-width:0;align-content:start}
 .hero h1 em{font-style:normal;color:var(--accent)}
@@ -584,6 +597,7 @@ footer.admin-page{display:none}
   <symbol id="i-tg" viewBox="0 0 24 24"><path d="M21 4.5L3.8 11.2c-.8.3-.8 1.5.1 1.8l4.3 1.3 1.6 5c.2.7 1.1.9 1.7.4l2.3-2.2 4.4 3.2c.6.5 1.6.1 1.8-.7L22.4 6c.2-1-.6-1.8-1.4-1.5z"/><path d="M8.2 14.3l9.6-6.1-7.3 7.6"/></symbol>
   <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 9v4M12 17h.01M10.3 3.9L2.5 17.5A2 2 0 0 0 4.2 20.5h15.6a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></symbol>
 </svg>
+<div class="float-layer" aria-hidden="true"><span class="fi" style="left:4%;--sz:34px;--dur:58s;--delay:-8s;--sw:26px;--r0:-8deg;--r1:10deg"><svg><use href="#i-book"/></svg></span><span class="fi bubble" style="left:12%;--sz:36px;--dur:66s;--delay:-34s;--sw:-20px;--r0:-6deg;--r1:8deg">?</span><span class="fi hide-m" style="left:20%;--sz:30px;--dur:72s;--delay:-52s;--sw:18px;--r0:0deg;--r1:24deg"><svg><use href="#i-globe"/></svg></span><span class="fi dot" style="left:27%;--sz:9px;--dur:44s;--delay:-18s;--sw:-14px;--r0:0deg;--r1:0deg"></span><span class="fi" style="left:34%;--sz:28px;--dur:62s;--delay:-44s;--sw:22px;--r0:6deg;--r1:-10deg"><svg><use href="#i-calc"/></svg></span><span class="fi ring hide-m" style="left:43%;--sz:52px;--dur:80s;--delay:-26s;--sw:-26px;--r0:0deg;--r1:0deg"></span><span class="fi" style="left:52%;--sz:30px;--dur:54s;--delay:-12s;--sw:16px;--r0:-5deg;--r1:9deg"><svg><use href="#i-bulb"/></svg></span><span class="fi bubble hide-m" style="left:60%;--sz:30px;--dur:70s;--delay:-58s;--sw:20px;--r0:7deg;--r1:-7deg">?</span><span class="fi" style="left:68%;--sz:36px;--dur:64s;--delay:-30s;--sw:-18px;--r0:-7deg;--r1:6deg"><svg><use href="#i-cap"/></svg></span><span class="fi dot" style="left:75%;--sz:11px;--dur:48s;--delay:-38s;--sw:12px;--r0:0deg;--r1:0deg"></span><span class="fi hide-m" style="left:82%;--sz:28px;--dur:68s;--delay:-6s;--sw:-22px;--r0:5deg;--r1:-12deg"><svg><use href="#i-flask"/></svg></span><span class="fi" style="left:89%;--sz:30px;--dur:56s;--delay:-48s;--sw:14px;--r0:-10deg;--r1:8deg"><svg><use href="#i-pencil"/></svg></span><span class="fi bubble" style="left:95%;--sz:34px;--dur:74s;--delay:-20s;--sw:-16px;--r0:6deg;--r1:-6deg">?</span><span class="fi ring" style="left:8%;--sz:38px;--dur:84s;--delay:-64s;--sw:24px;--r0:0deg;--r1:0deg"></span><span class="fi hide-m" style="left:47%;--sz:32px;--dur:76s;--delay:-70s;--sw:-12px;--r0:0deg;--r1:30deg"><svg><use href="#i-atom"/></svg></span><span class="fi hide-m" style="left:92%;--sz:28px;--dur:60s;--delay:-54s;--sw:-14px;--r0:-6deg;--r1:7deg"><svg><use href="#i-trophy"/></svg></span></div>
 <div id="app"></div>
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
