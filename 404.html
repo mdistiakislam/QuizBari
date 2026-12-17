@@ -1246,6 +1246,28 @@ function newExamCandidates(list, st) {
     .filter(e => e && e.published && !e.trashed && (e.createdAt || 0) > st.baseline && !seen.has(e.id))
     .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
 }
+/* অনেকদিন পর এলে সব নতুন পরীক্ষা এক পপআপে সারসংক্ষেপ আকারে */
+function newExamSummary(fresh) {
+  const list = fresh || [];
+  const totalQuestions = list.reduce((n, e) =>
+    n + ((e.questions || []).length || e.questionCount || e.declared || 0), 0);
+  const bySubject = new Map(), byLevel = new Map();
+  for (const e of list) {
+    const key = isModelExam(e) ? 'মডেল টেস্ট' : (primarySubject(e) || 'সাধারণ');
+    bySubject.set(key, (bySubject.get(key) || 0) + 1);
+    const level = examLevel(e);
+    if (level) byLevel.set(level, (byLevel.get(level) || 0) + 1);
+  }
+  const order = [...SUBJECT_NAMES, 'মডেল টেস্ট'];
+  const subjectLine = [...bySubject.entries()]
+    .sort((a, b) => (order.indexOf(a[0]) < 0 ? 99 : order.indexOf(a[0]))
+      - (order.indexOf(b[0]) < 0 ? 99 : order.indexOf(b[0])))
+    .map(([name, n]) => `${name} ${bn(n)} সেট`).join(' · ');
+  const levelLine = LEVELS.filter(l => byLevel.has(l))
+    .map(l => `${l} ${bn(byLevel.get(l))} সেট`).join(' · ');
+  return { totalSets: list.length, totalQuestions, subjectLine, levelLine,
+    latestTitles: list.slice(0, 5).map(e => e.title || 'নতুন পরীক্ষা') };
+}
 async function maybeShowNewExamPopup() {
   if (!me() || loading || modalOpen || newExamShownThisSession) return;
   const route = routePath();
@@ -1256,25 +1278,42 @@ async function maybeShowNewExamPopup() {
   if (!fresh.length) return;
   newExamShownThisSession = true;
   const e = fresh[0];
-  const subs = examSubjects(e), level = examLevel(e);
-  const parts = [isModelExam(e) ? 'মডেল টেস্ট' : (subs[0] || 'সাধারণ'),
-    level ? 'স্তর: ' + level : '',
-    bn((e.questions || []).length) + 'টি প্রশ্ন',
-    e.minutes ? bn(e.minutes) + ' মিনিট' : ''].filter(Boolean).join(' · ');
-  const extra = fresh.length > 1 ? `\nআরও ${bn(fresh.length - 1)}টি নতুন পরীক্ষা এসেছে।` : '';
+  let msg, viewLabel;
+  if (fresh.length === 1) {
+    const subs = examSubjects(e), level = examLevel(e);
+    const parts = [isModelExam(e) ? 'মডেল টেস্ট' : (subs[0] || 'সাধারণ'),
+      level ? 'স্তর: ' + level : '',
+      bn((e.questions || []).length || e.questionCount || 0) + 'টি প্রশ্ন',
+      e.minutes ? bn(e.minutes) + ' মিনিট' : ''].filter(Boolean).join(' · ');
+    msg = `${e.title}\n${parts}`;
+    viewLabel = 'পরীক্ষা দেখুন';
+  } else {
+    const s = newExamSummary(fresh);
+    const more = fresh.length > s.latestTitles.length
+      ? `\n• আরও ${bn(fresh.length - s.latestTitles.length)}টি সেট` : '';
+    msg = `আপনি না থাকার সময় ${bn(s.totalSets)}টি নতুন পরীক্ষার সেট এসেছে, মোট ${bn(s.totalQuestions)}টি MCQ প্রশ্ন।`
+      + `\nবিষয় অনুযায়ী: ${s.subjectLine}`
+      + (s.levelLine ? `\nকঠিনের স্তর: ${s.levelLine}` : '')
+      + `\nসবশেষ পরীক্ষাগুলো:\n${s.latestTitles.map(t => '• ' + t).join('\n')}${more}`;
+    viewLabel = 'পরীক্ষাগুলো দেখুন';
+  }
   const choice = await openPopup({
     title: 'নতুন পরীক্ষা এসেছে',
-    msg: `${e.title}\n${parts}${extra}`,
+    msg,
     iconName: 'book',
     dismissValue: 'dismiss',
     buttons: [
       { label:'বন্ধ করুন', value:'dismiss', ghost:true },
-      { label:'পরীক্ষা দেখুন', value:'view', primary:true, iconName:'arrow' }
+      { label:viewLabel, value:'view', primary:true, iconName:'arrow' }
     ]
   });
   st.seen = [...(st.seen || []), ...fresh.map(x => x.id)];
   saveNewExamState(st);
-  if (choice === 'view') to('/exam/' + e.id);
+  if (choice === 'view') {
+    if (fresh.length === 1) to('/exam/' + e.id);
+    else document.getElementById(route === '/me' ? 'me-exam-list' : 'exam-list-top')
+      ?.scrollIntoView({ behavior:'smooth', block:'start' });
+  }
 }
 /* ছবি ছোট করে নেওয়া হয় যাতে সাইট হালকা থাকে (UI-তে এ নিয়ে কিছু বলা হয় না) */
 const IMAGE_STEPS = [900, 750, 600, 480, 380, 300].flatMap(w =>
