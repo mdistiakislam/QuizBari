@@ -1,0 +1,1 @@
+{"rewrites":[{"destination":"/index.html","source":"/((?!favicon\\.svg|favicon-32\\.png|apple-touch-icon\\.png|logo-512\\.png).*)"}]}
