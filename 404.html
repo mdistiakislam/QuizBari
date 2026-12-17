@@ -191,15 +191,17 @@ input:focus,select:focus,textarea:focus{border-color:var(--accent);box-shadow:0 
 .hero-points{display:grid;grid-template-columns:1fr 1fr;gap:9px 16px;margin-top:16px;color:var(--muted);font-size:13.5px;max-width:560px}
 .hero-points span{display:inline-flex;align-items:center;gap:7px}
 .hero-points .ic{width:16px;height:16px;color:var(--accent);flex:0 0 auto}
-.stats-panel{background:var(--surface);border:1px solid var(--line);border-radius:22px;box-shadow:var(--shadow-lg);overflow:hidden;position:relative}
-.stats-panel::before{content:"";position:absolute;inset:7px 14px auto 14px;height:6px;background-image:radial-gradient(circle,var(--accent) 2px,transparent 2.6px);background-size:14px 6px;background-repeat:repeat-x;opacity:.55}
-.stats-head{padding:14px 18px 12px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line)}
-.stats-head span{font-size:13px;color:var(--muted)}
-.stats-list{display:grid;grid-template-columns:repeat(3,1fr)}
-.stats-list>div{padding:15px 18px 16px;border-right:1px solid var(--line);display:grid;gap:2px;align-content:start;min-width:0}
-.stats-list div:last-child{border-right:0}
-.stats-list b{font-family:var(--font-head);font-size:clamp(23px,3vw,29px);white-space:nowrap;font-weight:700;line-height:1.2;font-variant-numeric:tabular-nums;letter-spacing:0}
-.stats-list span{font-size:13px;color:var(--muted);line-height:1.45}
+.stats-panel{background:linear-gradient(150deg,var(--surface),var(--accent-soft));border:1px solid var(--accent-line);border-radius:22px;box-shadow:var(--shadow-lg);overflow:hidden;position:relative;padding:14px}
+.stats-panel::before{content:"";position:absolute;inset:0 0 auto 0;height:4px;background:linear-gradient(90deg,var(--accent),color-mix(in srgb,var(--accent) 35%,transparent))}
+.stats-head{padding:2px 4px 11px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.stats-head b{font-family:var(--font-head);font-size:16px;line-height:1.3}
+.stats-head span{font-size:12px;font-weight:600;color:var(--accent);background:var(--surface);border:1px solid var(--accent-line);border-radius:999px;padding:4px 10px;white-space:nowrap}
+.stats-list{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+.stats-list>div{background:color-mix(in srgb,var(--surface) 88%,transparent);border:1px solid var(--line);border-radius:16px;padding:11px 10px 10px;display:grid;gap:3px;align-content:start;min-width:0}
+.stats-ico{width:30px;height:30px;border-radius:10px;background:var(--accent-soft);color:var(--accent);border:1px solid var(--accent-line);display:grid;place-items:center}
+.stats-ico .ic{width:17px;height:17px}
+.stats-list b{font-family:var(--font-head);font-size:clamp(19px,2.4vw,24px);white-space:nowrap;font-weight:700;line-height:1.15;font-variant-numeric:tabular-nums;letter-spacing:0}
+.stats-list span{font-size:12px;color:var(--muted);line-height:1.4}
 .live-dot{width:8px;height:8px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 0 var(--ok);animation:ping 2.2s infinite;display:inline-block;margin-right:8px;vertical-align:middle}
 @keyframes ping{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--ok) 55%,transparent)}70%,100%{box-shadow:0 0 0 9px transparent}}
 
@@ -417,9 +419,13 @@ tbody tr:hover{background:var(--surface2)}
   .hero-cta .btn{padding:7px 7px;font-size:13px;min-height:38px;gap:5px}
   .hero-cta .btn .ic{width:15px;height:15px}
   .hero-points{gap:8px 12px;font-size:13px}
-  .stats-list b{font-size:21px}
-  .stats-list>div{padding:13px 12px 14px}
-  .stats-head{padding:12px 14px 10px}
+  .stats-panel{padding:12px}
+  .stats-list{gap:7px}
+  .stats-list b{font-size:18px}
+  .stats-list>div{padding:9px 8px;border-radius:14px}
+  .stats-list span{font-size:11.5px}
+  .stats-ico{width:27px;height:27px;border-radius:9px}
+  .stats-head{padding:2px 2px 10px}
   .brand{font-size:17px;gap:8px}
   .mark{width:34px;height:34px}
   .nav a.link:first-child{display:none}
@@ -1740,9 +1746,9 @@ function card(e) {
     </div>
   </article>`;
 }
-function rankTable(rows) {
-  return `<div class="table-wrap"><table><thead><tr><th>র‍্যাংক</th><th>প্রার্থী</th><th>গড়</th><th class="hide-sm">মোট নম্বর</th><th class="hide-sm">পরীক্ষা</th></tr></thead><tbody>
-  ${rows.map((r, i) => `<tr><td class="rank ${i<3?'podium':''}">${bn(i+1)}</td><td><b>${esc(r.name)}</b><div class="muted" style="font-size:13px">@${esc(r.username)}</div></td><td><b>${num(r.avg)}%</b></td><td class="hide-sm">${num(r.pts)}</td><td class="hide-sm">${bn(r.n)}</td></tr>`).join('')}
+function rankTable(rows, showExamCount = true) {
+  return `<div class="table-wrap"><table><thead><tr><th>র‍্যাংক</th><th>প্রার্থী</th><th>গড়</th><th class="hide-sm">মোট নম্বর</th>${showExamCount ? '<th class="hide-sm">পরীক্ষা</th>' : ''}</tr></thead><tbody>
+  ${rows.map((r, i) => `<tr><td class="rank ${i<3?'podium':''}">${bn(i+1)}</td><td><b>${esc(r.name)}</b><div class="muted" style="font-size:13px">@${esc(r.username)}</div></td><td><b>${num(r.avg)}%</b></td><td class="hide-sm">${num(r.pts)}</td>${showExamCount ? `<td class="hide-sm">${bn(r.n)}</td>` : ''}</tr>`).join('')}
   </tbody></table></div>`;
 }
 function heroArt() {
@@ -1797,7 +1803,9 @@ function vHome() {
     return { name, sets: sets.length, questions: sets.reduce((s,e)=>s+(e.questions||[]).length,0) };
   });
   const eligible = boardRows.filter(r => (r.n || 0) >= boardMin());
-  const totalAttempts = boardRows.reduce((s, r) => s + (r.n || 0), 0);
+  const totalQuestions = live.reduce((s, e) => s + (e.questions || []).length, 0);
+  const subjectSets = live.length - modelExams.length;
+  const activeSubjects = subjectStats.filter(s => s.sets > 0).length;
   return shell(`
   <section class="hero" aria-labelledby="hero-title">
     <div class="hero-copy stagger">
@@ -1808,12 +1816,15 @@ function vHome() {
       <div class="hero-points"><span>${icon('check')}কোনো পেমেন্ট নেই</span><span>${icon('clock')}সময় ঠিকমতো হিসাব হয়</span><span>${icon('shield')}ফলাফল সুরক্ষিত</span><span>${icon('pencil')}ব্যাখ্যাসহ সংশোধন</span></div>
     </div>
     <div class="hero-side stagger">
-      <div class="stats-panel">
-        <div class="stats-head"><span><i class="live-dot"></i>এখন চলছে</span><span>আজকের হালচাল</span></div>
+      <div class="stats-panel" aria-label="QuizBari এক নজরে">
+        <div class="stats-head"><b>এক নজরে QuizBari</b><span>সবার জন্য উন্মুক্ত</span></div>
         <div class="stats-list">
-          <div><span>চলমান পরীক্ষা</span><b>${bn(exams.filter(e => state(e) === 'live').length)} টি</b></div>
-          <div><span>লিডারবোর্ডে প্রার্থী</span><b>${bn(eligible.length)} জন</b></div>
-          <div><span>মোট অংশগ্রহণ</span><b>${bn(totalAttempts)} বার</b></div>
+          <div><i class="stats-ico">${icon('notebook')}</i><b>${bn(live.length)} টি</b><span>মোট পরীক্ষা</span></div>
+          <div><i class="stats-ico">${icon('pencil')}</i><b>${bn(totalQuestions)} টি</b><span>মোট প্রশ্ন</span></div>
+          <div><i class="stats-ico">${icon('trophy')}</i><b>${bn(modelExams.length)} টি</b><span>মডেল টেস্ট</span></div>
+          <div><i class="stats-ico">${icon('book')}</i><b>${bn(subjectSets)} টি</b><span>বিষয়ভিত্তিক সেট</span></div>
+          <div><i class="stats-ico">${icon('grid')}</i><b>${bn(activeSubjects)} টি</b><span>বিষয়</span></div>
+          <div><i class="stats-ico">${icon('check')}</i><b>সম্পূর্ণ ফ্রি</b><span>কোনো পেমেন্ট নেই</span></div>
         </div>
       </div>
       ${heroArt()}
@@ -1851,8 +1862,8 @@ function vHome() {
   ${paginationHTML(filtered.length, pg.page, 'homePage')}
   ${filteredClosed.length ? `<div class="sec"><div><p class="kicker">ফলাফল দেখা যাবে</p><h2>শেষ হওয়া পরীক্ষা</h2></div></div><div class="grid exam-grid">${filteredClosed.slice(0, pageSize()).map(card).join('')}</div>` : ''}
   <div class="sec"><div><p class="kicker">র‍্যাংকিং</p><h2>শীর্ষ প্রার্থীরা</h2></div><a class="btn ghost sm" href="${BASE}/board">পুরো তালিকা ${icon('arrow')}</a></div>
-  <div class="panel" style="padding:8px 18px">${eligible.length ? rankTable(eligible.slice(0, 5))
-    : empty(`এখনো কেউ ${bn(boardMin())}টি পরীক্ষা শেষ করেননি। ${bn(boardMin())}টি পরীক্ষা শেষ হলেই গড় নম্বরের তালিকায় নাম উঠবে।`)}</div>
+  <div class="panel" style="padding:8px 18px">${eligible.length ? rankTable(eligible.slice(0, 5), false)
+    : empty('র‍্যাংকিং শীঘ্রই এখানে দেখা যাবে।')}</div>
   `, 'home');
 }
 
@@ -2276,14 +2287,12 @@ function vBoard() {
   let body;
   if (sel === 'all') {
     const ranked = boardRows.filter(r => (r.n || 0) >= boardMin());
-    body = ranked.length ? rankTable(ranked) : empty(`এখনো কেউ ${bn(boardMin())}টি পরীক্ষা শেষ করেননি।`);
-    const waiting = boardRows.length - ranked.length;
-    if (waiting > 0) body += `<p class="muted" style="margin:16px 4px 8px;font-size:14px">আরও ${bn(waiting)} জন প্রার্থী ${bn(boardMin())}টি পরীক্ষা শেষ করলে তালিকায় আসবেন।</p>`;
+    body = ranked.length ? rankTable(ranked) : empty('র‍্যাংকিং শীঘ্রই এখানে দেখা যাবে।');
   } else {
     const rows = ui.boardRowsCache[sel];
     if (rows === undefined) { loadExamBoard(sel); body = empty('লোড হচ্ছে…'); }
     else if (!rows) body = empty('লোড হচ্ছে…');
-    else if (!rows.length) body = empty('এই পরীক্ষায় এখনো কেউ অংশ নেননি।');
+    else if (!rows.length) body = empty('এই পরীক্ষার র‍্যাংকিং শীঘ্রই এখানে দেখা যাবে।');
     else body = `<div class="table-wrap"><table><thead><tr><th>র‍্যাংক</th><th>প্রার্থী</th><th>স্কোর</th><th>শতাংশ</th><th class="hide-sm">সময়</th></tr></thead><tbody>
       ${rows.map((a, i) => `<tr><td class="rank ${i<3?'podium':''}">${bn(i+1)}</td><td><b>${esc(a.name)}</b><div class="muted" style="font-size:13px">@${esc(a.username)}</div></td><td>${num(a.score)} / ${num(a.max)}</td><td>${num(a.pct)}%</td><td class="hide-sm">${mmss(a.secs || 0)}</td></tr>`).join('')}
       </tbody></table></div>`;
