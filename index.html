@@ -836,7 +836,17 @@ const to = r => {
 const me = () => session;
 const copyUserBtn = username => `<button type="button" class="copy-chip" data-act="copy" data-copy="${esc(username)}" data-msg="ইউজারনেম কপি হয়েছে" aria-label="ইউজারনেম কপি করুন">${icon('copy')}কপি</button>`;
 const getExam = id => exams.find(e => e.id === id) || (adminData ? adminData.exams.find(e => e.id === id) : null);
-const examSubjects = e => [...new Set((e.questions || []).map(q => q.subject).filter(Boolean))];
+const SUBJECT_NAMES = ['বাংলা','English','ICT','সাধারণ জ্ঞান','গণিত'];
+const examSubjects = e => {
+  const fromSummary = (e.subjects || []).map(s => typeof s === 'string' ? s : s && s.name).filter(Boolean);
+  const fromQuestions = (e.questions || []).map(q => q.subject).filter(Boolean);
+  const found = [...new Set([e.subject, ...fromSummary, ...fromQuestions].filter(Boolean))];
+  if (found.length) return found;
+  const title = String(e.title || '');
+  const byTitle = SUBJECT_NAMES.filter(name => title.startsWith(name));
+  return byTitle.length ? byTitle : [];
+};
+const primarySubject = e => examSubjects(e)[0] || '';
 const LEVELS = ['মিডিয়াম','মিডিয়াম-হার্ড','হার্ড','ভেরি হার্ড'];
 function examLevel(e) {
   const raw = String(e.level || e.desc || e.title || '');
@@ -846,9 +856,12 @@ function examLevel(e) {
   if (raw.includes('হার্ড')) return 'হার্ড';
   return '';
 }
-const isModelExam = e => String(e.title || '').includes('মডেল টেস্ট')
-  || (e.subjects || []).some(s => s.name === 'মডেল টেস্ট')
-  || examSubjects(e).length > 1;
+const isModelExam = e => {
+  const subs = examSubjects(e);
+  return subs.includes('মডেল টেস্ট')
+    || subs.filter(s => SUBJECT_NAMES.includes(s)).length > 1
+    || String(e.title || '').trim().startsWith('মডেল টেস্ট');
+};
 const examType = e => isModelExam(e) ? 'মডেল টেস্ট' : 'বিষয়ভিত্তিক';
 function examMatches(e, f) {
   const q = String(f.q || '').trim().toLowerCase();
@@ -1481,7 +1494,7 @@ function topicsPanel(e) {
     ${level ? `<span class="level-badge">স্তর: ${esc(level)}</span>` : ''}
     <span class="tag">${bn(total)} টি প্রশ্ন</span>
     <span class="tag">${e.minutes ? bn(e.minutes) + ' মিনিট' : 'সময়সীমা নেই'}</span></div>
-    <div class="topic-grid">${subs.map(s => `<div class="topic-item"><b>${esc(s)}</b><span>টপিক: ${esc(SUBJECT_TOPICS[s] || 'সাধারণ অনুশীলন')}</span><span>${bn(e.questions.filter(q => q.subject === s).length)}টি প্রশ্ন থাকবে</span></div>`).join('')}</div>
+    <div class="topic-grid">${subs.map(s => `<div class="topic-item"><b>${esc(s)}</b><span>টপিক: ${esc(SUBJECT_TOPICS[s] || 'সাধারণ অনুশীলন')}</span><span>${bn((e.questions||[]).filter(q => q.subject === s).length || ((e.subjects||[]).find(x => (x.name||x) === s) || {}).count || 0)}টি প্রশ্ন থাকবে</span></div>`).join('')}</div>
   </section>`;
 }
 function vHome() {
