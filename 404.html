@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Quiz Barry | সম্পূর্ণ ফ্রি MCQ পরীক্ষা ও প্রস্তুতি যাচাই</title>
-<meta name="description" content="অ্যাকাউন্ট ছাড়াই ফ্রি MCQ পরীক্ষা দিন। সঙ্গে সঙ্গে ফলাফল, বিষয়ভিত্তিক বিশ্লেষণ ও লিডারবোর্ড। চাকরির প্রস্তুতি ও শিক্ষার্থীদের জন্য।">
+<meta name="description" content="বিনামূল্যে MCQ পরীক্ষা দিন। ফলাফল পাবেন সঙ্গে সঙ্গে। কোন বিষয়ে কেমন করলেন তাও দেখতে পাবেন। চাকরির প্রস্তুতি ও শিক্ষার্থীদের জন্য।">
 <meta name="robots" content="index, follow">
 <meta name="theme-color" content="#f6f5f0" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0e1311" media="(prefers-color-scheme: dark)">
@@ -299,6 +299,11 @@ tbody tr:hover{background:var(--surface2)}
 .legal p{color:var(--muted);line-height:1.85;margin:0 0 12px;font-size:16px}
 .legal ul{color:var(--muted);line-height:1.85;margin:0 0 14px;padding-left:22px;font-size:16px}
 .legal .legal-updated{font-size:14px}
+/* অনুচ্ছেদের লেখা দুই পাশ মিলিয়ে (justify) */
+.lede,.legal p,.legal ul,.foot p,.modal-msg,.notice,.detail-head p,.card p,.empty,.hint,.auth-side p{text-align:justify;text-justify:inter-word;hyphens:none}
+.empty{text-align:center}
+.hint{text-align:left}
+.notice span{text-align:justify;text-justify:inter-word;hyphens:none}
 .foot-bottom .wrap{display:flex;justify-content:space-between;gap:8px 16px;flex-wrap:wrap;align-items:center}
 .foot-credit b{color:var(--text);font-weight:600}
 .flash{padding:16px 18px;border-radius:var(--radius-sm);border:1px dashed var(--accent);background:var(--accent-soft);display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
@@ -453,9 +458,9 @@ import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from
 import { getFirestore, collection, doc, getDoc, getDocs, query, where, writeBatch, updateDoc, setDoc, deleteDoc, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
 
 /* ============================================================
-   Quiz Barry — production
+   Quiz Barry production
    অ্যাডমিন: Firebase Auth (Email/Password) শুধু ইসতিয়াকের জন্য।
-   প্রার্থী: Firebase Auth নয় — ইউজারনেম + রিকভারি কোড, Worker যাচাই করে।
+   প্রার্থী: Firebase Auth নয়। ইউজারনেম আর রিকভারি কোড Worker যাচাই করে।
    স্কোর কখনো ব্রাউজারে হিসাব হয় না। WORKER_URL ফাঁকা থাকলে
    পরীক্ষা দেওয়া বন্ধ থাকবে, ভুল/অনিরাপদ হিসাব চলবে না।
    ============================================================ */
@@ -531,7 +536,7 @@ function validPopupLink(v) {
     return (u.protocol === 'https:' || u.protocol === 'http:') ? link.slice(0, 500) : '';
   } catch (_) { return ''; }
 }
-/* settings/site থেকে আসা মান যাচাই করে নেওয়া হয় — ভুল মান থাকলেও সাইট ভাঙবে না।
+/* settings/site থেকে আসা মান যাচাই করে নেওয়া হয়। ভুল মান থাকলেও সাইট ভাঙবে না।
    এই সেটিংস অ্যাডমিন ড্যাশবোর্ড থেকেই বদলানো যায়, Firestore Rules বদলাতে হয় না। */
 function normalizeSettings(raw) {
   const s = { ...SETTINGS_DEFAULTS, ...(raw && typeof raw === 'object' ? raw : {}) };
@@ -578,7 +583,7 @@ const ui = { q:'', subj:'সব', confirm:false, board:'all', boardRowsCache:{},
   bulkSubject:'', bulkText:'', bulkParsed:null, showReview:false };
 const app = $('#app');
 /* Clean URL routing (hash নয়): GitHub Pages-এ /QuizBari/ subpath,
-   নিজের ডোমেইনে root — দুটোতেই চলবে। 404.html এই ফাইলের হুবহু কপি
+   নিজের ডোমেইনে root, দুটোতেই চলবে। 404.html এই ফাইলের হুবহু কপি
    (GitHub Pages SPA fallback); বদলালে দুটো ফাইলই push করতে হবে। */
 const BASE = (location.pathname === '/QuizBari' || location.pathname.startsWith('/QuizBari/')) ? '/QuizBari' : '';
 function routePath() {
@@ -912,7 +917,7 @@ function heroArt() {
 }
 function vHome() {
   setMeta('Quiz Barry | সম্পূর্ণ ফ্রি MCQ পরীক্ষা ও প্রস্তুতি যাচাই',
-    'অ্যাকাউন্ট ছাড়াই ফ্রি MCQ পরীক্ষা দিন। সঙ্গে সঙ্গে ফলাফল, বিষয়ভিত্তিক বিশ্লেষণ ও লিডারবোর্ড।');
+    'বিনামূল্যে MCQ পরীক্ষা দিন। ফলাফল পাবেন সঙ্গে সঙ্গে। কোন বিষয়ে কেমন করলেন তাও দেখতে পাবেন।');
   if (loading) return loadingHTML();
   const live = exams.filter(e => state(e) === 'live' || state(e) === 'scheduled');
   const closed = exams.filter(e => state(e) === 'closed');
@@ -928,11 +933,11 @@ function vHome() {
     <div class="hero-copy stagger">
       <span class="free">সম্পূর্ণ ফ্রি</span>
       <h1 id="hero-title" style="margin-top:14px">নিজের প্রস্তুতি যাচাই করুন <em>একটি পরীক্ষায়</em></h1>
-      <p class="lede">MCQ পরীক্ষা দিন, সঙ্গে সঙ্গে ফলাফল দেখুন, আর জেনে নিন কোন বিষয়ে আরও মনোযোগ দরকার। অ্যাকাউন্ট ছাড়াই শুরু করা যায়, শুধু একটি নাম, ইউজারনেম ও ছোট একটি রিকভারি কোড লাগে।</p>
+      <p class="lede">পরীক্ষা দিন, ফলাফল দেখুন সঙ্গে সঙ্গেই। কোন বিষয়ে দুর্বল আছেন, সেটাও বুঝতে পারবেন। পাসওয়ার্ড লাগবে না। শুধু নাম, একটা ইউজারনেম আর ছোট একটা রিকভারি কোড হলেই চলবে।</p>
       <div class="hero-cta">${me()
         ? `<a class="btn primary" href="${BASE}/">${icon('arrow')}শুরু করুন</a>`
         : `<button type="button" class="btn primary" data-act="loginGate">${icon('arrow')}শুরু করুন</button>`}<a class="btn" href="${BASE}/board">${icon('trophy')}লিডারবোর্ড</a></div>
-      <div class="hero-points"><span>${icon('check')}কোনো পেমেন্ট নেই</span><span>${icon('clock')}সার্ভার সময়ে যাচাই</span><span>${icon('shield')}রেজাল্ট নিরাপদ</span></div>
+      <div class="hero-points"><span>${icon('check')}কোনো পেমেন্ট নেই</span><span>${icon('clock')}সময় ঠিকমতো হিসাব হয়</span><span>${icon('shield')}ফলাফল সুরক্ষিত</span></div>
     </div>
     <div class="hero-side stagger">
       <div class="stats-panel">
@@ -958,7 +963,7 @@ function vHome() {
   ${closed.length ? `<div class="sec"><div><p class="kicker">ফলাফল দেখা যাবে</p><h2>শেষ হওয়া পরীক্ষা</h2></div></div><div class="grid">${closed.map(card).join('')}</div>` : ''}
   <div class="sec"><div><p class="kicker">র‍্যাংকিং</p><h2>শীর্ষ প্রার্থীরা</h2></div><a class="btn ghost sm" href="${BASE}/board">পুরো তালিকা ${icon('arrow')}</a></div>
   <div class="panel" style="padding:8px 18px">${eligible.length ? rankTable(eligible.slice(0, 5))
-    : empty(`এখনো কেউ ${bn(boardMin())}টি পরীক্ষা শেষ করেননি। ${bn(boardMin())}টি পরীক্ষা দিলেই গড়ের তালিকায় নাম উঠবে।`)}</div>
+    : empty(`এখনো কেউ ${bn(boardMin())}টি পরীক্ষা শেষ করেননি। ${bn(boardMin())}টি পরীক্ষা শেষ হলেই গড় নম্বরের তালিকায় নাম উঠবে।`)}</div>
   `, 'home');
 }
 
@@ -1042,7 +1047,7 @@ function vAuth() {
     <div class="auth-side enter">
       <p class="kicker">অ্যাকাউন্ট</p>
       <h1 style="margin-top:14px">পাসওয়ার্ড ছাড়াই<br>পরীক্ষা দিন</h1>
-      <p class="lede">শুধু নাম, নিজের পছন্দের ইউজারনেম আর ৪–৬ সংখ্যার একটি রিকভারি কোড। ফোন নম্বর বা OTP লাগবে না।</p>
+      <p class="lede">শুধু নাম, নিজের পছন্দের ইউজারনেম আর ৪ থেকে ৬ সংখ্যার একটি রিকভারি কোড। ফোন নম্বর বা OTP লাগবে না।</p>
       <div class="subject-row">${[['book','সাধারণ জ্ঞান'],['pencil','বাংলা'],['ruler','গণিত'],['flask','বিজ্ঞান'],['globe','ইংরেজি']].map(([i,t]) => `<span>${icon(i)}${t}</span>`).join('')}</div>
     </div>
     <div class="panel auth-card enter enter-d">
@@ -1399,7 +1404,7 @@ function vProfile() {
 }
 
 /* ============================================================
-   অ্যাডমিন — Firebase Auth Email/Password (ফোন OTP নয়)
+   অ্যাডমিন: Firebase Auth Email/Password (ফোন OTP নয়)
    শুধু rules-এ বসানো UID-র অ্যাকাউন্ট ডেটা পড়তে/লিখতে পারবে।
    ============================================================ */
 function vAdminLogin() {
@@ -1518,7 +1523,7 @@ function vAdmin() {
     ? `<div class="table-wrap"><table><thead><tr><th>নাম</th><th>ইউজারনেম</th><th class="hide-sm">পরীক্ষা</th><th class="hide-sm">গড়</th><th class="hide-sm">মোট নম্বর</th><th></th></tr></thead><tbody>
       ${shownUsers.map(u => `<tr><td><b>${esc(u.name)}</b>${u.disabled ? ' <span class="tag">বন্ধ</span>' : ''}</td>
         <td>@${esc(u.username)}</td><td class="hide-sm">${bn(u.attemptCount || 0)}</td>
-        <td class="hide-sm">${u.attemptCount ? num(r1((u.sumPct || 0) / u.attemptCount)) + '%' : '—'}</td>
+        <td class="hide-sm">${u.attemptCount ? num(r1((u.sumPct || 0) / u.attemptCount)) + '%' : 'নেই'}</td>
         <td class="hide-sm">${num(u.totalPoints || 0)}</td>
         <td style="text-align:right"><div class="row" style="justify-content:flex-end">
           <button class="btn sm ghost" data-act="resetCode" data-id="${esc(u.username)}">কোড রিসেট</button>
@@ -1562,7 +1567,7 @@ function vAdmin() {
       <label class="toggle-row"><span><b>রক্ষণাবেক্ষণ মোড</b><span>চালু করলে প্রার্থীরা পরীক্ষা শুরু/জমা দিতে পারবে না। অ্যাডমিন ড্যাশবোর্ড খোলা থাকবে।</span></span>
         <input type="checkbox" name="maintenanceMode" ${settings.maintenanceMode ? 'checked' : ''}></label>
       <label class="f">রক্ষণাবেক্ষণের বার্তা<textarea name="maintenanceMessage" rows="2" maxlength="300">${esc(settings.maintenanceMessage || '')}</textarea></label>
-      <label class="f">লিডারবোর্ডে উঠতে কমপক্ষে কয়টি পরীক্ষা (১–২০)<input name="leaderboardMinExams" type="number" min="1" max="20" step="1" inputmode="numeric" value="${settings.leaderboardMinExams}"></label>
+      <label class="f">লিডারবোর্ডে উঠতে কমপক্ষে কয়টি পরীক্ষা (১ থেকে ২০)<input name="leaderboardMinExams" type="number" min="1" max="20" step="1" inputmode="numeric" value="${settings.leaderboardMinExams}"></label>
       <p class="kicker" style="margin:0">নতুন পরীক্ষার ডিফল্ট নম্বর</p>
       <div class="grid2">
         <label class="f">সঠিক উত্তরে +<input name="defaultCorrectMark" type="number" min="0.1" max="10" step="0.25" inputmode="decimal" value="${settings.defaultCorrectMark}"></label>
@@ -1698,7 +1703,7 @@ function parseBulkMCQ(raw) {
       const num = toNum(qm[1]);
       const rest = qm[3] !== undefined ? qm[3] : qm[2];
       const delim = qm[3] !== undefined ? qm[2] : '.';
-      // সংখ্যা দিয়ে অপশন: ১) ২) ৩) ৪) — পরপর এলে অপশন
+      // সংখ্যা দিয়ে অপশন: ১) ২) ৩) ৪), পরপর এলে অপশন
       if (cur && cur.opts.length < 4 && num === cur.opts.length + 1 && num <= 4
           && (delim === ')' || cur.opts.length > 0) && mode !== 'exp') {
         cur.opts[num - 1] = clean(rest); mode = 'opt'; continue;
@@ -1763,7 +1768,7 @@ async function loadEditor(id) {
   edLoading = false;
   render();
 }
-/* সেভ: পাবলিক পরীক্ষা (উত্তর ছাড়া) + গোপন answerKeys — এক batch-এ */
+/* সেভ: পাবলিক পরীক্ষা (উত্তর ছাড়া) আর গোপন answerKeys এক batch-এ */
 async function saveExam(publish) {
   if (!ed || ui.busy) return;
   if (!ed.title.trim()) { toast('পরীক্ষার নাম লিখুন', 'alert'); return; }
@@ -1786,7 +1791,7 @@ async function saveExam(publish) {
       scheduledAt: ed.scheduledAt || null, expiresAt: ed.expiresAt || null,
       resultMode: ed.resultMode || 'instant', pinEnabled: !!ed.pinEnabled,
       questionCount: ed.questions.length, subjects,
-      // প্রশ্নে সঠিক উত্তর বা ব্যাখ্যা নেই — ওগুলো শুধু answerKeys-এ
+      // প্রশ্নে সঠিক উত্তর বা ব্যাখ্যা নেই। ওগুলো শুধু answerKeys-এ থাকে।
       questions: ed.questions.map(q => ({ id: q.id, subject: q.subject, text: q.text, opts: q.opts })),
       createdAt: ed.createdAt || Date.now(), updatedAt: Date.now()
     };
@@ -1890,10 +1895,10 @@ function vEditor(id) {
       <section class="panel stack">
         <p class="kicker" style="margin:0">ধাপ ২</p><h3>প্রবেশ নিয়ন্ত্রণ (Exam PIN)</h3>
         <p class="muted" style="margin:0">Exam PIN ${e.pinEnabled
-          ? 'চালু আছে। যাঁরা PIN জানেন শুধু তাঁরাই পরীক্ষা দিতে পারবেন। PIN কোথাও লেখা থাকে না, শুধু তার hash থাকে — তাই হারালে নতুন PIN বসাতে হবে।'
+          ? 'চালু আছে। যাঁরা PIN জানেন শুধু তাঁরাই পরীক্ষা দিতে পারবেন। PIN কোথাও লেখা থাকে না। শুধু তার hash থাকে, তাই হারালে নতুন PIN বসাতে হবে।'
           : 'বন্ধ আছে। যে কেউ পরীক্ষা দিতে পারবেন।'}</p>
         <form data-form="pin" class="row" style="align-items:flex-end">
-          <label class="f" style="flex:1;min-width:160px">নতুন PIN (৪–৬ সংখ্যা, ফাঁকা রাখলে নিজে তৈরি হবে)
+          <label class="f" style="flex:1;min-width:160px">নতুন PIN (৪ থেকে ৬ সংখ্যা, ফাঁকা রাখলে নিজে তৈরি হবে)
             <input name="pin" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="যেমন 4821"></label>
           <button class="btn sm" ${ui.busy ? 'disabled' : ''}>${e.pinEnabled ? 'PIN বদলান' : 'PIN চালু করুন'}</button>
           ${e.pinEnabled ? `<button type="button" class="btn sm ghost" data-act="pinOff">PIN বন্ধ করুন</button>` : ''}
@@ -1957,7 +1962,7 @@ function vEditor(id) {
               <label class="f">ব্যাখ্যা (প্রার্থী পরীক্ষা জমা দেওয়ার পর দেখবেন)<textarea data-bulk-field="exp" data-i="${i}" rows="2" maxlength="400" placeholder="কেন এই উত্তরটি সঠিক…">${esc(q.exp)}</textarea></label>
             </div>`; }).join('')}
             <div class="row"><button type="button" class="btn primary" data-act="bulkAdd">সব প্রশ্ন যোগ করুন (${bn(ready)}টি তৈরি)</button></div>
-            <p class="hint">যে প্রশ্নে সঠিক উত্তর বা অপশন বাকি, সেটি যোগ হবে না — এখানেই থেকে যাবে, ঠিক করে আবার যোগ করতে পারবেন। যোগ করার পর উপরে "সেভ করুন" বা "প্রকাশ করুন" চাপতে হবে।</p>`;
+            <p class="hint">যে প্রশ্নে সঠিক উত্তর বা অপশন বাকি, সেটি যোগ হবে না। এখানেই থেকে যাবে, ঠিক করে আবার যোগ করতে পারবেন। যোগ করার পর উপরে "সেভ করুন" বা "প্রকাশ করুন" চাপতে হবে।</p>`;
           })() : ''}
         </section>
 
@@ -1999,19 +2004,19 @@ function vEditor(id) {
 /* ---------- গোপনীয়তা নীতি ও শর্তাবলি ----------
    লেখা settings/site থেকে আসে, অ্যাডমিন ড্যাশবোর্ড থেকে বদলানো যায়।
    settings খালি থাকলে নিচের ডিফল্ট লেখা দেখায়। */
-const DEFAULT_PRIVACY_BODY = `Quiz Barry একটি সম্পূর্ণ ফ্রি MCQ পরীক্ষার ওয়েবসাইট। আপনার তথ্য কীভাবে ব্যবহার হয়, তা এখানে পরিষ্কার করে বলা হয়েছে।
+const DEFAULT_PRIVACY_BODY = `Quiz Barry সম্পূর্ণ ফ্রি একটি MCQ পরীক্ষার ওয়েবসাইট। আপনার তথ্য আমরা কীভাবে রাখি আর কী কাজে ব্যবহার করি, তা এখানে সহজ করে বলা হলো।
 
 ## আমরা কোন তথ্য রাখি
 - আপনার নাম ও নিজের বেছে নেওয়া ইউজারনেম
-- রিকভারি কোড — এটি সরাসরি রাখা হয় না, গোপন hash আকারে থাকে, আমরাও আসল কোড দেখতে পারি না
-- একই ডিভাইসে বারবার লগইন এড়াতে একটি ডিভাইস টোকেন — এটিও hash আকারে থাকে
+- রিকভারি কোড সরাসরি রাখা হয় না। এটি গোপন hash আকারে থাকে। আমরাও আসল কোড দেখতে পারি না
+- একই ডিভাইসে বারবার লগইন এড়াতে একটি ডিভাইস টোকেন থাকে। এটিও hash আকারে থাকে
 - কোন পরীক্ষা দিয়েছেন, আপনার উত্তর, স্কোর ও র‍্যাংক
 - অ্যাডমিনের ক্ষেত্রে শুধু তার ইমেইল দিয়ে লগইন হয়
 
 প্রার্থীদের কোনো পাসওয়ার্ড, ফোন নম্বর বা OTP লাগে না, তাই সেসব তথ্য আমরা নিইও না।
 
 ## তথ্য কোথায় থাকে
-সাইটের ডেটা Google Firebase (Firestore)-এ থাকে, স্কোর হিসাবের সার্ভার Cloudflare-এ এবং ওয়েবসাইট Vercel ও GitHub Pages-এ হোস্ট করা। এসব সেবার নিজস্ব গোপনীয়তা নীতি তাদের ক্ষেত্রে প্রযোজ্য।
+সাইটের তথ্য থাকে Google Firebase-এ। স্কোর হিসাবের কাজ হয় Cloudflare সার্ভারে। ওয়েবসাইটটি আছে Vercel আর GitHub Pages-এ। এসব প্রতিষ্ঠানের নিজের গোপনীয়তা নীতিও তাদের সেবার ক্ষেত্রে খাটবে।
 
 ## তথ্য কী কাজে লাগে
 - পরীক্ষা দেওয়া, স্কোর হিসাব ও ফলাফল দেখানো
@@ -2021,18 +2026,18 @@ const DEFAULT_PRIVACY_BODY = `Quiz Barry একটি সম্পূর্ণ �
 আপনার তথ্য কারও কাছে বিক্রি করা হয় না এবং বিজ্ঞাপনের জন্য ব্যবহার করা হয় না।
 
 ## ব্রাউজারে যা থাকে
-লগইন মনে রাখতে, অন্ধকার মোডের পছন্দ ও চলমান পরীক্ষার খসড়া উত্তর আপনার ব্রাউজারের localStorage-এ থাকে। ব্রাউজারের ডেটা মুছলে এগুলোও মুছে যাবে, তবে সার্ভারে আপনার পয়েন্ট ও ইতিহাস থেকে যাবে।
+লগইন মনে রাখা, অন্ধকার মোডের পছন্দ আর চলমান পরীক্ষার খসড়া উত্তর আপনার ব্রাউজারেই জমা থাকে। ব্রাউজারের তথ্য মুছে ফেললে এগুলোও মুছে যাবে। তবে সার্ভারে আপনার পয়েন্ট আর আগের ফলাফল ঠিকই থেকে যাবে।
 
 ## আপনার তথ্য মুছতে চাইলে
-অ্যাকাউন্ট ও তথ্য মুছতে চাইলে সাইটের সাপোর্ট/যোগাযোগের মাধ্যমে অ্যাডমিনকে জানান। যাচাইয়ের পর আপনার অ্যাকাউন্ট ও ফলাফল মুছে দেওয়া হবে।
+অ্যাকাউন্ট মুছতে চাইলে অ্যাডমিনকে জানান। যোগাযোগের ঠিকানা সাইটের নিচেই দেওয়া আছে। যাচাই শেষ হলে আপনার অ্যাকাউন্ট আর ফলাফল মুছে দেওয়া হবে।
 
 ## শিশুদের জন্য
-এই সাইট শিক্ষার্থী ও চাকরিপ্রার্থীদের জন্য। কম বয়সী ব্যবহারকারীদের অভিভাবকের জানাশোনায় ব্যবহার করা উচিত।
+এই সাইট শিক্ষার্থী আর চাকরিপ্রার্থীদের জন্য। বয়স কম হলে অভিভাবককে জানিয়ে ব্যবহার করাই ভালো।
 
 ## নীতি বদলালে
 এই নীতি বদলালে এই পাতাতেই নতুন লেখা ও হালনাগাদের তারিখ দেওয়া হবে।`;
 
-const DEFAULT_TERMS_BODY = `Quiz Barry ব্যবহার করলে নিচের শর্তগুলো মেনে নেওয়া হয়েছে বলে ধরা হবে।
+const DEFAULT_TERMS_BODY = `Quiz Barry ব্যবহার করলে ধরে নেওয়া হবে, নিচের শর্তগুলো আপনি মেনে নিয়েছেন।
 
 ## সেবা সম্পর্কে
 - Quiz Barry সম্পূর্ণ ফ্রি MCQ পরীক্ষার ওয়েবসাইট, কোনো পেমেন্ট লাগে না
@@ -2059,10 +2064,10 @@ const DEFAULT_TERMS_BODY = `Quiz Barry ব্যবহার করলে নি
 - প্রয়োজনে সাইট সাময়িক বন্ধ (রক্ষণাবেক্ষণ) রাখা হতে পারে
 
 ## দায় সীমাবদ্ধতা
-সেবাটি যেমন আছে তেমনভাবেই দেওয়া হয়। প্রশ্ন বা উত্তরে ভুল থাকতে পারে, সার্ভার সমস্যায় সাময়িক বিঘ্ন ঘটতে পারে — এসবের জন্য কর্তৃপক্ষ দায়ী থাকবে না। ভুল চোখে পড়লে অ্যাডমিনকে জানান, ঠিক করে দেওয়া হবে।
+সাইটটি যেমন আছে, তেমনভাবেই ব্যবহার করতে হবে। প্রশ্ন বা উত্তরে ভুল থাকতে পারে। মাঝে মাঝে সার্ভারের সমস্যায় সাইট কিছুক্ষণ বন্ধও থাকতে পারে। এসবের জন্য কর্তৃপক্ষ দায়ী থাকবে না। কোনো ভুল চোখে পড়লে অ্যাডমিনকে জানান। আমরা ঠিক করে দেব।
 
 ## শর্ত বদলালে
-শর্ত বদলালে এই পাতাতেই নতুন লেখা ও হালনাগাদের তারিখ দেওয়া হবে। বদলের পর সাইট ব্যবহার চালিয়ে গেলে নতুন শর্ত মেনে নেওয়া হয়েছে বলে ধরা হবে।`;
+শর্ত বদলালে এই পাতাতেই নতুন লেখা দেওয়া হবে, সঙ্গে হালনাগাদের তারিখ। বদলের পরও সাইট ব্যবহার করলে ধরে নেওয়া হবে, নতুন শর্ত আপনি মেনে নিয়েছেন।`;
 
 /* সহজ ফরম্যাট: ফাঁকা লাইন = অনুচ্ছেদ, ## = শিরোনাম, - = তালিকা।
    আগে HTML escape, তাই লেখার ভেতরে কোড ঢোকানো যায় না। */
@@ -2113,7 +2118,7 @@ function vNotFound() {
       <div class="row" style="gap:12px;margin-bottom:20px">${LOGO_SVG}<b style="font-size:19px">${esc(settings.siteName || 'Quiz Barry')}</b></div>
       <div class="modal-ico">${icon('search')}</div>
       <h1 class="modal-title" style="font-size:26px">পাতাটি পাওয়া যায়নি</h1>
-      <p class="modal-msg">আপনি যে ঠিকানাটি খুলতে চেয়েছেন, সেটি এখানে নেই। লিংকটি ভুল হতে পারে, অথবা পাতাটি সরিয়ে ফেলা হয়েছে। চিন্তা নেই — হোমপেজ থেকে সব পরীক্ষা পেয়ে যাবেন।</p>
+      <p class="modal-msg">আপনি যে ঠিকানাটা খুলতে চেয়েছেন, সেটা এখানে নেই। লিংকটা ভুল হতে পারে। আবার পাতাটা সরিয়েও ফেলা হতে পারে। চিন্তা নেই। হোমপেজ থেকে সব পরীক্ষা পেয়ে যাবেন।</p>
       <div class="modal-btns">
         <a class="btn primary" href="${BASE}/">${icon('arrow')}হোমে ফিরে যান</a>
         <a class="btn" href="${BASE}/board">${icon('trophy')}লিডারবোর্ড দেখুন</a>
@@ -2227,7 +2232,7 @@ function bindInputs() {
       const v = uname.value.trim().toLowerCase();
       if (!v) { hint.textContent = 'না লিখলে নাম থেকে একটি ইউজারনেম সাজিয়ে দেওয়া হবে।'; return; }
       if (!UNAME.test(v) || RESERVED.includes(v)) {
-        hint.textContent = 'ইংরেজি ছোট অক্ষর, সংখ্যা, ডট ও আন্ডারস্কোর চলবে (৪–২০ অক্ষর)।';
+        hint.textContent = 'ইংরেজি ছোট অক্ষর, সংখ্যা, ডট ও আন্ডারস্কোর চলবে (৪ থেকে ২০ অক্ষর)।';
         return;
       }
       hint.textContent = 'যাচাই করা হচ্ছে…';
@@ -2471,7 +2476,7 @@ document.addEventListener('click', async ev => {
     } else if (act === 'resetCode') {
       const code = await openPopup({
         title:'নতুন রিকভারি কোড',
-        msg:`@${id}-এর জন্য নতুন কোড লিখুন (৪–৬ সংখ্যা)। এই কোডটি প্রার্থীকে জানিয়ে দিতে হবে, আগের কোড আর চলবে না।`,
+        msg:`@${id}-এর জন্য নতুন কোড লিখুন (৪ থেকে ৬ সংখ্যা)। এই কোডটি প্রার্থীকে জানিয়ে দিতে হবে, আগের কোড আর চলবে না।`,
         iconName:'lock',
         input:{ label:'নতুন রিকভারি কোড', inputmode:'numeric', maxlength:6, placeholder:'যেমন 123456',
           validate:v => CODE.test(v), error:'কোড ৪ থেকে ৬ সংখ্যার হতে হবে' },
@@ -2507,7 +2512,7 @@ document.addEventListener('submit', async ev => {
       let username = String(fd.get('username') || '').trim().toLowerCase();
       const code = String(fd.get('code') || ''), code2 = String(fd.get('code2') || '');
       if (!username) username = suggest(name);
-      if (!UNAME.test(username) || RESERVED.includes(username)) { toast('ইউজারনেম ঠিক নেই। ইংরেজি ছোট অক্ষর, সংখ্যা, ডট ও আন্ডারস্কোর (৪–২০)।', 'alert'); return; }
+      if (!UNAME.test(username) || RESERVED.includes(username)) { toast('ইউজারনেম ঠিক নেই। ইংরেজি ছোট অক্ষর, সংখ্যা, ডট ও আন্ডারস্কোর, ৪ থেকে ২০ অক্ষর।', 'alert'); return; }
       if (!CODE.test(code)) { toast('রিকভারি কোড ৪ থেকে ৬ সংখ্যার হতে হবে।', 'alert'); return; }
       if (code !== code2) { toast('দুইবার লেখা কোড মিলছে না।', 'alert'); return; }
       ui.busy = true; render();
@@ -2643,7 +2648,7 @@ document.addEventListener('submit', async ev => {
       const popupChanged = ['popupEnabled','popupTitle','popupDescription','popupButtonText','popupButtonLink','popupImage']
         .some(k => data[k] !== settings[k]);
       if (popupChanged) data.popupUpdatedAt = Date.now();
-      /* merge:true — ভবিষ্যতে নতুন সেটিংস যোগ হলেও পুরোনো field মুছে যাবে না,
+      /* merge:true, ভবিষ্যতে নতুন সেটিংস যোগ হলেও পুরোনো field মুছে যাবে না,
          আর এসব বদলাতে Firestore Rules ছোঁয়ার দরকার নেই। */
       await setDoc(doc(db, 'settings', 'site'), { ...data, updatedAt: Date.now() }, { merge: true });
       settings = data;

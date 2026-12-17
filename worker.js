@@ -1,12 +1,12 @@
-/* Quiz Barry — Cloudflare Worker (কোনো dependency নেই)
+/* Quiz Barry Cloudflare Worker (কোনো dependency নেই)
    গোপন তথ্য: env.FIREBASE_SERVICE_ACCOUNT_JSON (Cloudflare Secret হিসেবে রাখতে হবে)
-   ঐচ্ছিক: env.ALLOWED_ORIGIN (যেমন https://mdistiakislam.github.io) — না দিলে * চলবে,
+   ঐচ্ছিক: env.ALLOWED_ORIGIN (যেমন https://mdistiakislam.github.io)। না দিলে * চলবে,
            তবে production-এ নিজের সাইটের origin বসানোই ভালো।
            env.ADMIN_UID (শুধু তথ্যের জন্য; Worker admin কাজ করে না)
    সিস্টেম সেটিংস (নিবন্ধন খোলা/বন্ধ, রক্ষণাবেক্ষণ, লিডারবোর্ডের সর্বনিম্ন পরীক্ষা)
-   অ্যাডমিন ড্যাশবোর্ড থেকে settings/site-এ বদলানো হয় — Firestore Rules স্থির থাকে,
+   অ্যাডমিন ড্যাশবোর্ড থেকে settings/site-এ বদলানো হয়। Firestore Rules স্থির থাকে,
    এসব বদলাতে rules আবার প্রকাশ করতে হয় না।
-   নীতি: ক্লায়েন্টকে বিশ্বাস নয়। স্কোর, PIN, মেয়াদ, টাইমার — সব সিদ্ধান্ত এখানে।
+   নীতি: ক্লায়েন্টকে বিশ্বাস নয়। স্কোর, PIN, মেয়াদ, টাইমার, সব সিদ্ধান্ত এখানে।
    সঠিক উত্তর (answerKeys) কখনো ক্লায়েন্টে যায় না, শুধু resultMode অনুমতি দিলে। */
 
 const PROJECT = 'quizbari-eea14';
@@ -274,7 +274,7 @@ async function readBody(request) {
   if (!text) return {};
   const data = JSON.parse(text);
   if (!data || typeof data !== 'object' || Array.isArray(data)) throw new Error('bad-json');
-  return data; // অজানা field উপেক্ষা করা হয় — প্রতিটি endpoint শুধু দরকারি field পড়ে
+  return data; // অজানা field উপেক্ষা করা হয়। প্রতিটি endpoint শুধু দরকারি field পড়ে
 }
 
 export default {
@@ -289,7 +289,7 @@ export default {
       if (path === '/api/check-username' && request.method === 'POST') {
         const { username } = await readBody(request);
         const un = String(username || '').trim().toLowerCase();
-        if (!UNAME.test(un)) return json(env, request, 200, { ok: true, available: false, reason: 'ইউজারনেমে ইংরেজি ছোট অক্ষর, সংখ্যা, ডট ও আন্ডারস্কোর চলবে (৪–২০ অক্ষর)।' });
+        if (!UNAME.test(un)) return json(env, request, 200, { ok: true, available: false, reason: 'ইউজারনেমে ইংরেজি ছোট অক্ষর, সংখ্যা, ডট ও আন্ডারস্কোর চলবে (৪ থেকে ২০ অক্ষর)।' });
         if (RESERVED.has(un)) return json(env, request, 200, { ok: true, available: false, reason: 'এই ইউজারনেম ব্যবহার করা যাবে না।' });
         const existing = await getDoc(env, 'users/' + un);
         return json(env, request, 200, { ok: true, available: !existing, reason: existing ? 'এই ইউজারনেম আগেই নেওয়া হয়েছে।' : '' });
@@ -307,7 +307,7 @@ export default {
         const username = String(body.username || '').trim().toLowerCase();
         const code = String(body.code || '');
         if (name.length < 2) return fail(env, request, 400, 'আপনার নাম লিখুন।');
-        if (!UNAME.test(username) || RESERVED.has(username)) return fail(env, request, 400, 'ইউজারনেম ঠিক নেই। ইংরেজি ছোট অক্ষর, সংখ্যা, ডট ও আন্ডারস্কোর (৪–২০ অক্ষর)।');
+        if (!UNAME.test(username) || RESERVED.has(username)) return fail(env, request, 400, 'ইউজারনেম ঠিক নেই। ইংরেজি ছোট অক্ষর, সংখ্যা, ডট ও আন্ডারস্কোর (৪ থেকে ২০ অক্ষর)।');
         if (!CODE.test(code)) return fail(env, request, 400, 'রিকভারি কোড ৪ থেকে ৬ সংখ্যার হতে হবে।');
         if (await getDoc(env, 'users/' + username)) return fail(env, request, 409, 'এই ইউজারনেম আগেই নেওয়া হয়েছে। অন্য একটি বেছে নিন।');
         const codeSalt = randHex(16);
@@ -384,7 +384,7 @@ export default {
         const existing = await getDoc(env, 'attempts/' + pointId);
         let attemptId, practice, startedAt;
         if (existing && existing.status === 'started') {
-          // আগের অসমাপ্ত attempt — একই attempt, সার্ভারের শুরুর সময়ই চলবে
+          // আগের অসমাপ্ত attempt, একই attempt, সার্ভারের শুরুর সময়ই চলবে
           attemptId = pointId; practice = false; startedAt = existing.startedAt;
         } else if (existing && existing.status === 'submitted') {
           practice = true; startedAt = now;
