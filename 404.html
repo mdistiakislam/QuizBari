@@ -24,7 +24,7 @@
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+Da+2:wght@600;700;800&family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 :root{
   --bg:#f6f5f0;--surface:#ffffff;--surface2:#f0eee7;--surface3:#e8e5dc;--line:#e3e0d6;--line2:#d5d1c4;
@@ -38,6 +38,8 @@
   --header:rgba(246,245,240,.82);
   --float:.13;--grid:rgba(23,28,25,.045);
   --ease:cubic-bezier(.2,.7,.2,1);
+  --font-body:'Hind Siliguri',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --font-head:'Baloo Da 2','Hind Siliguri',system-ui,sans-serif;
   color-scheme:light;
 }
 [data-theme="dark"]{
@@ -54,12 +56,12 @@
 }
 *{box-sizing:border-box}
 html{scroll-behavior:smooth;overflow-x:clip}
-body{margin:0;min-height:100vh;background:var(--bg);color:var(--text);font-family:'Hind Siliguri',system-ui,-apple-system,'Segoe UI',sans-serif;font-size:16px;line-height:1.7;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;position:relative;overflow-x:hidden;transition:background-color .45s var(--ease),color .45s var(--ease)}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--text);font-family:var(--font-body);font-size:16px;line-height:1.65;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;position:relative;overflow-x:hidden;transition:background-color .45s var(--ease),color .45s var(--ease)}
 body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:44px 44px;-webkit-mask-image:radial-gradient(ellipse at 50% 0%,#000 10%,transparent 70%);mask-image:radial-gradient(ellipse at 50% 0%,#000 10%,transparent 70%)}
 h1,h2,h3,p{margin:0}
-h1{font-size:clamp(32px,4.8vw,50px);line-height:1.18;font-weight:700;letter-spacing:-.4px}
-h2{font-size:clamp(20px,2.4vw,25px);line-height:1.3;font-weight:700;letter-spacing:-.2px}
-h3{font-size:18px;line-height:1.45;font-weight:700}
+h1{font-family:var(--font-head);font-size:clamp(31px,4.8vw,48px);line-height:1.28;font-weight:700;letter-spacing:0}
+h2{font-family:var(--font-head);font-size:clamp(20px,2.4vw,25px);line-height:1.38;font-weight:700;letter-spacing:0}
+h3{font-family:var(--font-head);font-size:18px;line-height:1.5;font-weight:700;letter-spacing:0}
 a{color:inherit}
 ::selection{background:var(--accent-soft);color:var(--text)}
 .ic{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;vertical-align:middle}
@@ -97,7 +99,7 @@ main.admin-page.enter,main.admin-page .enter{animation:none!important}
 header.top{position:sticky;top:0;z-index:30;background:var(--header);backdrop-filter:saturate(1.3) blur(10px);-webkit-backdrop-filter:saturate(1.3) blur(10px);border-bottom:1px solid transparent;transition:border-color .3s,box-shadow .3s,background-color .45s}
 header.top.scrolled{border-bottom-color:var(--line);box-shadow:0 8px 24px -18px rgba(0,0,0,.25)}
 .bar{display:flex;align-items:center;justify-content:space-between;height:70px;gap:14px}
-.brand{font-weight:700;font-size:19px;text-decoration:none;display:flex;align-items:center;gap:11px;letter-spacing:-.1px}
+.brand{font-family:var(--font-head);font-weight:700;font-size:20px;text-decoration:none;display:flex;align-items:center;gap:11px;letter-spacing:-.1px}
 .mark{width:36px;height:36px;border-radius:11px;flex:none;display:block;box-shadow:0 6px 16px -8px var(--accent)}
 .nav{display:flex;gap:2px;align-items:center}
 .nav a.link{color:var(--muted);text-decoration:none;font-size:14.5px;padding:7px 11px;border-radius:9px;position:relative;transition:color .2s,background-color .2s}
@@ -116,7 +118,7 @@ header.top.scrolled{border-bottom-color:var(--line);box-shadow:0 8px 24px -18px 
 .avatar:hover{transform:scale(1.06)}
 
 /* বাটন ও ইনপুট */
-.btn{font:inherit;font-size:14.5px;line-height:1.35;font-weight:500;cursor:pointer;border:1px solid var(--line2);background:var(--surface);color:var(--text);padding:9px 16px;min-height:40px;border-radius:10px;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:7px;transition:border-color .2s,background-color .2s,transform .18s var(--ease),box-shadow .25s,color .2s;white-space:nowrap;box-shadow:var(--shadow-sm)}
+.btn{font:inherit;font-size:14.5px;line-height:1.4;font-weight:600;cursor:pointer;border:1px solid var(--line2);background:var(--surface);color:var(--text);padding:9px 16px;min-height:40px;border-radius:10px;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:7px;transition:border-color .2s,background-color .2s,transform .18s var(--ease),box-shadow .25s,color .2s;white-space:nowrap;box-shadow:var(--shadow-sm)}
 .btn:hover{border-color:var(--faint);box-shadow:var(--shadow)}
 .btn:active{transform:scale(.97)}
 .btn .ic{width:18px;height:18px;transition:transform .3s var(--ease)}
@@ -179,7 +181,7 @@ label.f{display:grid;gap:8px;font-size:14px;color:var(--muted);font-weight:500}
 .stats-list{display:grid;grid-template-columns:repeat(3,1fr)}
 .stats-list>div{padding:15px 18px 16px;border-right:1px solid var(--line);display:grid;gap:2px;align-content:start;min-width:0}
 .stats-list div:last-child{border-right:0}
-.stats-list b{font-size:clamp(23px,3vw,29px);white-space:nowrap;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums;letter-spacing:-.3px}
+.stats-list b{font-family:var(--font-head);font-size:clamp(23px,3vw,29px);white-space:nowrap;font-weight:700;line-height:1.2;font-variant-numeric:tabular-nums;letter-spacing:0}
 .stats-list span{font-size:13px;color:var(--muted);line-height:1.45}
 .live-dot{width:8px;height:8px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 0 var(--ok);animation:ping 2.2s infinite;display:inline-block;margin-right:8px;vertical-align:middle}
 @keyframes ping{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--ok) 55%,transparent)}70%,100%{box-shadow:0 0 0 9px transparent}}
@@ -200,7 +202,7 @@ label.f{display:grid;gap:8px;font-size:14px;color:var(--muted);font-weight:500}
 .card-go .ic{width:16px;height:16px}
 .card:hover .card-go{opacity:1;transform:none;background:var(--accent);color:var(--accent-ink)}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:16px}
-.meta{display:flex;flex-wrap:wrap;gap:6px 16px;color:var(--muted);font-size:13.5px;margin-top:auto;padding-top:6px;border-top:1px dashed var(--line)}
+.meta{display:flex;flex-wrap:wrap;gap:6px 16px;color:var(--muted);font-size:13.5px;font-variant-numeric:tabular-nums;margin-top:auto;padding-top:6px;border-top:1px dashed var(--line)}
 .meta span{display:inline-flex;align-items:center;gap:6px}
 .tag{font-size:12px;padding:4px 11px;border-radius:8px;background:var(--surface2);color:var(--muted);border:1px solid var(--line);display:inline-block}
 .chips{display:flex;gap:7px;flex-wrap:wrap}
@@ -232,7 +234,7 @@ label.f{display:grid;gap:8px;font-size:14px;color:var(--muted);font-weight:500}
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:10px;margin-top:16px}
 .stat{padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--surface2);display:grid;gap:1px;align-content:center;transition:transform .3s var(--ease),border-color .3s}
 .stat:hover{transform:translateY(-2px);border-color:var(--line2)}
-.stat b{font-size:22px;font-weight:700;line-height:1.15;font-variant-numeric:tabular-nums}
+.stat b{font-family:var(--font-head);font-size:22px;font-weight:700;line-height:1.25;font-variant-numeric:tabular-nums}
 .stat span{font-size:12.5px;color:var(--muted);line-height:1.35}
 .table-wrap{overflow-x:auto}
 table{width:100%;border-collapse:collapse;font-size:15px}
@@ -476,6 +478,28 @@ footer.admin-page{display:none}
   .admin-bottom span{white-space:nowrap;font-size:11.5px}
 }
 
+/* ---------- পরীক্ষা শেয়ার ---------- */
+.card-actions{display:flex;gap:8px;position:relative;z-index:2}
+.card-actions .btn{flex:1}
+.card-actions .btn.share-btn{flex:0 0 auto}
+.card h3 a{color:inherit;text-decoration:none}
+.card h3 a::after{content:"";position:absolute;inset:0;z-index:1}
+.card h3 a:hover{color:var(--accent)}
+.share-box{display:grid;gap:14px;margin-top:14px;text-align:left}
+.share-link{display:flex;gap:8px}
+.share-link input{flex:1;min-width:0;padding:9px 12px;font-size:13.5px;border-radius:10px;color:var(--muted)}
+.share-link .btn{flex:none}
+.share-qr{display:grid;justify-items:center;gap:10px;padding:16px;border:1px solid var(--line);border-radius:14px;background:var(--surface2)}
+.share-qr .qr-frame{background:#fff;padding:10px;border-radius:12px;line-height:0}
+.share-qr .qr-frame img,.share-qr .qr-frame canvas{width:168px;height:168px;display:block}
+.share-qr p{font-size:13px;color:var(--muted);text-align:center;line-height:1.6}
+.share-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.share-grid .btn{justify-content:flex-start;min-width:0}
+.share-grid .btn .ic{flex:none}
+.share-grid .btn:hover .ic{transform:none}
+.share-grid .share-native{grid-column:1/-1;justify-content:center}
+.sg-wa{color:#1faa55}.sg-fb{color:#1877f2}.sg-ms{color:#0084ff}.sg-tg{color:#229ed9}
+
 /* ---------- পপআপ (অ্যাপের নিজের modal) ---------- */
 .modal-back{position:fixed;inset:0;z-index:90;background:rgba(8,14,12,.62);display:flex;align-items:center;justify-content:center;padding:20px;animation:modalFade .18s ease-out both}
 .modal-card{background:var(--surface);color:var(--text);border:1px solid var(--line);border-radius:22px;box-shadow:var(--shadow-lg);width:100%;max-width:440px;max-height:calc(100dvh - 40px);overflow:auto;padding:26px;position:relative;animation:modalIn .22s ease-out both;backface-visibility:hidden}
@@ -487,7 +511,7 @@ footer.admin-page{display:none}
 .modal-ico{width:52px;height:52px;border-radius:16px;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;margin-bottom:16px}
 .modal-ico.danger{background:color-mix(in srgb,var(--bad) 12%,var(--surface));color:var(--bad)}
 .modal-ico .ic{width:26px;height:26px}
-.modal-title{font-size:21px;line-height:1.4;font-weight:700;padding-right:36px}
+.modal-title{font-family:var(--font-head);font-size:21px;line-height:1.45;font-weight:700;padding-right:36px}
 .modal-msg{color:var(--muted);margin-top:8px;line-height:1.75;white-space:pre-line}
 .modal-btns{display:flex;gap:8px;margin-top:20px;flex-wrap:wrap}
 .modal-btns .btn{flex:1;min-width:120px}
@@ -496,7 +520,7 @@ footer.admin-page{display:none}
 .btn.danger-solid{background:var(--bad);color:#fff;border-color:transparent;font-weight:600}
 .modal-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:18px}
 .modal-stats div{background:var(--surface2);border:1px solid var(--line);border-radius:14px;padding:12px;text-align:center}
-.modal-stats b{display:block;font-size:22px;line-height:1.3}
+.modal-stats b{display:block;font-family:var(--font-head);font-size:22px;line-height:1.35;font-variant-numeric:tabular-nums}
 .modal-stats span{font-size:13px;color:var(--muted)}
 .modal-img{width:calc(100% + 52px);margin:-26px -26px 20px;max-height:260px;object-fit:cover;display:block;border-radius:22px 22px 0 0}
 .modal-input{margin-top:18px}
@@ -552,6 +576,12 @@ footer.admin-page{display:none}
   <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.4 3.4-5 6.5-5s5.7 1.6 6.5 5M16 5.2a3.5 3.5 0 0 1 0 6.1M17.8 15.3c2 .6 3.3 2 3.8 4.7"/></symbol>
   <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></symbol>
   <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 3v4h-4"/></symbol>
+  <symbol id="i-share" viewBox="0 0 24 24"><circle cx="6" cy="12" r="3"/><circle cx="18" cy="5.5" r="3"/><circle cx="18" cy="18.5" r="3"/><path d="M8.6 10.6l6.8-3.7M8.6 13.4l6.8 3.7"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12M7 10.5l5 5 5-5M4 19.5h16"/></symbol>
+  <symbol id="i-wa" viewBox="0 0 24 24"><path d="M12 3.5a8.5 8.5 0 0 0-7.3 12.8L3.5 20.5l4.3-1.1A8.5 8.5 0 1 0 12 3.5z"/><path d="M9.2 8.2c.2-.5.5-.5.8-.5h.6c.2 0 .4.1.5.4l.7 1.7c.1.2 0 .4-.1.6l-.5.6c.6 1.1 1.5 2 2.6 2.6l.6-.5c.2-.1.4-.2.6-.1l1.7.7c.3.1.4.3.4.5v.6c0 .3-.2.6-.7.7-3.9.6-8.4-3.9-7.8-7.8.1-.4.3-.6.6-.5z"/></symbol>
+  <symbol id="i-fb" viewBox="0 0 24 24"><path d="M14.5 21v-7h2.6l.4-3h-3V9.1c0-.9.3-1.6 1.7-1.6h1.5V4.8c-.3 0-1.2-.1-2.3-.1-2.3 0-3.9 1.4-3.9 4V11H9v3h2.5v7h3z"/></symbol>
+  <symbol id="i-ms" viewBox="0 0 24 24"><path d="M12 3.5c5 0 8.5 3.5 8.5 8.2 0 4.8-3.5 8.3-8.5 8.3-1 0-2-.2-2.9-.5L5.5 20.5l.8-3.2C4.9 15.8 3.5 14 3.5 11.7c0-4.7 3.5-8.2 8.5-8.2z"/><path d="M7 14.8l2.6-4.1 2 2 3.4-2.7-2.6 4.1-2-2L7 14.8z"/></symbol>
+  <symbol id="i-tg" viewBox="0 0 24 24"><path d="M21 4.5L3.8 11.2c-.8.3-.8 1.5.1 1.8l4.3 1.3 1.6 5c.2.7 1.1.9 1.7.4l2.3-2.2 4.4 3.2c.6.5 1.6.1 1.8-.7L22.4 6c.2-1-.6-1.8-1.4-1.5z"/><path d="M8.2 14.3l9.6-6.1-7.3 7.6"/></symbol>
   <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 9v4M12 17h.01M10.3 3.9L2.5 17.5A2 2 0 0 0 4.2 20.5h15.6a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></symbol>
 </svg>
 <div id="app"></div>
@@ -922,6 +952,97 @@ async function heroStart() {
   const target = document.getElementById('grid') || document.querySelector('.toolbar');
   if (target) target.scrollIntoView({ behavior:'smooth', block:'start' });
 }
+
+/* ---------- পরীক্ষা শেয়ার: লিংক, QR কোড, সোশ্যাল মিডিয়া ---------- */
+let qrLibPromise = null;
+function loadQrLib() {
+  if (window.QRCode) return Promise.resolve(true);
+  if (qrLibPromise) return qrLibPromise;
+  qrLibPromise = new Promise(resolve => {
+    const s = document.createElement('script');
+    s.src = 'https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js';
+    s.onload = () => resolve(!!window.QRCode);
+    s.onerror = () => { qrLibPromise = null; resolve(false); };
+    document.head.appendChild(s);
+  });
+  return qrLibPromise;
+}
+async function shareExamPopup(e) {
+  if (!e) return;
+  const link = location.origin + BASE + '/exam/' + e.id;
+  const text = `${e.title}\nসম্পূর্ণ ফ্রি MCQ পরীক্ষা দিন QuizBari-তে।`;
+  const enc = encodeURIComponent;
+  const socials = [
+    ['wa', 'sg-wa', 'WhatsApp', `https://wa.me/?text=${enc(text + '\n' + link)}`],
+    ['fb', 'sg-fb', 'Facebook', `https://www.facebook.com/sharer/sharer.php?u=${enc(link)}`],
+    ['ms', 'sg-ms', 'Messenger', `fb-messenger://share/?link=${enc(link)}`],
+    ['tg', 'sg-tg', 'Telegram', `https://t.me/share/url?url=${enc(link)}&text=${enc(text)}`]
+  ];
+  const nativeBtn = navigator.share
+    ? `<button type="button" class="btn sm share-native" data-share-native>${icon('share')}অন্য অ্যাপে পাঠান</button>` : '';
+  const done = openPopup({
+    title: 'পরীক্ষাটি শেয়ার করুন',
+    msg: e.title,
+    iconName: 'share',
+    html: `<div class="share-box">
+      <div class="share-link">
+        <input readonly value="${esc(link)}" aria-label="পরীক্ষার লিংক" data-share-link>
+        <button type="button" class="btn sm" data-act="copy" data-copy="${esc(link)}" data-msg="লিংক কপি হয়েছে">${icon('copy')}লিংক কপি</button>
+      </div>
+      <div class="share-qr" data-share-qr>
+        <div class="qr-frame" data-qr-frame><p style="padding:70px 20px">QR কোড তৈরি হচ্ছে…</p></div>
+        <p>বন্ধুকে এই QR কোড স্ক্যান করতে বলুন, সরাসরি পরীক্ষার পাতা খুলবে।</p>
+        <button type="button" class="btn sm" data-share-qr-download disabled>${icon('download')}QR ছবি নামান</button>
+      </div>
+      <div class="share-grid">
+        ${socials.map(([ic, cls, label, href]) =>
+          `<a class="btn sm" href="${esc(href)}" target="_blank" rel="noopener"><span class="${cls}">${icon(ic)}</span>${label}</a>`).join('')}
+        ${nativeBtn}
+      </div>
+    </div>`,
+    buttons: [{ label: 'বন্ধ করুন', value: null, ghost: true }]
+  });
+  /* পপআপের ভেতরের বাটনগুলো */
+  const back = document.querySelector('.modal-back:last-of-type');
+  if (back) {
+    const linkInput = back.querySelector('[data-share-link]');
+    if (linkInput) linkInput.addEventListener('click', () => linkInput.select());
+    const native = back.querySelector('[data-share-native]');
+    if (native) native.addEventListener('click', async () => {
+      try { await navigator.share({ title: e.title, text, url: link }); } catch (_) {}
+    });
+    const dl = back.querySelector('[data-share-qr-download]');
+    if (dl) dl.addEventListener('click', () => {
+      const frame = back.querySelector('[data-qr-frame]');
+      const canvas = frame && frame.querySelector('canvas');
+      const img = frame && frame.querySelector('img');
+      const src = canvas ? canvas.toDataURL('image/png') : (img && img.src);
+      if (!src) { toast('QR কোড এখনো তৈরি হয়নি', 'alert'); return; }
+      const a = document.createElement('a');
+      a.href = src;
+      a.download = 'quizbari-exam-qr.png';
+      document.body.appendChild(a); a.click(); a.remove();
+      toast('QR ছবি নামানো হয়েছে', 'check');
+    });
+    loadQrLib().then(ok => {
+      const frame = back.querySelector('[data-qr-frame]');
+      if (!frame || !document.body.contains(frame)) return;
+      if (!ok || !window.QRCode) {
+        const box = back.querySelector('[data-share-qr]');
+        if (box) box.innerHTML = '<p>QR কোড এখন তৈরি করা যাচ্ছে না। উপরের লিংক কপি করে পাঠিয়ে দিন।</p>';
+        return;
+      }
+      frame.innerHTML = '';
+      new window.QRCode(frame, {
+        text: link, width: 336, height: 336,
+        colorDark: '#171c19', colorLight: '#ffffff',
+        correctLevel: window.QRCode.CorrectLevel.M
+      });
+      if (dl) dl.disabled = false;
+    });
+  }
+  await done;
+}
 /* নোটিশ পপআপ: সাইটে ঢুকলেই একবার, নতুন নোটিশ এলে আবার */
 function noticeVersion() {
   return String(settings.popupUpdatedAt || (settings.popupTitle + '|' + settings.popupDescription));
@@ -1168,17 +1289,20 @@ const loadingHTML = () => shell(`<div class="panel enter" style="margin-top:32px
 /* ---------- হোম ---------- */
 function card(e) {
   const st = state(e);
-  return `<a class="card" href="${BASE}/exam/${e.id}" aria-label="${esc(e.title)} পরীক্ষার বিবরণ">
+  return `<article class="card">
     <div class="card-top"><span class="card-ico">${icon(e.icon || 'book')}</span><span class="free">ফ্রি</span></div>
-    <h3>${esc(e.title)}</h3>
+    <h3><a href="${BASE}/exam/${e.id}" aria-label="${esc(e.title)} পরীক্ষার বিবরণ">${esc(e.title)}</a></h3>
     <p class="muted" style="margin:0">${esc(e.desc || '')}</p>
     <div class="chips">${examSubjects(e).map(s => `<span class="tag">${esc(s)}</span>`).join('')}${e.pinEnabled ? `<span class="tag">${icon('lock')} PIN লাগবে</span>` : ''}</div>
     <div class="meta"><span>${icon('book')}${bn((e.questions || []).length)} টি প্রশ্ন</span><span>${icon('clock')}${e.minutes ? bn(e.minutes) + ' মিনিট' : 'সময়সীমা নেই'}</span><span>${icon('check')}পাস ${bn(e.cutPct)}%</span></div>
     ${e.expiresAt ? `<span class="muted" style="font-size:13px">মেয়াদ শেষ: ${bn(fmtDate(e.expiresAt))}</span>` : ''}
     ${st === 'closed' ? `<span class="badge b-closed" style="align-self:flex-start">শেষ হয়েছে</span>` : ''}
     ${st === 'scheduled' ? `<span class="badge b-scheduled" style="align-self:flex-start">খুলবে ${bn(fmtDate(e.scheduledAt))}</span>` : ''}
-    <span class="card-go">${icon('arrow')}</span>
-  </a>`;
+    <div class="card-actions">
+      <a class="btn sm primary" href="${BASE}/exam/${e.id}">পরীক্ষা দেখুন ${icon('arrow')}</a>
+      <button type="button" class="btn sm share-btn" data-act="shareExam" data-id="${e.id}" aria-label="${esc(e.title)} শেয়ার করুন">${icon('share')}শেয়ার</button>
+    </div>
+  </article>`;
 }
 function rankTable(rows) {
   return `<div class="table-wrap"><table><thead><tr><th>র‍্যাংক</th><th>প্রার্থী</th><th>গড়</th><th class="hide-sm">মোট নম্বর</th><th class="hide-sm">পরীক্ষা</th></tr></thead><tbody>
@@ -1303,7 +1427,7 @@ function vDetail(id) {
     <aside class="panel stack">
       <p class="kicker" style="margin:0">${mine ? 'আপনি আগেই অংশ নিয়েছেন' : 'শুরু করার জন্য প্রস্তুত'}</p>
       ${cta}
-      <button class="btn ghost block" data-act="copy" data-copy="${esc(link)}">${icon('info')}পরীক্ষার লিংক কপি করুন</button>
+      <button type="button" class="btn ghost block" data-act="shareExam" data-id="${e.id}">${icon('share')}পরীক্ষাটি শেয়ার করুন</button>
     </aside>
   </div>`);
 }
@@ -2861,6 +2985,7 @@ document.addEventListener('click', async ev => {
     else if (act === 'loginGate') { await loginPopup(el.dataset.next || '/me'); }
     else if (act === 'howToStart') { await howToStartPopup(); }
     else if (act === 'heroStart') { await heroStart(); }
+    else if (act === 'shareExam') { await shareExamPopup(getExam(id)); }
 
     /* অ্যাডমিন অ্যাকশন */
     else if (act === 'adminOut') {
