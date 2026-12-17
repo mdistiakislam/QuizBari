@@ -788,6 +788,7 @@ const maintenanceNotice = () => `<p class="notice">${icon('alert')}<span><b>র�
 let loading = true, loadError = '', settingsLoaded = false;
 let popupImageDraft; // undefined = অপরিবর্তিত, '' = ছবি সরানো, data URL = নতুন ছবি
 let noticeShownThisSession = false;
+let newExamShownThisSession = false;
 let adminUser = null, adminData = null, adminLoading = false, adminError = '', authReady = false;
 let adminRole = null, teacherProfile = null, teacherRegistering = false; // super | teacher | pending | disabled | none
 const isSuper = () => adminRole === 'super';
@@ -803,7 +804,8 @@ const ui = { q:'', subj:'সব', confirm:false, board:'all', boardRowsCache:{},
   bulkSubject:'', bulkText:'', bulkParsed:null, showReview:false, adminTab:'login', teacherQ:'', expiredFor:null, submitFailed:false,
   qbImport:null, qbBusy:false, qbProgress:null, type:'সব', level:'সব', page:1,
   adminQ:'', adminSubj:'সব', adminType:'সব', adminLevel:'সব', adminStatus:'সব', adminPage:1,
-  statsExam:'', statsKey:null, statsKeyFor:'', statsKeyLoading:false };
+  statsExam:'', statsKey:null, statsKeyFor:'', statsKeyLoading:false,
+  meQ:'', meSubj:'সব', meType:'সব', meLevel:'সব', mePage:1 };
 const app = $('#app');
 /* Clean URL routing (hash নয়): GitHub Pages-এ /QuizBari/ subpath,
    নিজের ডোমেইনে root, দুটোতেই চলবে। 404.html এই ফাইলের হুবহু কপি
@@ -1223,6 +1225,56 @@ async function maybeShowNoticePopup() {
       to(r);
     } else window.open(link, '_blank', 'noopener');
   }
+}
+
+/* নতুন পরীক্ষার পপআপ: প্রথমবারের ২২১টি পুরোনো পরীক্ষা নয়,
+   baseline-এর পরে প্রকাশিত পরীক্ষা একবারই জানানো হয় */
+function newExamState() {
+  try {
+    const s = JSON.parse(localStorage.getItem('qb_newexam_state'));
+    if (s && Number.isFinite(+s.baseline)) return { baseline:+s.baseline, seen:Array.isArray(s.seen) ? s.seen : [] };
+  } catch (_) {}
+  return null;
+}
+function saveNewExamState(s) {
+  try { localStorage.setItem('qb_newexam_state', JSON.stringify({ baseline:s.baseline, seen:[...new Set(s.seen)].slice(-300) })); } catch (_) {}
+}
+function newExamCandidates(list, st) {
+  if (!st) return [];
+  const seen = new Set(st.seen || []);
+  return (list || [])
+    .filter(e => e && e.published && !e.trashed && (e.createdAt || 0) > st.baseline && !seen.has(e.id))
+    .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+}
+async function maybeShowNewExamPopup() {
+  if (!me() || loading || modalOpen || newExamShownThisSession) return;
+  const route = routePath();
+  if (route !== '/' && route !== '/me') return;
+  let st = newExamState();
+  if (!st) { saveNewExamState({ baseline: Date.now(), seen: [] }); return; }
+  const fresh = newExamCandidates(exams.filter(e => state(e) === 'live'), st);
+  if (!fresh.length) return;
+  newExamShownThisSession = true;
+  const e = fresh[0];
+  const subs = examSubjects(e), level = examLevel(e);
+  const parts = [isModelExam(e) ? 'মডেল টেস্ট' : (subs[0] || 'সাধারণ'),
+    level ? 'স্তর: ' + level : '',
+    bn((e.questions || []).length) + 'টি প্রশ্ন',
+    e.minutes ? bn(e.minutes) + ' মিনিট' : ''].filter(Boolean).join(' · ');
+  const extra = fresh.length > 1 ? `\nআরও ${bn(fresh.length - 1)}টি নতুন পরীক্ষা এসেছে।` : '';
+  const choice = await openPopup({
+    title: 'নতুন পরীক্ষা এসেছে',
+    msg: `${e.title}\n${parts}${extra}`,
+    iconName: 'book',
+    dismissValue: 'dismiss',
+    buttons: [
+      { label:'বন্ধ করুন', value:'dismiss', ghost:true },
+      { label:'পরীক্ষা দেখুন', value:'view', primary:true, iconName:'arrow' }
+    ]
+  });
+  st.seen = [...(st.seen || []), ...fresh.map(x => x.id)];
+  saveNewExamState(st);
+  if (choice === 'view') to('/exam/' + e.id);
 }
 /* ছবি ছোট করে নেওয়া হয় যাতে সাইট হালকা থাকে (UI-তে এ নিয়ে কিছু বলা হয় না) */
 const IMAGE_STEPS = [900, 750, 600, 480, 380, 300].flatMap(w =>
@@ -2005,56 +2057,49 @@ function vBoard() {
       </tbody></table></div>`;
   }
   const boardExams = exams.filter(e => state(e) === 'live' || state(e) === 'closed');
+  const eligible = boardRows.filter(r => (r.n || 0) >= boardMin());
+  const rankIdx = eligible.findIndex(r => r.username === u.username);
+  const recent = mine.slice(0, 5);
+  const live = exams.filter(e => state(e) === 'live' || state(e) === 'scheduled');
+  const filtered = live.filter(e => examMatches(e, { q: ui.meQ, subj: ui.meSubj, type: ui.meType, level: ui.meLevel }));
+  const pg = paginate(filtered, ui.mePage); ui.mePage = pg.page;
+  const hasFilter = ui.meQ.trim() || ui.meSubj !== 'সব' || ui.meType !== 'সব' || ui.meLevel !== 'সব';
+  const subjects = ['সব','বাংলা','English','ICT','সাধারণ জ্ঞান','গণিত','মডেল টেস্ট'];
   return shell(`
-  <div class="sec enter" style="margin-top:48px"><div><p class="kicker">লিডারবোর্ড</p><h1 style="font-size:clamp(26px,3.4vw,34px)">প্রার্থীদের র‍্যাংকিং</h1></div></div>
-  <div class="chips enter enter-d" style="margin-bottom:20px">
-    <button class="chip" aria-pressed="${sel === 'all'}" data-act="board" data-v="all">সামগ্রিক</button>
-    ${boardExams.map(e => `<button class="chip" aria-pressed="${sel === e.id}" data-act="board" data-v="${e.id}">${esc(e.title)}</button>`).join('')}
-  </div>
-  <div class="panel enter" style="padding:8px 20px">${body}</div>
-  <p class="hint" style="margin:16px 4px">সামগ্রিক র‍্যাংক হয় গড় শতাংশ দিয়ে (কমপক্ষে ${bn(boardMin())}টি পরীক্ষা)। পাশের কলামে মোট নম্বর ও পরীক্ষার সংখ্যা থাকে।</p>`, 'board');
-}
-async function loadExamBoard(examId) {
-  ui.boardRowsCache[examId] = null;
-  try {
-    const data = await api('/api/exam-board?examId=' + encodeURIComponent(examId), null, 'GET');
-    ui.boardRowsCache[examId] = data.rows;
-  } catch (_) { ui.boardRowsCache[examId] = []; }
-  if (routePath() === '/board') render();
-}
-
-/* ---------- আমার পাতা ---------- */
-function vProfile() {
-  const u = me();
-  if (!u) {
-    if (ui._loginPopupFor !== 'me') { ui._loginPopupFor = 'me'; setTimeout(() => loginPopup('/me'), 350); }
-    return shell(`<section class="panel narrow enter" style="margin-top:60px;max-width:520px;margin-left:auto;margin-right:auto;text-align:center">
-      <div class="modal-ico" style="margin:0 auto 16px">${icon('user')}</div>
-      <h2>আগে লগইন করুন</h2>
-      <p class="muted" style="margin:10px 0 22px">আপনার পাতা দেখতে লগইন বা নতুন নিবন্ধন দরকার।</p>
-      <button type="button" class="btn primary" data-act="loginGate" data-next="/me">লগইন / নিবন্ধন</button>
-    </section>`);
-  }
-  setMeta('আমার পাতা | QuizBari'); setRobots(true);
-  if (!myAttempts && !myLoading && WORKER_URL) loadMyAttempts();
-  const mine = myAttempts || Object.values(resultsCache()).sort((a, b) => b.submittedAt - a.submittedAt);
-  const pts = mine.filter(a => !a.practice);
-  const avg = u.avgPct ?? (pts.length ? r1(pts.reduce((s, a) => s + a.pct, 0) / pts.length) : 0);
-  const total = u.totalPoints ?? r1(pts.reduce((s, a) => s + a.score, 0));
-  const count = u.attemptCount ?? pts.length;
-  return shell(`
-  <div class="sec enter" style="margin-top:48px">
-    <div class="row" style="gap:16px"><span class="avatar" style="width:56px;height:56px;font-size:20px">${initial(u.name)}</span>
-      <div><h1 style="font-size:clamp(24px,3vw,30px)">${esc(u.name)}</h1><span class="muted">@${esc(u.username)}</span> ${copyUserBtn(u.username)}</div></div>
-    <button class="btn ghost sm" data-act="logout">${icon('logout')}লগআউট</button>
-  </div>
-  <div class="stats enter enter-d" style="margin-top:0">${stat('পরীক্ষা', bn(count))}${stat('গড় শতাংশ', num(avg) + '%')}${stat('মোট নম্বর', num(total))}</div>
-  <div class="sec"><div><p class="kicker">ইতিহাস</p><h2>আমার পরীক্ষাসমূহ</h2></div></div>
+  <section class="panel enter" style="margin-top:40px">
+    <p class="kicker">আপনার ড্যাশবোর্ড</p>
+    <div class="row" style="gap:16px;flex-wrap:wrap">
+      <span class="avatar" style="width:56px;height:56px;font-size:20px">${initial(u.name)}</span>
+      <div style="flex:1;min-width:180px"><h1 style="font-size:clamp(24px,3vw,30px)">স্বাগতম, ${esc(u.name)}</h1>
+      <span class="muted">@${esc(u.username)}</span> ${copyUserBtn(u.username)}
+      <p class="muted" style="margin:8px 0 0;text-align:justify">এখান থেকে নিজের ফলাফল দেখুন, বিষয় বা স্তর বেছে নতুন পরীক্ষা খুঁজুন, আর পছন্দের পরীক্ষা সরাসরি শুরু করুন। সব পরীক্ষাই সম্পূর্ণ ফ্রি।</p></div>
+      <button class="btn ghost sm" data-act="logout">${icon('logout')}লগআউট</button>
+    </div>
+  </section>
+  <div class="stats enter enter-d">${stat('পরীক্ষা দিয়েছেন', bn(count))}${stat('গড় শতাংশ', num(avg) + '%')}${stat('মোট নম্বর', num(total))}${stat('র‍্যাংক', rankIdx >= 0 ? bn(rankIdx + 1) : 'নেই')}</div>
+  ${rankIdx < 0 ? `<p class="hint" style="margin-top:8px">লিডারবোর্ডে র‍্যাংক পেতে কমপক্ষে ${bn(boardMin())}টি পরীক্ষা শেষ করুন।</p>` : ''}
+  <div class="sec"><div><p class="kicker">ইতিহাস</p><h2>সাম্প্রতিক ফলাফল</h2></div></div>
   <div class="panel" style="padding:8px 20px">${myLoading ? empty('লোড হচ্ছে…')
-    : mine.length ? `<div class="table-wrap"><table><thead><tr><th>পরীক্ষা</th><th>স্কোর</th><th>শতাংশ</th><th></th></tr></thead><tbody>
-      ${mine.map(a => `<tr><td>${esc((getExam(a.examId) || {}).title || 'পরীক্ষা')}${a.practice ? ' <span class="tag">অনুশীলন</span>' : ''}</td><td>${num(a.score)} / ${num(a.max)}</td><td>${num(a.pct)}%</td><td style="text-align:right"><a class="btn sm ghost" href="${BASE}/result/${a.attemptId}">দেখুন</a></td></tr>`).join('')}
+    : recent.length ? `<div class="table-wrap"><table><thead><tr><th>পরীক্ষা</th><th>স্কোর</th><th>শতাংশ</th><th></th></tr></thead><tbody>
+      ${recent.map(a => `<tr><td>${esc((getExam(a.examId) || {}).title || 'পরীক্ষা')}${a.practice ? ' <span class="tag">অনুশীলন</span>' : ''}</td><td>${num(a.score)} / ${num(a.max)}</td><td>${num(a.pct)}%</td><td style="text-align:right"><a class="btn sm ghost" href="${BASE}/result/${a.attemptId}">দেখুন</a></td></tr>`).join('')}
       </tbody></table></div>`
-    : empty('এখনো কোনো পরীক্ষা দেননি।', '<div style="margin-top:14px"><a class="btn primary" href="${BASE}/">পরীক্ষা খুঁজুন</a></div>')}</div>`, 'me');
+    : empty('এখনো কোনো পরীক্ষা দেননি। নিচ থেকে পছন্দের পরীক্ষা বেছে শুরু করুন।')}</div>
+  <div class="sec" id="me-exam-list"><div><p class="kicker">খুঁজে বেছে নিন</p><h2>পরীক্ষা বেছে নিন</h2></div>
+  <span class="muted" style="font-size:14px">${bn(filtered.length)} টি পরীক্ষা</span></div>
+  <div class="toolbar">
+    <label class="search"><span class="sr">পরীক্ষা খুঁজুন</span>${icon('search')}
+      <input id="meq" type="search" placeholder="পরীক্ষা খুঁজুন…" value="${esc(ui.meQ)}" autocomplete="off"></label>
+    <div class="panel filter-panel">
+      ${filterGroup('বিষয়', 'meSubj', subjects, ui.meSubj)}
+      ${filterGroup('ধরন', 'meType', ['সব','বিষয়ভিত্তিক','মডেল টেস্ট'], ui.meType)}
+      ${filterGroup('কঠিনের স্তর', 'meLevel', ['সব', ...LEVELS], ui.meLevel)}
+      <div class="filter-foot"><span class="muted" style="font-size:14px">${bn(filtered.length)}টি পরীক্ষা পাওয়া গেছে</span>
+      ${hasFilter ? '<button type="button" class="btn sm ghost" data-act="clearMeFilters">সব ফিল্টার মুছুন</button>' : ''}</div>
+    </div>
+  </div>
+  <div class="grid exam-grid">${pg.items.length ? pg.items.map(card).join('') : empty('এই ফিল্টারে কোনো পরীক্ষা পাওয়া যায়নি। ফিল্টার বদলে আবার দেখুন।')}</div>
+  ${paginationHTML(filtered.length, pg.page, 'mePage')}
+  `, 'me');
 }
 
 /* ============================================================
@@ -3274,7 +3319,7 @@ function render() {
     if (target) { lastH = h; setTimeout(() => target.scrollIntoView({ behavior:'smooth', block:'start' }), 60); }
     else if (fresh) { scrollTo(0, 0); lastH = h; }
   } else if (fresh) { scrollTo(0, 0); lastH = h; } else scrollTo(0, y);
-  setTimeout(maybeShowNoticePopup, 650);
+  setTimeout(async () => { await maybeShowNoticePopup(); maybeShowNewExamPopup(); }, 650);
   syncHeader();
   bindInputs();
 }
@@ -3285,6 +3330,13 @@ function bindInputs() {
     const pos = hq.selectionStart;
     render();
     const el = $('#hq'); if (el) { el.focus(); el.setSelectionRange(pos, pos); }
+  });
+  const meq = $('#meq');
+  if (meq) meq.addEventListener('input', () => {
+    ui.meQ = meq.value; ui.mePage = 1;
+    const pos = meq.selectionStart;
+    render();
+    const el = $('#meq'); if (el) { el.focus(); el.setSelectionRange(pos, pos); }
   });
   const adminq = $('#adminq');
   if (adminq) adminq.addEventListener('input', () => {
@@ -3403,6 +3455,11 @@ document.addEventListener('click', async ev => {
     else if (act === 'clearFilters') { ui.q=''; ui.subj='সব'; ui.type='সব'; ui.level='সব'; ui.page=1; render(); }
     else if (act === 'showModel') { ui.type='মডেল টেস্ট'; ui.subj='সব'; ui.page=1; render(); document.getElementById('exam-list-top')?.scrollIntoView({behavior:'smooth',block:'start'}); }
     else if (act === 'showSubject') { ui.subj=el.dataset.v; ui.type='বিষয়ভিত্তিক'; ui.page=1; render(); document.getElementById('exam-list-top')?.scrollIntoView({behavior:'smooth',block:'start'}); }
+    else if (act === 'meSubj') { ui.meSubj = el.dataset.v; ui.mePage = 1; render(); }
+    else if (act === 'meType') { ui.meType = el.dataset.v; ui.mePage = 1; render(); }
+    else if (act === 'meLevel') { ui.meLevel = el.dataset.v; ui.mePage = 1; render(); }
+    else if (act === 'clearMeFilters') { ui.meQ=''; ui.meSubj='সব'; ui.meType='সব'; ui.meLevel='সব'; ui.mePage=1; render(); }
+    else if (act === 'mePage') { ui.mePage = +el.dataset.v; render(); document.getElementById('me-exam-list')?.scrollIntoView({behavior:'smooth',block:'start'}); }
     else if (act === 'homePage') { ui.page = +el.dataset.v; render(); document.getElementById('exam-list-top')?.scrollIntoView({behavior:'smooth',block:'start'}); }
     else if (act === 'adminPage') { ui.adminPage = +el.dataset.v; render(); document.getElementById('admin-exam-list')?.scrollIntoView({behavior:'smooth',block:'start'}); }
     else if (act === 'adminSubj') { ui.adminSubj = el.dataset.v; ui.adminPage=1; render(); }
