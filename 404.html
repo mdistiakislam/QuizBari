@@ -151,7 +151,7 @@ input::placeholder,textarea::placeholder{color:var(--faint)}
 textarea{resize:vertical;min-height:46px}
 input:hover,select:hover,textarea:hover{border-color:var(--faint)}
 input:focus,select:focus,textarea:focus{border-color:var(--accent);box-shadow:0 0 0 4px var(--accent-soft);outline:none}
-label.f{display:grid;gap:8px;font-size:14px;color:var(--muted);font-weight:500}
+.f{display:grid;gap:8px;font-size:14px;color:var(--muted);font-weight:500}
 .radio{display:inline-flex;gap:8px;align-items:center;margin-right:16px;color:var(--text);font-size:15px;cursor:pointer}
 .radio input{width:auto;box-shadow:none}
 .check{display:flex;gap:11px;align-items:center;font-size:15px;margin:16px 0 4px;cursor:pointer}
@@ -532,10 +532,13 @@ footer.admin-page{display:none}
 .stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
 .stat-bar-row{display:grid;grid-template-columns:minmax(110px,180px) 1fr auto;gap:12px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line);font-size:14.5px}
 .stat-bar-row:last-child{border-bottom:0}
-.qstat{display:grid;gap:7px;padding:13px 0;border-bottom:1px solid var(--line)}
+.qstat{display:grid;gap:6px;padding:9px 0;border-bottom:1px solid var(--line);font-size:13.5px;line-height:1.45}
 .qstat:last-child{border-bottom:0}
-.qstat-bars{display:grid;gap:5px}
-.qstat-bar{display:grid;grid-template-columns:52px 1fr 58px;gap:9px;align-items:center;font-size:13px;color:var(--muted)}
+.qstat .tag{font-size:11px;padding:2px 8px;margin-left:4px;vertical-align:middle}
+.qstat-bars{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px 14px}
+.qstat-bar{display:grid;grid-template-columns:32px 1fr auto;gap:6px;align-items:center;font-size:12px;color:var(--muted)}
+.qstat-bar .bar-track{height:6px}
+@media (max-width:700px){.qstat-bars{grid-template-columns:1fr;gap:4px}.qstat{padding:8px 0}}
 .qstat-bar .bar-fill.ok{background:var(--ok)}.qstat-bar .bar-fill.bad{background:var(--bad)}.qstat-bar .bar-fill.blank{background:var(--faint)}
 .admin-content td{padding-top:11px;padding-bottom:11px}
 /* ---------- হোম সেকশন ও টপিক ---------- */
@@ -577,6 +580,30 @@ footer.admin-page{display:none}
 .sg-wa{color:#1faa55}.sg-fb{color:#1877f2}.sg-ms{color:#0084ff}.sg-tg{color:#229ed9}
 
 /* ---------- পপআপ (অ্যাপের নিজের modal) ---------- */
+
+/* ---------- নিজের সিলেকশন পিকার ও পরীক্ষার কোড ---------- */
+.code-badge{font-size:12px;font-weight:700;letter-spacing:1.2px;padding:4px 10px;border-radius:8px;background:var(--accent-soft);color:var(--accent);border:1px solid var(--accent-line);display:inline-block;font-variant-numeric:tabular-nums}
+.pick-trigger{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;font:inherit;font-family:var(--font-body);font-size:15px;color:var(--text);background:var(--surface);border:1px solid var(--line2);border-radius:var(--radius-sm);padding:11px 14px;cursor:pointer;text-align:left;transition:border-color .2s,box-shadow .2s}
+.pick-trigger:hover{border-color:var(--faint)}
+.pick-trigger:focus-visible{border-color:var(--accent);box-shadow:0 0 0 4px var(--accent-soft);outline:none}
+.pick-trigger .pick-val{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.pick-trigger .pick-chev{flex:none;width:18px;height:18px;color:var(--muted);transform:rotate(90deg)}
+.pick-search{position:relative;margin-top:14px}
+.pick-search .ic{position:absolute;left:13px;top:50%;transform:translateY(-50%);width:17px;height:17px;color:var(--faint)}
+.pick-search input{padding:10px 14px 10px 38px;font-size:14.5px}
+.pick-filters{display:grid;gap:9px;margin-top:12px;text-align:left}
+.pick-filters .filter-chips .chip{min-height:32px;padding:5px 12px;font-size:13px}
+.pick-count{font-size:13px;color:var(--muted);margin:12px 2px 8px;text-align:left}
+.pick-list{display:grid;gap:6px;max-height:min(46dvh,420px);overflow-y:auto;padding-right:2px;text-align:left;scrollbar-width:thin}
+.pick-row{display:flex;align-items:center;gap:10px;width:100%;font:inherit;font-family:var(--font-body);text-align:left;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--text);cursor:pointer;transition:border-color .2s,background-color .2s}
+.pick-row:hover{border-color:var(--accent-line);background:var(--surface2)}
+.pick-row.on{border-color:var(--accent);background:var(--accent-soft)}
+.pick-row .pick-main{flex:1;min-width:0}
+.pick-row .pick-label{display:block;font-size:14.5px;font-weight:600;line-height:1.4;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pick-row .pick-sub{display:block;font-size:12.5px;color:var(--muted);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pick-row .pick-check{flex:none;width:18px;height:18px;color:var(--accent);visibility:hidden}
+.pick-row.on .pick-check{visibility:visible}
+.pick-empty{padding:22px 14px;text-align:center;color:var(--muted);font-size:14px}
 .modal-back{position:fixed;inset:0;z-index:90;background:rgba(8,14,12,.62);display:flex;align-items:center;justify-content:center;padding:20px;animation:modalFade .18s ease-out both}
 .modal-card{background:var(--surface);color:var(--text);border:1px solid var(--line);border-radius:22px;box-shadow:var(--shadow-lg);width:100%;max-width:440px;max-height:calc(100dvh - 40px);overflow:auto;padding:26px;position:relative;animation:modalIn .22s ease-out both;backface-visibility:hidden}
 .modal-card.wide{max-width:520px}
@@ -804,7 +831,7 @@ const ui = { q:'', subj:'সব', confirm:false, board:'all', boardRowsCache:{},
   bulkSubject:'', bulkText:'', bulkParsed:null, showReview:false, adminTab:'login', teacherQ:'', expiredFor:null, submitFailed:false,
   qbImport:null, qbBusy:false, qbProgress:null, type:'সব', level:'সব', page:1,
   adminQ:'', adminSubj:'সব', adminType:'সব', adminLevel:'সব', adminStatus:'সব', adminPage:1,
-  statsExam:'', statsKey:null, statsKeyFor:'', statsKeyLoading:false,
+  statsExam:'', statsKey:null, statsKeyFor:'', statsKeyLoading:false, statsQPage:1,
   meQ:'', meSubj:'সব', meType:'সব', meLevel:'সব', mePage:1 };
 const app = $('#app');
 /* Clean URL routing (hash নয়): GitHub Pages-এ /QuizBari/ subpath,
@@ -865,6 +892,42 @@ const isModelExam = e => {
     || String(e.title || '').trim().startsWith('মডেল টেস্ট');
 };
 const examType = e => isModelExam(e) ? 'মডেল টেস্ট' : 'বিষয়ভিত্তিক';
+/* ---------- পরীক্ষার ইউনিক কোড: দুই অক্ষর + দুই সংখ্যা, যেমন QB27 ----------
+   কোড পরীক্ষার id থেকে হিসাব হয়, ডাটাবেসে রাখতে হয় না।
+   একই কোড দুটি পরীক্ষায় পড়লে লোড হওয়া তালিকার মধ্যে পরের ফাঁকা কোড দেওয়া হয়,
+   তাই সবসময় ইউনিক থাকে। কোড দিয়ে সব জায়গায় খোঁজা যায়। */
+const EXAM_CODE_SPACE = 26 * 26 * 100;
+function examCodeFromNum(n) {
+  n = ((n % EXAM_CODE_SPACE) + EXAM_CODE_SPACE) % EXAM_CODE_SPACE;
+  const d = n % 100, rest = Math.floor(n / 100);
+  return String.fromCharCode(65 + Math.floor(rest / 26)) + String.fromCharCode(65 + (rest % 26))
+    + String(d).padStart(2, '0');
+}
+function examCodeBase(id) {
+  let h = 2166136261;
+  const s = String(id || '');
+  for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return (h >>> 0) % EXAM_CODE_SPACE;
+}
+let examCodeCache = { sig: '', map: new Map() };
+function examCode(e) {
+  if (!e || !e.id) return '';
+  const pool = [...exams, ...(adminData ? adminData.exams : [])];
+  const ids = [...new Set(pool.map(x => x && x.id).filter(Boolean))].sort();
+  const sig = ids.join('|');
+  if (examCodeCache.sig !== sig) {
+    const map = new Map(), used = new Set();
+    for (const id of ids) {
+      let n = examCodeBase(id);
+      while (used.has(n)) n = (n + 1) % EXAM_CODE_SPACE;
+      used.add(n); map.set(id, examCodeFromNum(n));
+    }
+    examCodeCache = { sig, map };
+  }
+  return examCodeCache.map.get(e.id) || examCodeFromNum(examCodeBase(e.id));
+}
+const examCodeBadge = e => `<span class="code-badge" title="পরীক্ষার কোড">${examCode(e)}</span>`;
+
 function examMatches(e, f) {
   const q = String(f.q || '').trim().toLowerCase();
   if (f.subj && f.subj !== 'সব') {
@@ -875,6 +938,7 @@ function examMatches(e, f) {
   if (f.level && f.level !== 'সব' && examLevel(e) !== f.level) return false;
   if (q && !(String(e.title || '').toLowerCase().includes(q)
     || String(e.desc || '').toLowerCase().includes(q)
+    || examCode(e).toLowerCase().includes(q)
     || examSubjects(e).join(' ').toLowerCase().includes(q))) return false;
   return true;
 }
@@ -885,7 +949,7 @@ function paginate(list, page) {
   const cur = Math.min(Math.max(1, page || 1), pages);
   return { items: list.slice((cur - 1) * size, cur * size), page: cur, pages, size };
 }
-function paginationHTML(total, page, act) {
+function paginationHTML(total, page, act, unit = 'পরীক্ষা') {
   const size = pageSize(), pages = Math.max(1, Math.ceil(total / size));
   if (pages <= 1) return '';
   const nums = [...new Set([1, page - 1, page, page + 1, pages].filter(n => n >= 1 && n <= pages))].sort((a,b)=>a-b);
@@ -899,7 +963,7 @@ function paginationHTML(total, page, act) {
     <button type="button" class="page-btn" data-act="${act}" data-v="${page-1}" ${page<=1?'disabled':''}>আগের</button>
     ${mid}
     <button type="button" class="page-btn" data-act="${act}" data-v="${page+1}" ${page>=pages?'disabled':''}>পরের</button>
-  </nav><p class="hint" style="text-align:center;margin-top:6px">পৃষ্ঠা ${bn(page)} / ${bn(pages)} · মোট ${bn(total)}টি পরীক্ষা</p>`;
+  </nav><p class="hint" style="text-align:center;margin-top:6px">পৃষ্ঠা ${bn(page)} / ${bn(pages)} · মোট ${bn(total)}টি ${unit}</p>`;
 }
 function filterGroup(label, act, options, current) {
   return `<div class="filter-group"><span class="filter-label">${label}</span>
@@ -1061,6 +1125,132 @@ async function errorPopup(err, fallback) {
 }
 const selectionPopup = ({ title, msg, options }) =>
   openPopup({ title, msg, column:true, buttons: options });
+/* ---------- ওয়েবসাইটের নিজের সিলেকশন পিকার ----------
+   ব্রাউজারের ডিফল্ট ড্রপডাউন নয়। উপরে খোঁজা, দরকারে ফিল্টার চিপ,
+   নিচে কমপ্যাক্ট তালিকা। বেছে নেওয়া মান ফেরত আসে, বন্ধ করলে null। */
+function pickerPopup({ title, options, current = '', searchPlaceholder = 'খুঁজুন…', filters = [], allowCustom = false, customLabel = 'নতুন হিসেবে যোগ করুন' }) {
+  return new Promise(resolve => {
+    const prevFocus = document.activeElement;
+    const back = document.createElement('div');
+    back.className = 'modal-back';
+    const state = { q: '', f: {} };
+    filters.forEach(fl => { state.f[fl.key] = 'সব'; });
+    back.innerHTML = `<div class="modal-card wide" role="dialog" aria-modal="true" aria-label="${esc(title)}">
+      <button type="button" class="modal-x" data-pick-close aria-label="বন্ধ করুন">✕</button>
+      <h2 class="modal-title" style="text-align:left">${esc(title)}</h2>
+      <label class="pick-search"><span class="sr">খুঁজুন</span>${icon('search')}
+        <input type="search" data-pick-q placeholder="${esc(searchPlaceholder)}" autocomplete="off"></label>
+      ${filters.length ? `<div class="pick-filters">${filters.map(fl => `
+        <div class="filter-group"><span class="filter-label">${esc(fl.label)}</span>
+        <div class="filter-chips" role="group" aria-label="${esc(fl.label)}">${['সব', ...fl.values].map(v =>
+          `<button type="button" class="chip" aria-pressed="${v === 'সব'}" data-pick-chip="${esc(fl.key)}" data-v="${esc(v)}">${esc(v)}</button>`).join('')}</div></div>`).join('')}</div>` : ''}
+      <p class="pick-count" data-pick-count></p>
+      <div class="pick-list" data-pick-list role="listbox" aria-label="${esc(title)}"></div>
+      <div class="modal-btns"><button type="button" class="btn ghost" data-pick-close>বন্ধ করুন</button></div>
+    </div>`;
+    document.body.appendChild(back);
+    modalOpen = true;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const listEl = back.querySelector('[data-pick-list]');
+    const countEl = back.querySelector('[data-pick-count]');
+    const qEl = back.querySelector('[data-pick-q]');
+    let done = false;
+    const close = value => {
+      if (done) return; done = true;
+      document.removeEventListener('keydown', onKey, true);
+      back.remove();
+      modalOpen = false;
+      document.body.style.overflow = prevOverflow;
+      if (prevFocus && prevFocus.focus) { try { prevFocus.focus(); } catch (_) {} }
+      resolve(value);
+    };
+    const visible = () => options.filter(o => {
+      const q = state.q.trim().toLowerCase();
+      if (q && !(String(o.label).toLowerCase().includes(q)
+        || String(o.sub || '').toLowerCase().includes(q)
+        || String(o.badge || '').toLowerCase().includes(q))) return false;
+      for (const fl of filters) {
+        const want = state.f[fl.key];
+        if (!want || want === 'সব') continue;
+        const have = o.meta ? o.meta[fl.key] : '';
+        if (Array.isArray(have) ? !have.includes(want) : have !== want) return false;
+      }
+      return true;
+    });
+    const draw = () => {
+      const rows = visible();
+      const typed = state.q.trim();
+      const showCustom = allowCustom && typed
+        && !options.some(o => String(o.label).toLowerCase() === typed.toLowerCase());
+      countEl.textContent = bn(rows.length) + 'টি অপশন পাওয়া গেছে';
+      listEl.innerHTML = (showCustom ? `<button type="button" class="pick-row" data-pick-custom>
+          <span class="pick-main"><span class="pick-label">${esc(typed)}</span>
+          <span class="pick-sub">${esc(customLabel)}</span></span>${icon('plus')}</button>` : '')
+        + (rows.length ? rows.map(o => `<button type="button" class="pick-row ${String(o.value) === String(current) ? 'on' : ''}"
+            data-pick-value="${esc(String(o.value))}" role="option" aria-selected="${String(o.value) === String(current)}">
+            ${o.badge ? `<span class="code-badge">${esc(o.badge)}</span>` : ''}
+            <span class="pick-main"><span class="pick-label">${esc(o.label)}</span>
+            ${o.sub ? `<span class="pick-sub">${esc(o.sub)}</span>` : ''}</span>
+            ${icon('check', 'ic pick-check')}</button>`).join('')
+          : (showCustom ? '' : '<div class="pick-empty">কিছু পাওয়া যায়নি। খোঁজা বা ফিল্টার বদলে দেখুন।</div>'));
+    };
+    draw();
+    qEl.addEventListener('input', () => { state.q = qEl.value; draw(); });
+    back.addEventListener('click', ev => {
+      if (ev.target === back || ev.target.closest('[data-pick-close]')) { close(null); return; }
+      const chip = ev.target.closest('[data-pick-chip]');
+      if (chip) {
+        state.f[chip.dataset.pickChip] = chip.dataset.v;
+        back.querySelectorAll(`[data-pick-chip="${chip.dataset.pickChip}"]`).forEach(c =>
+          c.setAttribute('aria-pressed', String(c.dataset.v === chip.dataset.v)));
+        draw(); return;
+      }
+      if (ev.target.closest('[data-pick-custom]')) { close(state.q.trim()); return; }
+      const row = ev.target.closest('[data-pick-value]');
+      if (row) close(row.dataset.pickValue);
+    });
+    const onKey = ev => {
+      if (ev.key === 'Escape') { ev.preventDefault(); close(null); }
+      else if (ev.key === 'Tab') {
+        const focusables = [...back.querySelectorAll('button, input')].filter(el => !el.disabled);
+        if (!focusables.length) return;
+        const first = focusables[0], last = focusables[focusables.length - 1];
+        if (ev.shiftKey && document.activeElement === first) { ev.preventDefault(); last.focus(); }
+        else if (!ev.shiftKey && document.activeElement === last) { ev.preventDefault(); first.focus(); }
+      }
+    };
+    document.addEventListener('keydown', onKey, true);
+    setTimeout(() => qEl.focus(), 60);
+  });
+}
+/* ফর্মের ভেতরে সিলেকশন বাটন। মান লুকানো ঘরে থাকে, তাই FormData আগের মতোই কাজ করে। */
+const customSelectHTML = ({ field, name = '', value = '', label = '', dataAttr = '' }) => `
+  <span class="pick-wrap">
+    <input type="hidden" ${name ? `name="${esc(name)}"` : ''} ${dataAttr} data-pick-input value="${esc(String(value))}">
+    <button type="button" class="pick-trigger" data-act="pickField" data-field="${esc(field)}" aria-haspopup="listbox">
+      <span class="pick-val" data-pick-label>${esc(label || String(value))}</span>${icon('arrow', 'ic pick-chev')}
+    </button>
+  </span>`;
+/* পরীক্ষা বাছাইয়ের অপশন: কোড, বিষয়, ধরন, স্তরসহ */
+const examPickOption = e => ({
+  value: e.id, label: e.title || 'নামহীন পরীক্ষা', badge: examCode(e),
+  sub: [examCode(e), examType(e), examLevel(e), bn((e.questions || []).length) + 'টি প্রশ্ন'].filter(Boolean).join(' · '),
+  meta: {
+    subj: isModelExam(e) ? [...examSubjects(e), 'মডেল টেস্ট'] : examSubjects(e),
+    type: examType(e), level: examLevel(e) || 'সব'
+  }
+});
+const EXAM_PICK_FILTERS = [
+  { key:'subj', label:'বিষয়', values:['বাংলা','English','ICT','সাধারণ জ্ঞান','গণিত','মডেল টেস্ট'] },
+  { key:'type', label:'ধরন', values:['বিষয়ভিত্তিক','মডেল টেস্ট'] },
+  { key:'level', label:'কঠিনের স্তর', values:LEVELS }
+];
+const pickExamPopup = (title, list, current) => pickerPopup({
+  title, current, options: list.map(examPickOption),
+  searchPlaceholder: 'নাম বা কোড দিয়ে খুঁজুন…', filters: EXAM_PICK_FILTERS
+});
+
 async function loginPopup(next) {
   const canRegister = settings.registrationOpen && !settings.maintenanceMode;
   const choice = await selectionPopup({
@@ -1536,6 +1726,7 @@ function card(e) {
     <h3><a href="${BASE}/exam/${e.id}" aria-label="${esc(e.title)} পরীক্ষার বিবরণ">${esc(e.title)}</a></h3>
     <div class="card-badges">
       <span class="tag">${esc(isModelExam(e) ? 'মডেল টেস্ট' : (subs[0] || 'সাধারণ'))}</span>
+      ${examCodeBadge(e)}
       ${level ? `<span class="level-badge">${esc(level)}</span>` : ''}
       ${e.pinEnabled ? `<span class="tag">${icon('lock')} PIN লাগবে</span>` : ''}
       ${st === 'closed' ? '<span class="badge b-closed">শেষ হয়েছে</span>' : ''}
@@ -1646,7 +1837,7 @@ function vHome() {
   <div class="sec home-sec"><div><p class="kicker">খুঁজে বেছে নিন</p><h2>সব পরীক্ষা</h2></div></div>
   <div class="toolbar enter enter-dd" id="exam-list-top">
     <label class="search"><span class="sr">পরীক্ষা খুঁজুন</span>${icon('search')}
-      <input id="hq" type="search" placeholder="পরীক্ষা খুঁজুন…" value="${esc(ui.q)}" autocomplete="off"></label>
+      <input id="hq" type="search" placeholder="নাম বা কোড দিয়ে খুঁজুন…" value="${esc(ui.q)}" autocomplete="off"></label>
     <div class="panel filter-panel">
       ${filterGroup('বিষয়', 'subj', subjects, ui.subj)}
       ${filterGroup('ধরন', 'examType', ['সব','বিষয়ভিত্তিক','মডেল টেস্ট'], ui.type)}
@@ -1701,8 +1892,10 @@ function vDetail(id) {
     <div class="card-top" style="justify-content:flex-start;gap:12px"><span class="card-ico">${icon(e.icon || 'book')}</span><span class="free">ফ্রি</span>${badge(st)}</div>
     <h1 style="margin-top:16px">${esc(e.title)}</h1>
     <p class="muted" style="max-width:640px;font-size:17px">${esc(e.desc || '')}</p>
-    <div class="chips" style="margin-top:16px">${examSubjects(e).map(s =>
-      `<span class="tag">${esc(s)} ${bn(e.questions.filter(q => q.subject === s).length)} টি</span>`).join('')}</div>
+    <div class="chips" style="margin-top:16px;align-items:center">${examSubjects(e).map(s =>
+      `<span class="tag">${esc(s)} ${bn(e.questions.filter(q => q.subject === s).length)} টি</span>`).join('')}
+      <span class="tag">পরীক্ষার কোড</span>${examCodeBadge(e)}
+      <button type="button" class="copy-chip" data-act="copy" data-copy="${examCode(e)}" data-msg="পরীক্ষার কোড কপি হয়েছে" aria-label="পরীক্ষার কোড কপি করুন">${icon('copy')}কোড কপি</button></div>
   </section>
   ${topicsPanel(e)}
   <div class="split enter enter-d" style="margin-top:28px">
@@ -2102,12 +2295,11 @@ function vBoard() {
     <div class="filter-chips" role="group" aria-label="লিডারবোর্ড বেছে নিন">
       <button type="button" class="chip" aria-pressed="${sel === 'all'}" data-act="board" data-v="all">সামগ্রিক</button>
     </div>
-    <label class="f" style="max-width:420px">পরীক্ষাভিত্তিক র‍্যাংকিং
-      <select id="boardsel">
-        <option value="all" ${sel === 'all' ? 'selected' : ''}>সামগ্রিক র‍্যাংকিং</option>
-        ${boardExams.map(e => `<option value="${esc(e.id)}" ${sel === e.id ? 'selected' : ''}>${esc(e.title)}</option>`).join('')}
-      </select>
-    </label>
+    <div class="f" style="max-width:420px;width:100%"><span>পরীক্ষাভিত্তিক র‍্যাংকিং</span>
+      <button type="button" class="pick-trigger" data-act="pickBoard" aria-haspopup="listbox">
+        <span class="pick-val">${esc(sel === 'all' ? 'সামগ্রিক র‍্যাংকিং' : ((boardExams.find(e => e.id === sel) || {}).title || 'পরীক্ষা বেছে নিন'))}</span>${icon('arrow', 'ic pick-chev')}
+      </button>
+    </div>
   </div>
   <div class="panel enter enter-dd" style="padding:8px 18px">${body}</div>
   <p class="hint" style="margin-top:14px">র‍্যাংক হয় গড় শতাংশ অনুযায়ী। কমপক্ষে ${bn(boardMin())}টি পরীক্ষা শেষ করলে সামগ্রিক তালিকায় নাম উঠবে।</p>
@@ -2166,7 +2358,7 @@ function vProfile() {
   <span class="muted" style="font-size:14px">${bn(filtered.length)} টি পরীক্ষা</span></div>
   <div class="toolbar">
     <label class="search"><span class="sr">পরীক্ষা খুঁজুন</span>${icon('search')}
-      <input id="meq" type="search" placeholder="পরীক্ষা খুঁজুন…" value="${esc(ui.meQ)}" autocomplete="off"></label>
+      <input id="meq" type="search" placeholder="নাম বা কোড দিয়ে খুঁজুন…" value="${esc(ui.meQ)}" autocomplete="off"></label>
     <div class="panel filter-panel">
       ${filterGroup('বিষয়', 'meSubj', subjects, ui.meSubj)}
       ${filterGroup('ধরন', 'meType', ['সব','বিষয়ভিত্তিক','মডেল টেস্ট'], ui.meType)}
@@ -2520,7 +2712,7 @@ function vAdmin(section = 'overview') {
       ${recent.length ? `<div class="table-wrap"><table><thead><tr><th>পরীক্ষা</th><th>অবস্থা</th><th class="hide-sm">অংশগ্রহণ</th><th></th></tr></thead><tbody>
       ${recent.map(e => `<tr>
         <td><a href="${BASE}/admin/exam/${e.id}" style="font-weight:600;text-decoration:none">${esc(e.title || 'নামহীন পরীক্ষা')}</a>
-          <div class="muted" style="font-size:13px">${bn((e.questions || []).length)} / ${bn(e.declared || 0)} টি প্রশ্ন${e.pinEnabled ? ' · PIN চালু' : ''}${isSuper() && e.ownerName ? ' · ' + esc(e.ownerName) : ''}</div></td>
+          <div class="muted" style="font-size:13px">${examCode(e)} · ${bn((e.questions || []).length)} / ${bn(e.declared || 0)} টি প্রশ্ন${e.pinEnabled ? ' · PIN চালু' : ''}${isSuper() && e.ownerName ? ' · ' + esc(e.ownerName) : ''}</div></td>
         <td>${badge(state(e))}</td><td class="hide-sm">${bn(attCount(e.id))}</td>
         <td style="text-align:right"><a class="btn sm" href="${BASE}/admin/exam/${e.id}">সম্পাদনা</a></td></tr>`).join('')}
       </tbody></table></div>` : empty('এখনো কোনো পরীক্ষা নেই। "নতুন পরীক্ষা" দিয়ে শুরু করুন।')}
@@ -2539,7 +2731,7 @@ function vAdmin(section = 'overview') {
   ${qbImportPanel()}
   <div class="panel filter-panel" id="admin-exam-list" style="margin-bottom:18px">
     <label class="search"><span class="sr">পরীক্ষা খুঁজুন</span>${icon('search')}
-      <input id="adminq" type="search" placeholder="পরীক্ষা খুঁজুন…" value="${esc(ui.adminQ)}" autocomplete="off"></label>
+      <input id="adminq" type="search" placeholder="নাম বা কোড দিয়ে খুঁজুন…" value="${esc(ui.adminQ)}" autocomplete="off"></label>
     ${filterGroup('বিষয়', 'adminSubj', ['সব','বাংলা','English','ICT','সাধারণ জ্ঞান','গণিত','মডেল টেস্ট'], ui.adminSubj)}
     ${filterGroup('ধরন', 'adminType', ['সব','বিষয়ভিত্তিক','মডেল টেস্ট'], ui.adminType)}
     ${filterGroup('কঠিনের স্তর', 'adminLevel', ['সব', ...LEVELS], ui.adminLevel)}
@@ -2551,7 +2743,7 @@ function vAdmin(section = 'overview') {
     ${apg.items.length ? `<div class="table-wrap"><table><thead><tr><th>পরীক্ষা</th><th>অবস্থা</th><th class="hide-sm">অংশগ্রহণ</th><th></th></tr></thead><tbody>
     ${apg.items.map(e => `<tr>
       <td><a href="${BASE}/admin/exam/${e.id}" style="font-weight:600;text-decoration:none">${esc(e.title || 'নামহীন পরীক্ষা')}</a>
-        <div class="muted" style="font-size:13px">${bn((e.questions || []).length)} টি প্রশ্ন · ${e.minutes ? bn(e.minutes) + ' মিনিট' : 'সময়সীমা নেই'}${examLevel(e) ? ' · ' + esc(examLevel(e)) : ''}${e.pinEnabled ? ' · PIN চালু' : ''}${isSuper() && e.ownerName ? ' · ' + esc(e.ownerName) : ''}</div></td>
+        <div class="muted" style="font-size:13px">${examCode(e)} · ${bn((e.questions || []).length)} টি প্রশ্ন · ${e.minutes ? bn(e.minutes) + ' মিনিট' : 'সময়সীমা নেই'}${examLevel(e) ? ' · ' + esc(examLevel(e)) : ''}${e.pinEnabled ? ' · PIN চালু' : ''}${isSuper() && e.ownerName ? ' · ' + esc(e.ownerName) : ''}</div></td>
       <td>${badge(state(e))}</td><td class="hide-sm">${bn(attCount(e.id))}</td>
       <td style="text-align:right"><div class="row" style="justify-content:flex-end">${e.trashed
         ? `<button class="btn sm" data-act="restore" data-id="${e.id}">ফিরিয়ে আনুন</button>
@@ -2603,7 +2795,9 @@ function vAdmin(section = 'overview') {
       if (ui.statsKeyFor !== selExam.id) qStatsHtml = '<p class="hint">প্রশ্নের হিসাব লোড হচ্ছে…</p>';
       else if (!rows.length) qStatsHtml = empty('এই পরীক্ষায় এখনো কেউ অংশ নেননি।');
       else {
-        qStatsHtml = (selExam.questions||[]).map((q,i) => {
+        const qpg = paginate(selExam.questions||[], ui.statsQPage); ui.statsQPage = qpg.page;
+        const qStart = (qpg.page - 1) * qpg.size;
+        qStatsHtml = qpg.items.map((q,qi) => { const i = qStart + qi;
           let c=0,w=0,b=0;
           rows.forEach(a => {
             const given = (a.answers||{})[q.id];
@@ -2617,7 +2811,7 @@ function vAdmin(section = 'overview') {
               <div class="qstat-bar"><span>ভুল</span><div class="bar-track"><div class="bar-fill bad" style="width:${pc(w)}%"></div></div><span>${bn(pc(w))}% (${bn(w)})</span></div>
               <div class="qstat-bar"><span>ফাঁকা</span><div class="bar-track"><div class="bar-fill blank" style="width:${pc(b)}%"></div></div><span>${bn(pc(b))}% (${bn(b)})</span></div>
             </div></div>`;
-        }).join('');
+        }).join('') + paginationHTML((selExam.questions||[]).length, qpg.page, 'statsQPage', 'প্রশ্ন');
       }
     }
     return shell(`${head('পরিসংখ্যান', isTeacher() ? 'আপনার পরীক্ষাগুলোর হিসাব এক জায়গায়।' : 'পুরো ওয়েবসাইটের হিসাব এক জায়গায়।')}
@@ -2639,13 +2833,16 @@ function vAdmin(section = 'overview') {
   <div class="panel">${subjRows.length ? subjRows.map(([s,n])=>`<div class="stat-bar-row"><span>${esc(s)}</span><div class="bar-track"><div class="bar-fill" style="width:${Math.round(n/maxSubj*100)}%"></div></div><b>${bn(n)} বার</b></div>`).join('') : empty('এখনো কোনো অংশগ্রহণ নেই।')}</div>
   <div class="sec"><div><p class="kicker">পরীক্ষা</p><h2>পরীক্ষাভিত্তিক হিসাব</h2></div></div>
   <div class="panel" style="padding:8px 20px">${examRows.length ? `<div class="table-wrap"><table><thead><tr><th>পরীক্ষা</th><th>অংশগ্রহণ</th><th class="hide-sm">গড় স্কোর</th><th class="hide-sm">পাসের হার</th></tr></thead><tbody>
-    ${examRows.slice(0,50).map(({e,n,avg,pass})=>`<tr><td><b>${esc(e.title||'')}</b><div class="muted" style="font-size:13px">${esc(examType(e))}${examLevel(e)?' · '+esc(examLevel(e)):''}</div></td><td>${bn(n)}</td><td class="hide-sm">${n?num(avg)+'%':'নেই'}</td><td class="hide-sm">${n?bn(pass)+'%':'নেই'}</td></tr>`).join('')}
+    ${examRows.slice(0,50).map(({e,n,avg,pass})=>`<tr><td><b>${esc(e.title||'')}</b> ${examCodeBadge(e)}<div class="muted" style="font-size:13px">${esc(examType(e))}${examLevel(e)?' · '+esc(examLevel(e)):''}</div></td><td>${bn(n)}</td><td class="hide-sm">${n?num(avg)+'%':'নেই'}</td><td class="hide-sm">${n?bn(pass)+'%':'নেই'}</td></tr>`).join('')}
     </tbody></table></div>${examRows.length>50?`<p class="hint" style="margin:10px 0">বেশি অংশগ্রহণের প্রথম ৫০টি পরীক্ষা দেখানো হচ্ছে। মোট ${bn(examRows.length)}টি।</p>`:''}` : empty('কোনো পরীক্ষা নেই।')}</div>
   <div class="sec"><div><p class="kicker">প্রশ্ন</p><h2>প্রশ্নভিত্তিক হিসাব</h2></div></div>
   <div class="panel stack">
-    <label class="f">পরীক্ষা বেছে নিন<select id="statsExamSel">
-      ${allExams.filter(e=>!e.trashed).map(e=>`<option value="${e.id}" ${selExam&&selExam.id===e.id?'selected':''}>${esc(e.title||'নামহীন পরীক্ষা')}</option>`).join('')}
-    </select></label>
+    <div class="f"><span>পরীক্ষা বেছে নিন</span>
+      <button type="button" class="pick-trigger" data-act="pickStatsExam" aria-haspopup="listbox">
+        <span class="pick-val">${esc(selExam ? (selExam.title || 'নামহীন পরীক্ষা') : 'পরীক্ষা বেছে নিন')}</span>
+        ${selExam ? examCodeBadge(selExam) : ''}${icon('arrow', 'ic pick-chev')}
+      </button>
+    </div>
     <div>${qStatsHtml}</div>
   </div>
   <p class="hint" style="margin:12px 4px">হিসাব লোড করা অংশগ্রহণ থেকে তৈরি। অংশগ্রহণ অনেক বেড়ে গেলে এই পাতা খুলতে একটু সময় লাগতে পারে।</p>
@@ -3039,8 +3236,7 @@ function vEditor(id) {
   const st = state(e);
   const missing = e.declared - e.questions.length;
   const link = location.origin + BASE + '/exam/' + e.id;
-  const sel = (list, val) => list.map(([v, l]) =>
-    `<option value="${v}" ${String(v) === String(val) ? 'selected' : ''}>${l}</option>`).join('');
+  const selLabel = (list, val) => { const hit = list.find(([v]) => String(v) === String(val)); return hit ? hit[1] : String(val); };
   const subjList = [...new Set([...SUBJECTS, ...e.questions.map(q => q.subject)])];
   const hintText = missing > 0 ? `আরও ${bn(missing)} টি প্রশ্ন যোগ করলে পরীক্ষা প্রকাশ করা যাবে।`
     : missing < 0 ? `ঘোষিত সংখ্যার চেয়ে ${bn(-missing)} টি বেশি প্রশ্ন আছে। সংখ্যা মিলিয়ে নিন।`
@@ -3063,18 +3259,18 @@ function vEditor(id) {
         <p class="kicker" style="margin:0">ধাপ ১</p><h3>পরীক্ষার তথ্য</h3>
         <label class="f">পরীক্ষার নাম<input name="title" value="${esc(e.title)}" maxlength="120" required placeholder="যেমন: BCS প্রিলিমিনারি মডেল টেস্ট ১"></label>
         <label class="f">সংক্ষিপ্ত বর্ণনা<textarea name="desc" rows="3" maxlength="300" placeholder="কারা দেবেন, কোন বিষয়ে…">${esc(e.desc)}</textarea></label>
-        <label class="f">প্রতীক<select name="icon">${sel(ICONS.map(n => [n, n]), e.icon || 'book')}</select></label>
+        <div class="f"><span>প্রতীক</span>${customSelectHTML({ field:'icon', name:'icon', value:e.icon || 'book', label:e.icon || 'book' })}</div>
         <div class="grid2">
           <label class="f">ঘোষিত প্রশ্ন সংখ্যা<input type="number" name="declared" min="1" max="200" value="${e.declared}"></label>
           <label class="f">সময় (মিনিট, ০ মানে সময়সীমা নেই)<input type="number" name="minutes" min="0" max="300" value="${e.minutes}"></label>
           <label class="f">সঠিক উত্তরের নম্বর<input type="number" name="correctMark" min="0.5" max="10" step="0.5" value="${e.correctMark}"></label>
           <label class="f">পাস নম্বর (%)<input type="number" name="cutPct" min="0" max="100" value="${e.cutPct}"></label>
-          <label class="f">ভুল উত্তরে কাটা হবে<select name="wrongMark">${sel([[0,'কাটা হবে না'],[0.25,'০.২৫ নম্বর'],[0.5,'০.৫ নম্বর'],[1,'১ নম্বর']], e.wrongMark)}</select></label>
-          <label class="f">ফাঁকা প্রশ্নে কাটা হবে<select name="blankMark">${sel([[0,'কাটা হবে না'],[0.5,'০.৫ নম্বর'],[1,'১ নম্বর']], Math.abs(e.blankMark))}</select></label>
+          <div class="f"><span>ভুল উত্তরে কাটা হবে</span>${customSelectHTML({ field:'wrongMark', name:'wrongMark', value:e.wrongMark, label:selLabel([[0,'কাটা হবে না'],[0.25,'০.২৫ নম্বর'],[0.5,'০.৫ নম্বর'],[1,'১ নম্বর']], e.wrongMark) })}</div>
+          <div class="f"><span>ফাঁকা প্রশ্নে কাটা হবে</span>${customSelectHTML({ field:'blankMark', name:'blankMark', value:Math.abs(e.blankMark), label:selLabel([[0,'কাটা হবে না'],[0.5,'০.৫ নম্বর'],[1,'১ নম্বর']], Math.abs(e.blankMark)) })}</div>
           <label class="f">খোলার সময় (ঐচ্ছিক)<input type="datetime-local" name="scheduledAt" value="${localInput(e.scheduledAt)}"></label>
           <label class="f">মেয়াদ শেষ (ঐচ্ছিক)<input type="datetime-local" name="expiresAt" value="${localInput(e.expiresAt)}"></label>
         </div>
-        <label class="f">সঠিক উত্তর কখন দেখাবে<select name="resultMode">${sel([['instant','স্কোরের সঙ্গে সঙ্গেই'],['after','মেয়াদ শেষ হলে']], e.resultMode)}</select></label>
+        <div class="f"><span>সঠিক উত্তর কখন দেখাবে</span>${customSelectHTML({ field:'resultMode', name:'resultMode', value:e.resultMode, label:selLabel([['instant','স্কোরের সঙ্গে সঙ্গেই'],['after','মেয়াদ শেষ হলে']], e.resultMode) })}</div>
         <p class="hint">মিশ্র বিষয়ের সেট বানাতে প্রশ্ন যোগের সময় প্রতিটি প্রশ্নে আলাদা বিষয় লিখুন (গণিত, বাংলা, ICT…)। সেকশন নিজে থেকেই তৈরি হবে। মেয়াদ না দিলে পরীক্ষা সবসময় খোলা থাকবে।</p>
         <div class="row"><button class="btn primary" ${ui.busy ? 'disabled' : ''}>তথ্য সেভ করুন</button></div>
       </form>
@@ -3123,7 +3319,7 @@ function vEditor(id) {
         <section class="stack" style="margin-top:8px;border-top:1px solid var(--line);padding-top:22px">
           <h3>একসাথে অনেক প্রশ্ন পেস্ট করুন</h3>
           <p class="hint" style="margin:0">যেকোনো জায়গা থেকে MCQ কপি করে নিচে পেস্ট করুন। ফরম্যাট ভাঙা থাকলেও প্রশ্ন ও অপশন নিজে থেকে সাজিয়ে দেওয়া হবে। তারপর প্রতিটি প্রশ্নে সঠিক উত্তর বাছাই করে ব্যাখ্যা লিখে যোগ করুন। সঠিক উত্তর ও ব্যাখ্যা প্রার্থী দেখতে পাবেন পরীক্ষা জমা দেওয়ার পরেই।</p>
-          <label class="f">এই প্রশ্নগুলোর বিষয়<input data-bulk-subject list="subj" maxlength="40" value="${esc(ui.bulkSubject || ui.lastSubject)}" placeholder="যেমন: সাধারণ জ্ঞান"></label>
+          <div class="f"><span>এই প্রশ্নগুলোর বিষয়</span>${customSelectHTML({ field:'bulkSubject', value:ui.bulkSubject || ui.lastSubject, label:ui.bulkSubject || ui.lastSubject || 'বিষয় বেছে নিন', dataAttr:'data-bulk-subject' })}</div>
           <label class="f">প্রশ্ন পেস্ট করুন<textarea data-bulk-text rows="9" placeholder="১. বাংলাদেশের রাজধানী কোনটি?&#10;ক) ঢাকা  খ) খুলনা  গ) রাজশাহী  ঘ) সিলেট&#10;উত্তর: ক&#10;ব্যাখ্যা: ঢাকা বাংলাদেশের রাজধানী।">${esc(ui.bulkText)}</textarea></label>
           <details class="bulk-help"><summary>কোন ফরম্যাটে পেস্ট করলে ভালো হবে?</summary>
             <pre>১. প্রশ্নের লেখা?
@@ -3162,8 +3358,7 @@ function vEditor(id) {
 
         <form data-form="addq" class="stack" style="margin-top:8px;border-top:1px solid var(--line);padding-top:22px">
           <h3>${editing ? 'প্রশ্ন সম্পাদনা করুন' : 'নতুন প্রশ্ন যোগ করুন'}</h3>
-          <label class="f">বিষয়<input name="subject" list="subj" required value="${esc(editing ? editing.subject : ui.lastSubject)}" maxlength="40" placeholder="যেমন: গণিত"></label>
-          <datalist id="subj">${subjList.map(s => `<option value="${esc(s)}">`).join('')}</datalist>
+          <div class="f"><span>বিষয়</span>${customSelectHTML({ field:'subject', name:'subject', value:editing ? editing.subject : ui.lastSubject, label:(editing ? editing.subject : ui.lastSubject) || 'বিষয় বেছে নিন' })}</div>
           <label class="f">প্রশ্ন<textarea name="text" rows="2" required maxlength="500">${esc(editing ? editing.text : '')}</textarea></label>
           ${[0,1,2,3].map(i => `<label class="f">${LETTERS[i]} অপশন<input name="o${i}" required maxlength="200" value="${esc(editing ? editing.opts[i] : '')}"></label>`).join('')}
           <fieldset style="border:0;padding:0;margin:0"><legend class="muted" style="font-size:14px;margin-bottom:8px">সঠিক উত্তর</legend>
@@ -3410,8 +3605,6 @@ function render() {
   bindInputs();
 }
 function bindInputs() {
-  const boardsel = $('#boardsel');
-  if (boardsel) boardsel.addEventListener('change', () => { ui.board = boardsel.value; render(); });
   const hq = $('#hq');
   if (hq) hq.addEventListener('input', () => {
     ui.q = hq.value; ui.page = 1;
@@ -3478,9 +3671,6 @@ function bindInputs() {
 }
 
 document.addEventListener('change', async ev => {
-  if (ev.target.id === 'statsExamSel') {
-    ui.statsExam = ev.target.value; ui.statsKey = null; ui.statsKeyFor = ''; render(); return;
-  }
   if (ev.target.id === 'qbImportFile') {
     const file = ev.target.files && ev.target.files[0];
     if (!file || !isSuper()) return;
@@ -3549,6 +3739,7 @@ document.addEventListener('click', async ev => {
     else if (act === 'clearMeFilters') { ui.meQ=''; ui.meSubj='সব'; ui.meType='সব'; ui.meLevel='সব'; ui.mePage=1; render(); }
     else if (act === 'mePage') { ui.mePage = +el.dataset.v; render(); document.getElementById('me-exam-list')?.scrollIntoView({behavior:'smooth',block:'start'}); }
     else if (act === 'homePage') { ui.page = +el.dataset.v; render(); document.getElementById('exam-list-top')?.scrollIntoView({behavior:'smooth',block:'start'}); }
+    else if (act === 'statsQPage') { ui.statsQPage = +el.dataset.v; render(); }
     else if (act === 'adminPage') { ui.adminPage = +el.dataset.v; render(); document.getElementById('admin-exam-list')?.scrollIntoView({behavior:'smooth',block:'start'}); }
     else if (act === 'adminSubj') { ui.adminSubj = el.dataset.v; ui.adminPage=1; render(); }
     else if (act === 'adminType') { ui.adminType = el.dataset.v; ui.adminPage=1; render(); }
@@ -3556,6 +3747,50 @@ document.addEventListener('click', async ev => {
     else if (act === 'adminStatus') { ui.adminStatus = el.dataset.v; ui.trash = ui.adminStatus === 'ট্র্যাশ'; ui.adminPage=1; render(); }
     else if (act === 'clearAdminFilters') { ui.adminQ=''; ui.adminSubj='সব'; ui.adminType='সব'; ui.adminLevel='সব'; ui.adminStatus='সব'; ui.trash=false; ui.adminPage=1; render(); }
     else if (act === 'board') { ui.board = el.dataset.v; render(); }
+    else if (act === 'pickBoard') {
+      const list = exams.filter(e => state(e) === 'live' || state(e) === 'closed');
+      const choice = await pickerPopup({
+        title:'র‍্যাংকিং বেছে নিন', current: ui.board,
+        searchPlaceholder:'নাম বা কোড দিয়ে খুঁজুন…', filters: EXAM_PICK_FILTERS,
+        options:[{ value:'all', label:'সামগ্রিক র‍্যাংকিং', sub:'সব পরীক্ষার গড় অনুযায়ী', meta:{ subj:['সব'], type:'সব', level:'সব' } },
+          ...list.map(examPickOption)]
+      });
+      if (choice !== null) { ui.board = choice; render(); }
+    }
+    else if (act === 'pickStatsExam') {
+      const list = (adminData ? adminData.exams : []).filter(e => !e.trashed);
+      const choice = await pickExamPopup('পরীক্ষা বেছে নিন', list, ui.statsExam);
+      if (choice !== null) { ui.statsExam = choice; ui.statsKey = null; ui.statsKeyFor = ''; ui.statsQPage = 1; render(); }
+    }
+    else if (act === 'pickField') {
+      const wrap = el.closest('.pick-wrap');
+      const input = wrap ? wrap.querySelector('[data-pick-input]') : null;
+      const labelEl = wrap ? wrap.querySelector('[data-pick-label]') : null;
+      const field = el.dataset.field;
+      const subjectOptions = [...new Set([...SUBJECT_NAMES, ...SUBJECTS,
+        ...((ed && ed.questions) || []).map(q => q.subject).filter(Boolean)])];
+      const conf = {
+        icon: { title:'প্রতীক বেছে নিন', options: ICONS.map(n => ({ value:n, label:n, sub:'পরীক্ষার কার্ডে এই প্রতীক দেখাবে' })) },
+        wrongMark: { title:'ভুল উত্তরে কাটা হবে', options: [[0,'কাটা হবে না'],[0.25,'০.২৫ নম্বর'],[0.5,'০.৫ নম্বর'],[1,'১ নম্বর']].map(([v,l]) => ({ value:String(v), label:l })) },
+        blankMark: { title:'ফাঁকা প্রশ্নে কাটা হবে', options: [[0,'কাটা হবে না'],[0.5,'০.৫ নম্বর'],[1,'১ নম্বর']].map(([v,l]) => ({ value:String(v), label:l })) },
+        resultMode: { title:'সঠিক উত্তর কখন দেখাবে', options: [
+          { value:'instant', label:'স্কোরের সঙ্গে সঙ্গেই', sub:'জমা দিলেই সংশোধন ও ব্যাখ্যা দেখা যাবে' },
+          { value:'after', label:'মেয়াদ শেষ হলে', sub:'স্কোর সঙ্গে সঙ্গে, ব্যাখ্যা মেয়াদ শেষে' }] },
+        subject: { title:'বিষয় বেছে নিন', allowCustom:true, customLabel:'নতুন বিষয় হিসেবে যোগ করুন',
+          options: subjectOptions.map(s => ({ value:s, label:s })) },
+        bulkSubject: { title:'এই প্রশ্নগুলোর বিষয়', allowCustom:true, customLabel:'নতুন বিষয় হিসেবে যোগ করুন',
+          options: subjectOptions.map(s => ({ value:s, label:s })) }
+      }[field];
+      if (!conf || !input) return;
+      const choice = await pickerPopup({ ...conf, current: input.value, searchPlaceholder:'খুঁজুন…' });
+      if (choice === null) return;
+      input.value = choice;
+      const hit = conf.options.find(o => String(o.value) === String(choice));
+      if (labelEl) labelEl.textContent = hit ? hit.label : choice;
+      if (field === 'bulkSubject') ui.bulkSubject = choice;
+      if (field === 'subject') ui.lastSubject = choice;
+    }
+
     else if (act === 'authTab') { ui.authTab = el.dataset.v; render(); }
     else if (act === 'adminTab') { ui.adminTab = el.dataset.v; render(); }
     else if (act === 'copy') {
