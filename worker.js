@@ -559,6 +559,18 @@ export default {
         });
       }
 
+      /* ----- দৈনিক ভিজিটর গণনা (ব্যক্তিগত তথ্য নয়) ----- */
+      if (path === '/api/visit' && request.method === 'POST') {
+        await readBody(request);
+        const day = new Intl.DateTimeFormat('en-CA', {
+          timeZone: 'Asia/Dhaka', year: 'numeric', month: '2-digit', day: '2-digit'
+        }).format(Date.now());
+        const doc = await getDoc(env, 'visitorStats/' + day);
+        const count = (Number(doc && doc.count) || 0) + 1;
+        await setDoc(env, 'visitorStats/' + day, { date: day, count, updatedAt: Date.now() });
+        return json(env, request, 200, { ok: true, date: day, count });
+      }
+
       return fail(env, request, 404, 'পাতাটি পাওয়া যায়নি।');
     } catch (err) {
       if (err && err.message === 'too-large') return fail(env, request, 413, 'তথ্য অনেক বড়।');

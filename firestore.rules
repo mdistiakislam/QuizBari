@@ -110,6 +110,13 @@ service cloud.firestore {
       allow create, update, delete: if isSuperAdmin();
     }
 
+    // দৈনিক ভিজিটর হিসাব: শুধু সুপার অ্যাডমিন পড়তে পারবেন।
+    // লেখে Worker (service account), তাই ক্লায়েন্ট লেখা বন্ধ।
+    match /visitorStats/{day} {
+      allow get, list: if isSuperAdmin();
+      allow create, update, delete: if isSuperAdmin();
+    }
+
     // বাকি সব বন্ধ।
     match /{document=**} {
       allow read, write: if false;
