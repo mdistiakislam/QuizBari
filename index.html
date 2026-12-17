@@ -65,12 +65,14 @@ a{color:inherit}
 .ic{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;vertical-align:middle}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .wrap{position:relative;z-index:1;max-width:1120px;margin:0 auto;padding:0 20px}
-.enter{animation:up .65s var(--ease) both}
-.stagger>*{animation:up .65s var(--ease) both}
-.stagger>*:nth-child(2){animation-delay:.07s}.stagger>*:nth-child(3){animation-delay:.14s}.stagger>*:nth-child(4){animation-delay:.21s}.stagger>*:nth-child(5){animation-delay:.28s}
-.enter-d{animation-delay:.1s}
+.enter{animation:up .38s var(--ease) both}
+.stagger>*{animation:up .38s var(--ease) both}
+.stagger>*:nth-child(2){animation-delay:.04s}.stagger>*:nth-child(3){animation-delay:.08s}.stagger>*:nth-child(4){animation-delay:.12s}.stagger>*:nth-child(5){animation-delay:.16s}
+.enter-d{animation-delay:.05s}
 /* অ্যাডমিনে enter অ্যানিমেশন নয়: রিলোড ও হালনাগাদে লেআউট নড়বে না */
 main.admin-page.enter,main.admin-page .enter{animation:none!important}
+/* একই পাতায় আবার render হলে অ্যানিমেশন চলবে না, ঝাঁকুনি হবে না */
+#app.no-anim .enter,#app.no-anim .stagger>*,#app.no-anim .pop{animation:none!important}
 .skel{display:grid;gap:14px;margin-top:28px}
 .skel-bar{border-radius:12px;background:linear-gradient(100deg,var(--surface2) 40%,var(--line) 50%,var(--surface2) 60%);background-size:200% 100%;animation:skel 1.2s ease-in-out infinite}
 .skel-title{height:34px;max-width:320px}.skel-sub{height:16px;max-width:460px}
@@ -79,12 +81,12 @@ main.admin-page.enter,main.admin-page .enter{animation:none!important}
 @keyframes skel{from{background-position:180% 0}to{background-position:-20% 0}}
 .spin{width:34px;height:34px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--accent);animation:spin .8s linear infinite;margin:0 auto}
 @keyframes spin{to{transform:rotate(360deg)}}
-.enter-dd{animation-delay:.18s}
-@keyframes up{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
-.qin{animation:qin .45s var(--ease) both}
-@keyframes qin{from{opacity:0;transform:translateX(16px)}to{opacity:1;transform:none}}
-.pop{animation:pop .5s var(--ease) both}
-@keyframes pop{from{opacity:0;transform:scale(.97) translateY(6px)}to{opacity:1;transform:none}}
+.enter-dd{animation-delay:.1s}
+@keyframes up{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.qin{animation:qin .28s var(--ease) both}
+@keyframes qin{from{opacity:0;transform:translateX(8px)}to{opacity:1;transform:none}}
+.pop{animation:pop .32s var(--ease) both}
+@keyframes pop{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
 
 /* ভাসমান শিক্ষা উপকরণ */
 .float-layer{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:0}
@@ -92,7 +94,7 @@ main.admin-page.enter,main.admin-page .enter{animation:none!important}
 @keyframes rise{from{transform:translate3d(0,0,0) rotate(var(--r0))}to{transform:translate3d(var(--sw),-124vh,0) rotate(var(--r1))}}
 
 /* হেডার */
-header.top{position:sticky;top:0;z-index:30;background:var(--header);backdrop-filter:saturate(1.4) blur(16px);-webkit-backdrop-filter:saturate(1.4) blur(16px);border-bottom:1px solid transparent;transition:border-color .3s,box-shadow .3s,background-color .45s}
+header.top{position:sticky;top:0;z-index:30;background:var(--header);backdrop-filter:saturate(1.3) blur(10px);-webkit-backdrop-filter:saturate(1.3) blur(10px);border-bottom:1px solid transparent;transition:border-color .3s,box-shadow .3s,background-color .45s}
 header.top.scrolled{border-bottom-color:var(--line);box-shadow:0 8px 24px -18px rgba(0,0,0,.25)}
 .bar{display:flex;align-items:center;justify-content:space-between;height:70px;gap:14px}
 .brand{font-weight:700;font-size:19px;text-decoration:none;display:flex;align-items:center;gap:11px;letter-spacing:-.1px}
@@ -224,6 +226,8 @@ label.f{display:grid;gap:8px;font-size:14px;color:var(--muted);font-weight:500}
 .pinbox .pin-label{font-size:13px;color:var(--muted)}
 .pinbox .pin-num{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:26px;font-weight:800;letter-spacing:4px;line-height:1.15;font-variant-numeric:tabular-nums}
 .pinbox .pin-hint{font-size:13px;color:var(--muted)}
+.copy-chip{display:inline-flex;align-items:center;gap:6px;font:inherit;font-size:13px;font-weight:600;color:var(--accent);background:var(--accent-soft);border:1px solid var(--accent-line);border-radius:999px;padding:3px 11px;cursor:pointer;vertical-align:middle}
+.copy-chip .ic{width:14px;height:14px}
 .idbox{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px 18px;border:1px dashed var(--accent);border-radius:var(--radius-sm);font-size:19px;font-weight:600;margin:20px 0;background:var(--accent-soft);font-variant-numeric:tabular-nums}
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:10px;margin-top:16px}
 .stat{padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--surface2);display:grid;gap:1px;align-content:center;transition:transform .3s var(--ease),border-color .3s}
@@ -272,13 +276,13 @@ tbody tr:hover{background:var(--surface2)}
 .legend span.d::before{background:var(--surface3);border-color:transparent}
 .legend span.c::before{background:var(--accent-soft);border-color:var(--accent)}
 .bar-track{height:7px;border-radius:99px;background:var(--surface3);overflow:hidden}
-.bar-fill{height:100%;width:0;background:linear-gradient(90deg,var(--accent),color-mix(in srgb,var(--accent) 60%,#fff));border-radius:99px;transition:width .9s var(--ease)}
+.bar-fill{height:100%;width:0;background:linear-gradient(90deg,var(--accent),color-mix(in srgb,var(--accent) 60%,#fff));border-radius:99px;transition:width .45s var(--ease)}
 .result{position:relative;overflow:hidden}
 .result-grid{display:grid;grid-template-columns:200px minmax(0,1fr);gap:30px;align-items:center}
 .ring{position:relative;width:190px;height:190px;margin:auto}
 .ring svg{width:100%;height:100%;transform:rotate(-90deg)}
 .ring .trk{fill:none;stroke:var(--surface3);stroke-width:10}
-.ring .val{fill:none;stroke:var(--accent);stroke-width:10;stroke-linecap:round;stroke-dasharray:var(--c);stroke-dashoffset:var(--c);transition:stroke-dashoffset 1.2s var(--ease)}
+.ring .val{fill:none;stroke:var(--accent);stroke-width:10;stroke-linecap:round;stroke-dasharray:var(--c);stroke-dashoffset:var(--c);transition:stroke-dashoffset .8s var(--ease)}
 .ring .val.bad{stroke:var(--bad)}
 .ring-center{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
 .ring-center b{font-size:44px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-1px}
@@ -295,7 +299,7 @@ tbody tr:hover{background:var(--surface2)}
 .rev.bad .tag{color:var(--bad);border-color:transparent;background:color-mix(in srgb,var(--bad) 14%,transparent)}
 .ans-row{font-size:15px;color:var(--muted)}
 .ans-row.correct{color:var(--ok);font-weight:600}
-.toast{position:fixed;left:50%;bottom:28px;transform:translate(-50%,28px);opacity:0;background:var(--text);color:var(--bg);padding:13px 22px;border-radius:14px;font-size:15px;transition:.4s var(--ease);pointer-events:none;z-index:60;max-width:90vw;text-align:center;box-shadow:var(--shadow-lg);display:flex;align-items:center;gap:10px}
+.toast{position:fixed;left:50%;bottom:calc(30px + env(safe-area-inset-bottom));transform:translate(-50%,28px);opacity:0;background:var(--text);color:var(--bg);padding:13px 22px;border-radius:14px;font-size:15px;transition:.4s var(--ease);pointer-events:none;z-index:60;max-width:90vw;text-align:center;box-shadow:var(--shadow-lg);display:flex;align-items:center;gap:10px}
 .toast .ic{width:18px;height:18px}
 .toast.show{opacity:1;transform:translate(-50%,0)}
 .foot{position:relative;z-index:1;margin-top:46px;border-top:1px solid var(--accent-line);background:linear-gradient(180deg,color-mix(in srgb,var(--accent) 7%,var(--surface2)),var(--surface2))}
@@ -473,11 +477,11 @@ footer.admin-page{display:none}
 }
 
 /* ---------- পপআপ (অ্যাপের নিজের modal) ---------- */
-.modal-back{position:fixed;inset:0;z-index:90;background:rgba(10,18,15,.55);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;padding:20px;animation:modalFade .25s var(--ease) both}
-.modal-card{background:var(--surface);color:var(--text);border:1px solid var(--line);border-radius:22px;box-shadow:var(--shadow-lg);width:100%;max-width:440px;max-height:calc(100dvh - 40px);overflow:auto;padding:26px;position:relative;animation:modalIn .35s var(--ease) both}
+.modal-back{position:fixed;inset:0;z-index:90;background:rgba(8,14,12,.62);display:flex;align-items:center;justify-content:center;padding:20px;animation:modalFade .18s ease-out both}
+.modal-card{background:var(--surface);color:var(--text);border:1px solid var(--line);border-radius:22px;box-shadow:var(--shadow-lg);width:100%;max-width:440px;max-height:calc(100dvh - 40px);overflow:auto;padding:26px;position:relative;animation:modalIn .22s ease-out both;backface-visibility:hidden}
 .modal-card.wide{max-width:520px}
 @keyframes modalFade{from{opacity:0}to{opacity:1}}
-@keyframes modalIn{from{opacity:0;transform:translateY(18px) scale(.98)}to{opacity:1;transform:none}}
+@keyframes modalIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 .modal-x{position:absolute;top:12px;right:12px;width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:var(--surface2);color:var(--muted);font-size:18px;line-height:1;cursor:pointer;display:grid;place-items:center;z-index:2}
 .modal-x:hover{color:var(--text)}
 .modal-ico{width:52px;height:52px;border-radius:16px;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;margin-bottom:16px}
@@ -498,10 +502,11 @@ footer.admin-page{display:none}
 .modal-input{margin-top:18px}
 .popup-preview{width:100%;max-height:220px;object-fit:cover;border-radius:14px;border:1px solid var(--line);display:block}
 @media (max-width:560px){
-  .modal-back{align-items:flex-end;padding:0}
-  .modal-card{max-width:none;border-radius:24px 24px 0 0;padding:24px 20px calc(20px + env(safe-area-inset-bottom));animation:sheetIn .35s var(--ease) both}
+  /* লেখার পপআপ নিচের ধারে আটকে নয়, বাটন এলাকার একটু উপরে ভাসবে */
+  .modal-back{align-items:flex-end;padding:16px 12px calc(30px + env(safe-area-inset-bottom))}
+  .modal-card{max-width:none;border-radius:24px;padding:24px 20px 20px;max-height:calc(100dvh - 110px);animation:sheetIn .22s ease-out both}
   .modal-img{width:calc(100% + 40px);margin:-24px -20px 18px;border-radius:24px 24px 0 0}
-  @keyframes sheetIn{from{opacity:0;transform:translateY(40px)}to{opacity:1;transform:none}}
+  @keyframes sheetIn{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
 }
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation:none!important;transition:none!important}
@@ -688,7 +693,7 @@ let timer = null, lastH = '', fresh = true, tt = null;
 const ui = { q:'', subj:'সব', confirm:false, board:'all', boardRowsCache:{}, trash:false,
   flashPin:null, next:null, authTab:'login', justRegistered:null, lastSubject:'',
   examId:null, qkey:'', editQid:null, userQ:'', resQ:'', review:{}, busy:false,
-  bulkSubject:'', bulkText:'', bulkParsed:null, showReview:false, adminTab:'login', teacherQ:'' };
+  bulkSubject:'', bulkText:'', bulkParsed:null, showReview:false, adminTab:'login', teacherQ:'', expiredFor:null, submitFailed:false };
 const app = $('#app');
 /* Clean URL routing (hash নয়): GitHub Pages-এ /QuizBari/ subpath,
    নিজের ডোমেইনে root, দুটোতেই চলবে। 404.html এই ফাইলের হুবহু কপি
@@ -719,6 +724,7 @@ const to = r => {
   render();
 };
 const me = () => session;
+const copyUserBtn = username => `<button type="button" class="copy-chip" data-act="copy" data-copy="${esc(username)}" data-msg="ইউজারনেম কপি হয়েছে" aria-label="ইউজারনেম কপি করুন">${icon('copy')}কপি</button>`;
 const getExam = id => exams.find(e => e.id === id) || (adminData ? adminData.exams.find(e => e.id === id) : null);
 const examSubjects = e => [...new Set((e.questions || []).map(q => q.subject))];
 function state(e) {
@@ -1128,7 +1134,7 @@ function shell(inner, page = '', adminSection = '') {
     ${settings.notice ? `<div class="wrap" style="margin-top:16px"><p class="notice">${icon('info')}<span>${esc(settings.notice)}</span></p></div>` : ''}
     ${settings.maintenanceMode && !routePath().startsWith('/admin') ? `<div class="wrap" style="margin-top:16px">${maintenanceNotice()}</div>` : ''}
     ${!WORKER_URL ? `<div class="wrap" style="margin-top:16px"><p class="notice">${icon('alert')}<span><b>সেটআপ চলছে।</b> পরীক্ষা দেওয়ার সার্ভার (Worker) এখনো যুক্ত হয়নি, তাই এখন পরীক্ষা শুরু করা যাবে না। অ্যাডমিন SETUP-BN.md অনুযায়ী সেটআপ শেষ করলে সব চালু হবে।</span></p></div>` : ''}
-    <main class="wrap enter ${adminSection ? 'admin-page' : ''}" id="main">${adminNavigation
+    <main class="wrap ${adminSection ? 'admin-page' : ''}" id="main">${adminNavigation
       ? `<div class="admin-layout">${adminNavigation.side}<div class="admin-content">${inner}</div></div>`
       : inner}</main>
     ${adminNavigation ? adminNavigation.bottom : ''}
@@ -1321,7 +1327,7 @@ function vAuth() {
       <div class="panel auth-card pop">
         <p class="kicker">একটি কাজ বাকি</p>
         <p class="muted" style="margin-top:8px">এই ইউজারনেমেই আপনি লিডারবোর্ডে দেখা যাবেন।</p>
-        <div class="idbox"><span>@${esc(u.username)}</span><button class="btn sm" data-act="copy" data-copy="${esc(u.username)}">কপি</button></div>
+        <div class="idbox"><span>@${esc(u.username)}</span><button class="btn sm" data-act="copy" data-copy="${esc(u.username)}" data-msg="ইউজারনেম কপি হয়েছে">${icon('copy')}কপি</button></div>
         <label class="check"><input type="checkbox" id="savedchk"> আমি ইউজারনেম ও রিকভারি কোড লিখে রেখেছি</label>
         <button class="btn primary block" style="margin-top:16px" data-act="savedOk">এগিয়ে যান ${icon('arrow')}</button>
       </div></section>`);
@@ -1402,7 +1408,7 @@ function vStart(id) {
     <div class="panel auth-card enter enter-d">
       <p class="kicker">আপনি লগইন আছেন</p>
       <h3>${esc(u.name)}</h3>
-      <p class="muted" style="margin-bottom:20px">@${esc(u.username)}</p>
+      <p class="muted" style="margin-bottom:20px">@${esc(u.username)} ${copyUserBtn(u.username)}</p>
       ${prior ? `<p class="notice" style="margin-bottom:18px">${icon('info')}<span>আপনি আগেই এই পরীক্ষায় পয়েন্টের জন্য অংশ নিয়েছেন। এবার অনুশীলন হিসেবে চলবে, পয়েন্ট যোগ হবে না।</span></p>` : ''}
       ${draft ? `<p class="notice" style="margin-bottom:18px">${icon('clock')}<span>আগের অসমাপ্ত উত্তর এই ফোনে আছে। শুরু করলে সেখান থেকেই চলবে, তবে সময় সার্ভারেই হিসাব হবে।</span></p>` : ''}
       <form data-form="start" data-id="${e.id}" class="stack">
@@ -1448,6 +1454,26 @@ function vTake(id) {
   if (!e || !u) { setTimeout(() => to('/exam/' + id), 0); return shell(empty('…')); }
   const d = draftOf(id);
   if (!d || d.username !== u.username) { setTimeout(() => to('/exam/' + id + '/start'), 0); return shell(empty('আগে পরীক্ষা শুরু করুন…')); }
+  if (d.deadline && Date.now() >= d.deadline) {
+    /* সময় শেষ: ফাঁকা পাতা নয়, সংরক্ষিত উত্তর নিজে থেকে জমা হবে */
+    if (ui.expiredFor !== d.attemptId && !ui.busy) {
+      ui.expiredFor = d.attemptId;
+      setTimeout(() => submitNow(true), 0);
+    }
+    const given = Object.keys(d.answers || {}).length;
+    return shell(`<section class="panel narrow" style="margin-top:60px;max-width:520px;margin-left:auto;margin-right:auto;text-align:center">
+      <div class="modal-ico" style="margin:0 auto 16px">${icon('clock')}</div>
+      <p class="kicker" style="justify-content:center">${esc(e.title)}</p>
+      <h2 style="margin-bottom:12px">সময় শেষ হয়ে গেছে</h2>
+      <p class="muted" style="text-align:justify">এই পরীক্ষার নির্ধারিত সময় শেষ। আপনার সংরক্ষিত ${bn(given)}টি উত্তর দিয়ে ফলাফল তৈরি করা হচ্ছে। একটু অপেক্ষা করুন, ফলাফলের পাতায় নিজে থেকেই নিয়ে যাওয়া হবে।</p>
+      ${ui.submitFailed ? '<p class="notice" style="margin-top:16px;text-align:left">' + icon('alert') + '<span>জমা দেওয়া যায়নি। ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন, উত্তর এই ফোনেই সংরক্ষিত আছে।</span></p>' : ''}
+      <div class="row" style="margin-top:22px;justify-content:center">
+        <button type="button" class="btn primary" data-act="retrySubmit" ${ui.busy ? 'disabled' : ''}>${ui.busy ? 'জমা হচ্ছে…' : 'ফলাফল দেখুন'}</button>
+        <a class="btn" href="${BASE}/exam/${e.id}/start">আবার অনুশীলন করুন</a>
+        <a class="btn ghost" href="${BASE}/">হোমে যান</a>
+      </div>
+    </section>`);
+  }
   setMeta(`${e.title} | QuizBari`); setRobots(true);
   const total = e.questions.length;
   d.idx = Math.min(Math.max(0, d.idx || 0), total - 1);
@@ -1507,7 +1533,7 @@ async function submitNow(auto) {
     });
     if (res.user) { session = { ...session, ...res.user }; localStorage.setItem('qb_session', JSON.stringify(session)); }
     clearDraft(m[1]);
-    ui.confirm = false; ui.busy = false; myAttempts = null;
+    ui.confirm = false; ui.busy = false; ui.submitFailed = false; ui.expiredFor = null; myAttempts = null;
     to('/result/' + res.attemptId);
     loadPublic();
     const choice = await successPopup({
@@ -1528,8 +1554,10 @@ async function submitNow(auto) {
   } catch (err) {
     console.error(err);
     ui.busy = false;
+    ui.submitFailed = true;
+    ui.expiredFor = null;
     render();
-    await errorPopup(err, 'উত্তর জমা দেওয়া যায়নি। ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।');
+    if (!auto) await errorPopup(err, 'উত্তর জমা দেওয়া যায়নি। ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।');
   }
 }
 
@@ -1579,7 +1607,8 @@ function vResult(attemptId) {
       <a class="btn" href="${BASE}/board">${icon('trophy')}লিডারবোর্ড দেখুন</a>
       <a class="btn ghost" href="${BASE}/exam/${e.id}">পরীক্ষার পাতায় ফিরুন</a>
     </div>
-    <p class="hint" style="margin-top:14px">সঠিক ${bn(a.correct)}টি · ভুল ${bn(a.wrong)}টি · ফাঁকা ${bn(a.blank)}টি${a.rank ? ` · এই পরীক্ষায় আপনার র‍্যাংক ${bn(a.rank)}` : ''}। সংশোধনে প্রতিটি প্রশ্নের সঠিক উত্তর ও ব্যাখ্যা দেখতে পাবেন${e.resultMode === 'after' ? ' (মেয়াদ শেষ হওয়ার পর)' : ''}।</p>
+    ${me() ? `<p class="hint" style="margin-top:14px">আপনার ইউজারনেম @${esc(me().username)} ${copyUserBtn(me().username)}</p>` : ''}
+      <p class="hint" style="margin-top:8px">সঠিক ${bn(a.correct)}টি · ভুল ${bn(a.wrong)}টি · ফাঁকা ${bn(a.blank)}টি${a.rank ? ` · এই পরীক্ষায় আপনার র‍্যাংক ${bn(a.rank)}` : ''}। সংশোধনে প্রতিটি প্রশ্নের সঠিক উত্তর ও ব্যাখ্যা দেখতে পাবেন${e.resultMode === 'after' ? ' (মেয়াদ শেষ হওয়ার পর)' : ''}।</p>
   </section>
   <div class="sec" id="correction"><div><p class="kicker">সংশোধন</p><h2>কোন উত্তর কেমন হলো</h2></div></div>
   <section class="panel enter">
@@ -1688,7 +1717,7 @@ function vProfile() {
   return shell(`
   <div class="sec enter" style="margin-top:48px">
     <div class="row" style="gap:16px"><span class="avatar" style="width:56px;height:56px;font-size:20px">${initial(u.name)}</span>
-      <div><h1 style="font-size:clamp(24px,3vw,30px)">${esc(u.name)}</h1><span class="muted">@${esc(u.username)}</span></div></div>
+      <div><h1 style="font-size:clamp(24px,3vw,30px)">${esc(u.name)}</h1><span class="muted">@${esc(u.username)}</span> ${copyUserBtn(u.username)}</div></div>
     <button class="btn ghost sm" data-act="logout">${icon('logout')}লগআউট</button>
   </div>
   <div class="stats enter enter-d" style="margin-top:0">${stat('পরীক্ষা', bn(count))}${stat('গড় শতাংশ', num(avg) + '%')}${stat('মোট নম্বর', num(total))}</div>
@@ -2662,6 +2691,7 @@ function render() {
     console.error(err);
     out = shell(empty('কিছু একটা সমস্যা হয়েছে। পাতাটি আবার খুলুন।'));
   }
+  app.classList.toggle('no-anim', !fresh);
   app.innerHTML = out;
   if (!/^\/(take|result|me|login|admin|exam\/[\w-]+\/start)/.test(h)) setRobots(false);
   animateIn();
@@ -2826,6 +2856,7 @@ document.addEventListener('click', async ev => {
       });
       if (ok) submitNow(false);
     }
+    else if (act === 'retrySubmit') { ui.submitFailed = false; submitNow(true); }
     else if (act === 'startGate') { await loginPopup('/exam/' + id + '/start'); }
     else if (act === 'loginGate') { await loginPopup(el.dataset.next || '/me'); }
     else if (act === 'howToStart') { await howToStartPopup(); }

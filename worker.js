@@ -426,9 +426,10 @@ export default {
         const keyDoc = await getDoc(env, 'answerKeys/' + attempt.examId);
         if (!exam || !keyDoc) return fail(env, request, 404, 'পরীক্ষাটি পাওয়া যায়নি।');
         const now = Date.now();
-        if (exam.minutes && now > attempt.startedAt + exam.minutes * 60000 + 60000) {
-          return fail(env, request, 403, 'সময় শেষ হয়ে গেছে। উত্তর আর গ্রহণ করা যাচ্ছে না।');
-        }
+        /* সময় শেষের পর জমা এলেও সংরক্ষিত উত্তর দিয়েই ফলাফল তৈরি হবে।
+           প্রার্থী ফাঁকা পাতা বা এররে আটকে থাকবে না। দেরি হলে চিহ্ন থাকে,
+           আর সময়ের হিসাব নির্ধারিত সীমার বেশি ধরা হয় না। */
+        const late = !!(exam.minutes && now > attempt.startedAt + exam.minutes * 60000 + 60000);
         const answersIn = (body.answers && typeof body.answers === 'object' && !Array.isArray(body.answers)) ? body.answers : {};
         const questions = Array.isArray(exam.questions) ? exam.questions : [];
         const answers = {};
@@ -454,8 +455,9 @@ export default {
         const pct = max ? r1(score / max * 100) : 0;
         const result = {
           ...attempt, examOwnerUid: exam.ownerUid || attempt.examOwnerUid || SUPER_ADMIN_UID,
-          status: 'submitted', submittedAt: now,
-          secs: Math.max(0, Math.round((now - attempt.startedAt) / 1000)),
+          status: 'submitted', submittedAt: now, late,
+          secs: Math.max(0, Math.min(exam.minutes ? exam.minutes * 60 : Infinity,
+            Math.round((now - attempt.startedAt) / 1000))),
           answers, correct, wrong, blank, score, max, pct, perSubject: per
         };
         await setDoc(env, 'attempts/' + attemptId, result);
