@@ -209,6 +209,11 @@ label.f{display:grid;gap:8px;font-size:14px;color:var(--muted);font-weight:500}
 .b-draft{color:var(--warn)}
 .notice{padding:15px 18px;border-radius:var(--radius-sm);background:var(--surface2);border:1px solid var(--line);font-size:15px;line-height:1.65;display:flex;gap:12px;align-items:flex-start}
 .notice .ic{width:19px;height:19px;color:var(--accent);margin-top:3px}
+.pinbox{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 14px;margin-top:16px;border:1px dashed var(--accent);border-radius:var(--radius-sm);background:var(--accent-soft)}
+.pinbox .pin-main{display:grid;gap:2px}
+.pinbox .pin-label{font-size:13px;color:var(--muted)}
+.pinbox .pin-num{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:26px;font-weight:800;letter-spacing:4px;line-height:1.15;font-variant-numeric:tabular-nums}
+.pinbox .pin-hint{font-size:13px;color:var(--muted)}
 .idbox{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px 18px;border:1px dashed var(--accent);border-radius:var(--radius-sm);font-size:19px;font-weight:600;margin:20px 0;background:var(--accent-soft);font-variant-numeric:tabular-nums}
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:10px;margin-top:16px}
 .stat{padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--surface2);display:grid;gap:1px;align-content:center;transition:transform .3s var(--ease),border-color .3s}
@@ -514,6 +519,7 @@ footer.admin-page{display:none}
   <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></symbol>
   <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></symbol>
   <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></symbol>
   <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4.5" y="10.5" width="15" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></symbol>
   <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></symbol>
   <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></symbol>
@@ -839,7 +845,7 @@ async function howToStartPopup() {
     html:`<ol class="guide-steps">
       <li><b>${bn(1)}</b><span>নিজের নাম আর পছন্দের একটি ইউজারনেম দিন। ইউজারনেম না লিখলে নাম থেকে একটি সাজিয়ে দেওয়া হবে।</span></li>
       <li><b>${bn(2)}</b><span>চার থেকে ছয় সংখ্যার একটি রিকভারি কোড বেছে নিন। ইউজারনেম আর কোডটি কোথাও লিখে রাখুন। পরে ফিরে আসতে এই দুটি লাগবে।</span></li>
-      <li><b>${bn(3)}</b><span>পছন্দের পরীক্ষাটি বেছে নিন। পরীক্ষায় PIN থাকলে শিক্ষকের দেওয়া PIN টি বসান।</span></li>
+      <li><b>${bn(3)}</b><span>পছন্দের পরীক্ষাটি বেছে নিন। পরীক্ষায় PIN থাকলে পরীক্ষার পাতায় নিয়মাবলীর নিচে PIN দেওয়া থাকবে, কপি করে বসান।</span></li>
       <li><b>${bn(4)}</b><span>প্রশ্নের উত্তর দিয়ে শেষে জমা দিন। সময় থাকলে টাইমার দেখতে পাবেন।</span></li>
       <li><b>${bn(5)}</b><span>জমা দেওয়ার পরেই স্কোর দেখতে পাবেন। কোনটা ভুল হলো, সঠিক উত্তর আর ব্যাখ্যাও দেখতে পারবেন।</span></li>
     </ol>`,
@@ -1193,13 +1199,16 @@ function vDetail(id) {
       : `<button type="button" class="btn primary block" data-act="startGate" data-id="${e.id}">পরীক্ষা শুরু করুন ${icon('arrow')}</button>`;
   if (st === 'scheduled') cta = `<p class="notice">${icon('clock')}<span>এই পরীক্ষা ${bn(fmtDate(e.scheduledAt))} তারিখে খুলবে।</span></p>`;
   if (st === 'closed') cta = `<p class="notice">${icon('info')}<span>এই পরীক্ষার মেয়াদ শেষ হয়েছে। ফলাফল ও লিডারবোর্ড এখনো দেখা যাবে।</span></p>`;
+  const examPin = e.pinEnabled && CODE.test(String(e.examPin || '')) ? String(e.examPin) : '';
   const rules = [
     `মোট ${bn((e.questions || []).length)} টি প্রশ্ন${e.minutes ? `, সময় ${bn(e.minutes)} মিনিট` : ', সময়সীমা নেই'}।`,
     `সঠিক উত্তরে +${num(e.correctMark)} নম্বর, ভুল উত্তরে −${num(e.wrongMark)} নম্বর কাটা হবে।`,
     e.blankMark ? `ফাঁকা প্রশ্নে ${num(Math.abs(e.blankMark))} নম্বর কাটা হবে।` : 'ফাঁকা প্রশ্নে কোনো নম্বর কাটা হবে না।',
     `পাস নম্বর ${bn(e.cutPct)}%। স্কোর কখনো শূন্যের নিচে যাবে না।`,
     'একবারই পয়েন্টের জন্য পরীক্ষা দেওয়া যাবে। পরে আবার দিলে অনুশীলন হিসেবে চলবে।',
-    e.pinEnabled ? 'এই পরীক্ষায় Exam PIN লাগবে। PIN শিক্ষক/অ্যাডমিনের কাছ থেকে নিন।' : 'এই পরীক্ষা সবার জন্য খোলা, PIN লাগবে না।',
+    e.pinEnabled
+      ? (examPin ? 'এই পরীক্ষায় Exam PIN লাগবে। নিচে PIN দেওয়া আছে, কপি করে পরীক্ষা শুরুর ঘরে বসান।' : 'এই পরীক্ষায় Exam PIN লাগবে। PIN শিক্ষকের কাছ থেকে নিন।')
+      : 'এই পরীক্ষা সবার জন্য খোলা, PIN লাগবে না।',
     e.expiresAt ? `মেয়াদ শেষ: ${bn(fmtDate(e.expiresAt))}` : 'এই পরীক্ষার কোনো মেয়াদ শেষ নেই।'
   ];
   return shell(`
@@ -1214,6 +1223,14 @@ function vDetail(id) {
     <section class="panel">
       <p class="kicker">পরীক্ষার নিয়ম</p>
       <ul class="list">${rules.map(r => `<li>${icon('check')}<span>${esc(r)}</span></li>`).join('')}</ul>
+      ${examPin ? `<div class="pinbox">
+        <div class="pin-main">
+          <span class="pin-label">পরীক্ষার PIN</span>
+          <b class="pin-num">${esc(examPin)}</b>
+          <span class="pin-hint">PIN-টি কপি করে পরীক্ষা শুরুর ঘরে বসান।</span>
+        </div>
+        <button type="button" class="btn sm" data-act="copy" data-copy="${esc(examPin)}" data-msg="PIN কপি হয়েছে">${icon('copy')}কপি করুন</button>
+      </div>` : ''}
       ${e.resultMode === 'after' ? `<p class="notice" style="margin-top:22px">${icon('info')}<span>সঠিক উত্তর ও ব্যাখ্যা মেয়াদ শেষ হলে দেখা যাবে। স্কোর সঙ্গে সঙ্গেই পাবেন।</span></p>` : ''}
     </section>
     <aside class="panel stack">
@@ -1328,7 +1345,17 @@ function vStart(id) {
       ${prior ? `<p class="notice" style="margin-bottom:18px">${icon('info')}<span>আপনি আগেই এই পরীক্ষায় পয়েন্টের জন্য অংশ নিয়েছেন। এবার অনুশীলন হিসেবে চলবে, পয়েন্ট যোগ হবে না।</span></p>` : ''}
       ${draft ? `<p class="notice" style="margin-bottom:18px">${icon('clock')}<span>আগের অসমাপ্ত উত্তর এই ফোনে আছে। শুরু করলে সেখান থেকেই চলবে, তবে সময় সার্ভারেই হিসাব হবে।</span></p>` : ''}
       <form data-form="start" data-id="${e.id}" class="stack">
-        ${e.pinEnabled ? `<label class="f">Exam PIN<input name="pin" inputmode="numeric" maxlength="6" autocomplete="off" required placeholder="শিক্ষকের দেওয়া PIN"></label>` : ''}
+        ${e.pinEnabled ? (() => { const sp = CODE.test(String(e.examPin || '')) ? String(e.examPin) : ''; return `<div class="stack" style="gap:8px">
+          <label class="f">Exam PIN<input name="pin" inputmode="numeric" maxlength="6" autocomplete="off" required placeholder="${sp ? 'পরীক্ষার পাতায় দেওয়া PIN বসান' : 'শিক্ষকের দেওয়া PIN'}"></label>
+          ${sp ? `<div class="pinbox" style="margin-top:0">
+            <div class="pin-main">
+              <span class="pin-label">পরীক্ষার PIN</span>
+              <b class="pin-num">${esc(sp)}</b>
+              <span class="pin-hint">PIN-টি কপি করে উপরের ঘরে বসান।</span>
+            </div>
+            <button type="button" class="btn sm" data-act="copy" data-copy="${esc(sp)}" data-msg="PIN কপি হয়েছে">${icon('copy')}কপি করুন</button>
+          </div>` : '<p class="hint" style="margin:0">PIN শিক্ষকের কাছ থেকে নিয়ে উপরের ঘরে বসান।</p>'}
+        </div>`; })() : ''}
         <button class="btn primary block" ${ui.busy ? 'disabled' : ''}>পরীক্ষা শুরু করুন ${icon('arrow')}</button>
         <button type="button" class="btn ghost block" data-act="logout">${icon('logout')}অন্য কেউ হলে বের হন</button>
       </form>
@@ -2092,7 +2119,7 @@ function blankExam() {
   return { id: uid('e'), title:'', desc:'', icon:'book', minutes:0,
     correctMark: settings.defaultCorrectMark, wrongMark: settings.defaultWrongMark,
     blankMark: settings.defaultBlankMark, cutPct: settings.defaultCutPct, declared:10, published:false, trashed:false, scheduledAt:null,
-    expiresAt:null, resultMode:'instant', pinEnabled:false, _pinHash:null, _pinSalt:null,
+    expiresAt:null, resultMode:'instant', pinEnabled:false, examPin:null, _pinHash:null, _pinSalt:null,
     ownerUid: adminUser ? adminUser.uid : '', ownerName: ownerNameNow(),
     createdAt: Date.now(), questions: [] };
 }
@@ -2145,6 +2172,7 @@ async function saveExam(publish) {
       published: !!ed.published, trashed: !!ed.trashed,
       scheduledAt: ed.scheduledAt || null, expiresAt: ed.expiresAt || null,
       resultMode: ed.resultMode || 'instant', pinEnabled: !!ed.pinEnabled,
+      examPin: ed.pinEnabled && CODE.test(String(ed.examPin || '')) ? String(ed.examPin) : null,
       questionCount: ed.questions.length, subjects,
       ownerUid: ed.ownerUid || adminUser.uid,
       ownerName: ed.ownerName || ownerNameNow(),
@@ -2219,7 +2247,7 @@ function vEditor(id) {
     : missing < 0 ? `ঘোষিত সংখ্যার চেয়ে ${bn(-missing)} টি বেশি প্রশ্ন আছে। সংখ্যা মিলিয়ে নিন।`
     : 'প্রশ্নের সংখ্যা ঘোষিত সংখ্যার সঙ্গে মিলেছে।';
   const editing = ui.editQid ? e.questions.find(q => q.id === ui.editQid) : null;
-  const shareMsg = `${e.title}\nসম্পূর্ণ ফ্রি MCQ পরীক্ষা দিন: ${link}${ui.flashPin ? `\nExam PIN: ${ui.flashPin}` : ''}`;
+  const shareMsg = `${e.title}\nসম্পূর্ণ ফ্রি MCQ পরীক্ষা দিন: ${link}${e.pinEnabled && CODE.test(String(e.examPin || '')) ? `\nExam PIN: ${e.examPin}` : ''}`;
   return shell(`
   <div class="sec enter" style="margin-top:44px">
     <div><a class="muted" href="${BASE}/admin/exams" style="font-size:14px;text-decoration:none">← সব পরীক্ষায় ফিরুন</a>
@@ -2255,16 +2283,23 @@ function vEditor(id) {
       <section class="panel stack">
         <p class="kicker" style="margin:0">ধাপ ২</p><h3>প্রবেশ নিয়ন্ত্রণ (Exam PIN)</h3>
         <p class="muted" style="margin:0">Exam PIN ${e.pinEnabled
-          ? 'চালু আছে। যাঁরা PIN জানেন শুধু তাঁরাই পরীক্ষা দিতে পারবেন। PIN কোথাও লেখা থাকে না। শুধু তার hash থাকে, তাই হারালে নতুন PIN বসাতে হবে।'
-          : 'বন্ধ আছে। যে কেউ পরীক্ষা দিতে পারবেন।'}</p>
+          ? 'চালু আছে। এই PIN পরীক্ষার পাতায় নিয়মাবলীর নিচে বড় করে দেখাবে, প্রার্থী কপি করে পরীক্ষা শুরুর ঘরে বসাবেন।' + (CODE.test(String(e.examPin || '')) ? '' : ' আগের PIN পাতায় দেখানোর মতো করে সেভ করা নেই, নতুন PIN বসিয়ে সেভ করুন।')
+          : 'বন্ধ আছে। যে কেউ পরীক্ষা দিতে পারবেন। PIN চালু করলে তা পরীক্ষার পাতায় নিয়মাবলীর নিচে বড় করে দেখাবে।'}</p>
+        ${e.pinEnabled && CODE.test(String(e.examPin || '')) ? `<div class="pinbox" style="margin-top:0">
+          <div class="pin-main">
+            <span class="pin-label">পরীক্ষার পাতায় দেখানো PIN</span>
+            <b class="pin-num">${esc(String(e.examPin))}</b>
+          </div>
+          <button type="button" class="btn sm" data-act="copy" data-copy="${esc(String(e.examPin))}" data-msg="PIN কপি হয়েছে">${icon('copy')}কপি করুন</button>
+        </div>` : ''}
         <form data-form="pin" class="row" style="align-items:flex-end">
           <label class="f" style="flex:1;min-width:160px">নতুন PIN (৪ থেকে ৬ সংখ্যা, ফাঁকা রাখলে নিজে তৈরি হবে)
             <input name="pin" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="যেমন 4821"></label>
           <button class="btn sm" ${ui.busy ? 'disabled' : ''}>${e.pinEnabled ? 'PIN বদলান' : 'PIN চালু করুন'}</button>
           ${e.pinEnabled ? `<button type="button" class="btn sm ghost" data-act="pinOff">PIN বন্ধ করুন</button>` : ''}
         </form>
-        ${ui.flashPin ? `<div class="flash pop"><span>নতুন PIN। এটি এখন একবারই দেখানো হচ্ছে, লিখে রাখুন। পরীক্ষা সেভ/প্রকাশ করলেই PIN কার্যকর হবে।</span>
-          <span class="row"><b>${esc(ui.flashPin)}</b><button class="btn sm" data-act="copy" data-copy="${esc(ui.flashPin)}">কপি</button></span></div>` : ''}
+        ${ui.flashPin ? `<div class="flash pop"><span>নতুন PIN তৈরি হয়েছে। পরীক্ষা সেভ/প্রকাশ করলেই এটি কার্যকর হবে এবং পরীক্ষার পাতায় নিয়মাবলীর নিচে বড় করে দেখাবে।</span>
+          <span class="row"><b>${esc(ui.flashPin)}</b><button class="btn sm" data-act="copy" data-copy="${esc(ui.flashPin)}" data-msg="PIN কপি হয়েছে">${icon('copy')}কপি করুন</button></span></div>` : ''}
       </section>
 
       <section class="panel stack">
@@ -2349,7 +2384,7 @@ function vEditor(id) {
         ${e.published ? `<label class="f">পরীক্ষার লিংক<input readonly value="${esc(link)}" onclick="this.select()"></label>
           <div class="row"><button class="btn sm" data-act="copy" data-copy="${esc(link)}">লিংক কপি</button>
           <button class="btn sm ghost" data-act="copy" data-copy="${esc(shareMsg)}">শেয়ার বার্তা কপি</button></div>
-          <p class="hint">PIN চালু থাকলে PIN আলাদা করে পাঠাবেন, পাবলিক পোস্টে নয়।</p>`
+          <p class="hint">PIN চালু থাকলে তা পরীক্ষার পাতায় নিয়মাবলীর নিচে দেখাবে, প্রার্থী সেখান থেকে কপি করে বসাবেন।</p>`
         : `<p class="hint">পরীক্ষা প্রকাশ হলে এখানে শেয়ার করার লিংক পাওয়া যাবে।</p>`}
       </section>
       <section class="panel stack">
@@ -2669,7 +2704,7 @@ document.addEventListener('click', async ev => {
     else if (act === 'adminTab') { ui.adminTab = el.dataset.v; render(); }
     else if (act === 'copy') {
       await navigator.clipboard.writeText(el.dataset.copy || '');
-      toast('কপি হয়েছে', 'check');
+      toast(el.dataset.msg || 'কপি হয়েছে', 'check');
     } else if (act === 'savedOk') {
       if (!$('#savedchk') || !$('#savedchk').checked) { toast('আগে নিশ্চিত করুন যে আইডি ও কোড লিখে রেখেছেন', 'alert'); return; }
       ui.justRegistered = null;
@@ -2744,7 +2779,7 @@ document.addEventListener('click', async ev => {
     else if (act === 'pinOff') {
       const ok = await confirmPopup({ title:'Exam PIN বন্ধ করবেন?', msg:'PIN বন্ধ করলে লিংক পেলেই যে কেউ পরীক্ষা দিতে পারবে। কার্যকর করতে সেভ করতে হবে।', okText:'PIN বন্ধ করুন', cancelText:'থাক', iconName:'lock' });
       if (!ok) return;
-      ed.pinEnabled = false; ed._pinHash = null; ed._pinSalt = null; ui.flashPin = null;
+      ed.pinEnabled = false; ed.examPin = null; ed._pinHash = null; ed._pinSalt = null; ui.flashPin = null;
       toast('PIN বন্ধ করা হয়েছে। কার্যকর করতে সেভ করুন।', 'check'); render();
     } else if (act === 'editq') { ui.editQid = el.dataset.qid; render(); scrollTo(0, document.body.scrollHeight); }
     else if (act === 'cancelEditq') { ui.editQid = null; render(); }
@@ -2844,7 +2879,7 @@ document.addEventListener('click', async ev => {
       batch.set(doc(db, 'exams', newId), {
         ...Object.fromEntries(Object.entries(src).filter(([k])=>k!=='id')), title: (src.title || 'পরীক্ষা') + ' (কপি)',
         ownerUid: adminUser.uid, ownerName: ownerNameNow(),
-        published: false, trashed: false, pinEnabled: false,
+        published: false, trashed: false, pinEnabled: false, examPin: null,
         createdAt: Date.now(), updatedAt: Date.now()
       });
       batch.set(doc(db, 'answerKeys', newId), {
@@ -3025,7 +3060,8 @@ document.addEventListener('submit', async ev => {
       if (!CODE.test(pin)) { toast('PIN ৪ থেকে ৬ সংখ্যার হতে হবে।', 'alert'); return; }
       const salt = randHex(16);
       ed._pinSalt = salt;
-      ed._pinHash = await hashSecret(pin, salt); // plain PIN কোথাও সেভ হয় না
+      ed._pinHash = await hashSecret(pin, salt);
+      ed.examPin = pin; // সেভ হলে পরীক্ষার পাতায় নিয়মাবলীর নিচে দেখাবে
       ed.pinEnabled = true;
       ui.flashPin = pin;
       toast('নতুন PIN তৈরি হয়েছে। সেভ/প্রকাশ করলেই কার্যকর হবে।', 'check');

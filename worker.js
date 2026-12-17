@@ -30,7 +30,7 @@ const cleanId = v => (isStr(v, 80) && /^[A-Za-z0-9_.-]+$/.test(v)) ? v : null;
 async function sha256Hex(text) {
   return hex(await crypto.subtle.digest('SHA-256', enc.encode(String(text))));
 }
-/* রিকভারি কোড / Exam PIN: saltসহ PBKDF2 hash। plain কখনো সংরক্ষণ হয় না। */
+/* রিকভারি কোড: saltসহ PBKDF2 hash, plain সংরক্ষণ হয় না। Exam PIN পরীক্ষার পাতায় দেখানো হয়, তাই plain examPin মিললেও চলবে, আগের hash মিললেও চলবে। */
 async function hashSecret(secret, saltHex) {
   const key = await crypto.subtle.importKey('raw', enc.encode(String(secret)), 'PBKDF2', false, ['deriveBits']);
   const bits = await crypto.subtle.deriveBits(
@@ -373,8 +373,11 @@ export default {
           if (blocked) return fail(env, request, 429, `অনেকবার ভুল PIN দেওয়া হয়েছে। ${blocked} মিনিট পরে চেষ্টা করুন।`);
           const pin = String(body.pin || '');
           const keyDoc = await getDoc(env, 'answerKeys/' + examId);
-          const okPin = CODE.test(pin) && keyDoc && keyDoc.pinHash &&
+          const okPlain = CODE.test(pin) && CODE.test(String(exam.examPin || '')) &&
+            timingSafeEqual(pin, String(exam.examPin));
+          const okHash = CODE.test(pin) && keyDoc && keyDoc.pinHash &&
             timingSafeEqual(await hashSecret(pin, keyDoc.pinSalt || ''), keyDoc.pinHash);
+          const okPin = okPlain || okHash;
           if (!okPin) {
             await rateFail(env, key);
             return fail(env, request, 401, 'Exam PIN মিলছে না।');
