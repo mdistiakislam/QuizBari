@@ -380,6 +380,49 @@ tbody tr:hover{background:var(--surface2)}
   .foot-bottom .wrap{justify-content:center;text-align:center}
 }
 
+
+/* ---------- অ্যাডমিন ড্যাশবোর্ড: মতামত ধাঁচের মেনু ---------- */
+.admin-layout{display:grid;grid-template-columns:224px minmax(0,1fr);gap:26px;align-items:start;margin-top:34px}
+.admin-side{position:sticky;top:84px;max-height:calc(100dvh - 104px);overflow-y:auto;scrollbar-width:none;background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:14px 10px;box-shadow:var(--shadow-sm);display:flex;flex-direction:column}
+.admin-side::-webkit-scrollbar{display:none}
+.admin-side-head{padding:4px 10px 12px;border-bottom:1px solid var(--line);margin-bottom:10px}
+.admin-side-head b{display:block;font-size:15px}
+.admin-side-head span{display:block;color:var(--muted);font-size:12.5px;margin-top:2px;word-break:break-all}
+.admin-menu{display:grid;gap:3px}
+.admin-menu a,.admin-menu button{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:9px 10px;border:0;border-radius:11px;background:none;color:var(--muted);font:inherit;font-size:14.5px;font-weight:500;text-decoration:none;cursor:pointer}
+.admin-menu a:hover,.admin-menu button:hover{background:var(--surface2);color:var(--text)}
+.admin-menu a.on{background:var(--accent-soft);color:var(--accent);font-weight:700}
+.admin-menu .ic{width:19px;height:19px;flex:none}
+.admin-menu .menu-label{margin:12px 10px 5px;font-size:12px;font-weight:700;color:var(--faint)}
+.admin-side-foot{margin-top:auto;padding-top:12px;border-top:1px solid var(--line)}
+.admin-content{min-width:0}
+.admin-content .sec:first-child{margin-top:0}
+.admin-bottom{display:none}
+.admin-quick{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:18px 0 6px}
+.admin-quick a{display:flex;align-items:center;gap:10px;padding:14px;border:1px solid var(--line);border-radius:15px;background:var(--surface);color:var(--text);text-decoration:none;font-weight:600;font-size:14.5px;box-shadow:var(--shadow-sm)}
+.admin-quick a:hover{border-color:var(--accent-line)}
+.admin-quick .ic{width:20px;height:20px;color:var(--accent)}
+.settings-tabs{display:flex;gap:7px;flex-wrap:wrap;margin:0 0 16px}
+.settings-anchor{scroll-margin-top:92px}
+.menu-sheet{display:grid;gap:3px;margin-top:14px;text-align:left}
+.menu-sheet a,.menu-sheet button{display:flex;align-items:center;gap:12px;width:100%;padding:12px 12px;border:0;border-radius:13px;background:none;color:var(--text);font:inherit;font-size:15.5px;font-weight:500;text-decoration:none;cursor:pointer;text-align:left}
+.menu-sheet a:hover,.menu-sheet button:hover{background:var(--surface2)}
+.menu-sheet a.on{background:var(--accent-soft);color:var(--accent);font-weight:700}
+.menu-sheet .ic{width:21px;height:21px;color:var(--accent);flex:none}
+@media (max-width:900px){
+  .admin-layout{grid-template-columns:1fr;margin-top:24px}
+  .admin-side{display:none}
+  .admin-bottom{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;left:0;right:0;bottom:0;z-index:70;background:color-mix(in srgb,var(--surface) 94%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-top:1px solid var(--line);padding:7px 8px calc(7px + env(safe-area-inset-bottom));box-shadow:0 -10px 30px -18px rgba(0,0,0,.35)}
+  .admin-bottom a,.admin-bottom button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:52px;padding:5px 2px;border:0;border-radius:13px;background:none;color:var(--muted);font:inherit;font-size:12px;font-weight:600;text-decoration:none;cursor:pointer}
+  .admin-bottom .ic{width:21px;height:21px}
+  .admin-bottom a.on,.admin-bottom button.on{background:var(--accent-soft);color:var(--accent)}
+  .admin-bottom .center{color:var(--accent)}
+  .admin-bottom .center .ic{width:34px;height:34px;padding:7px;border-radius:50%;background:var(--accent);color:var(--accent-ink);box-shadow:0 8px 18px -8px var(--accent)}
+  main.admin-page{padding-bottom:8px}
+  footer.admin-page{padding-bottom:96px}
+  .admin-bottom span{white-space:nowrap;font-size:11.5px}
+}
+
 /* ---------- পপআপ (অ্যাপের নিজের modal) ---------- */
 .modal-back{position:fixed;inset:0;z-index:90;background:rgba(10,18,15,.55);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;padding:20px;animation:modalFade .25s var(--ease) both}
 .modal-card{background:var(--surface);color:var(--text);border:1px solid var(--line);border-radius:22px;box-shadow:var(--shadow-lg);width:100%;max-width:440px;max-height:calc(100dvh - 40px);overflow:auto;padding:26px;position:relative;animation:modalIn .35s var(--ease) both}
@@ -447,6 +490,13 @@ tbody tr:hover{background:var(--surface2)}
   <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></symbol>
   <symbol id="i-logout" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></symbol>
   <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-dots" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.4 3.4-5 6.5-5s5.7 1.6 6.5 5M16 5.2a3.5 3.5 0 0 1 0 6.1M17.8 15.3c2 .6 3.3 2 3.8 4.7"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 3v4h-4"/></symbol>
   <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 9v4M12 17h.01M10.3 3.9L2.5 17.5A2 2 0 0 0 4.2 20.5h15.6a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></symbol>
 </svg>
 <div id="app"></div>
@@ -670,6 +720,25 @@ function openPopup(opts = {}) {
     };
     back.addEventListener('click', ev => {
       if (ev.target === back || ev.target.closest('[data-m="close"]')) { close(opts.dismissValue ?? null); return; }
+      const menuBtn = ev.target.closest('[data-menu-i]');
+      if (menuBtn) {
+        const v = menuBtn.dataset.menuI;
+        close(v);
+        setTimeout(() => {
+          if (v === 'site') to('/');
+          else if (v === 'reload') { adminData = null; adminError = ''; loadAdmin(); }
+          else if (v === 'out') document.querySelector('[data-act="adminOut"]')?.click() || (async () => {
+            const ok = await confirmPopup({ title:'অ্যাডমিন থেকে বের হবেন?', msg:'আবার ঢুকতে ইমেইল ও পাসওয়ার্ড লাগবে।', okText:'বের হন', cancelText:'থাক', iconName:'logout' });
+            if (ok) { await signOut(auth); adminData = null; ed = null; edFor = null; to('/admin'); }
+          })();
+          else {
+            const items = [...ADMIN_MENUS, ...ADMIN_MORE.filter(m => m[0] !== 'results')];
+            const item = items[+v];
+            if (item) { ui.adminAnchor = item[4] || ''; to(item[3]); }
+          }
+        }, 30);
+        return;
+      }
       const btn = ev.target.closest('[data-m-btn]');
       if (btn) pick(+btn.dataset.mBtn);
     });
@@ -833,7 +902,72 @@ async function loadPublic() {
 }
 
 /* ---------- খোলস (header/footer) ---------- */
-function shell(inner, page = '') {
+const ADMIN_MENUS = [
+  ['overview','ড্যাশবোর্ড','grid','/admin'],
+  ['exams','পরীক্ষা','book','/admin/exams'],
+  ['new','নতুন পরীক্ষা','plus','/admin/new'],
+  ['users','ইউজার','users','/admin/users'],
+  ['results','ফলাফল','chart','/admin/results']
+];
+const ADMIN_MORE = [
+  ['results','ফলাফল','chart','/admin/results',''],
+  ['settings','সিস্টেম সেটিংস','gear','/admin/settings','system'],
+  ['settings','নোটিশ পপআপ','info','/admin/settings','notice'],
+  ['settings','গোপনীয়তা নীতি','shield','/admin/settings','privacy'],
+  ['settings','শর্তাবলি','notebook','/admin/settings','terms'],
+  ['settings','Storage Status','calc','/admin/settings','storage']
+];
+function adminNav(section) {
+  const sideItem = ([key,label,ic,href]) =>
+    `<a href="${BASE}${href}" class="${section===key?'on':''}" ${section===key?'aria-current="page"':''}>${icon(ic)}${label}</a>`;
+  const moreItem = ([key,label,ic,href,anchor]) =>
+    `<a href="${BASE}${href}" class="${section===key && !anchor?'on':''}" data-admin-anchor="${anchor}">${icon(ic)}${label}</a>`;
+  const bottomItem = ([key,label,ic,href]) =>
+    `<a href="${BASE}${href}" class="${section===key?'on':''} ${key==='new'?'center':''}" ${section===key?'aria-current="page"':''}>${icon(ic)}<span>${label}</span></a>`;
+  return {
+    side: `<aside class="admin-side" aria-label="অ্যাডমিন মেনু">
+      <div class="admin-side-head"><b>অ্যাডমিন ড্যাশবোর্ড</b><span>${esc(adminUser ? adminUser.email || '' : '')}</span></div>
+      <nav class="admin-menu">
+        ${ADMIN_MENUS.map(sideItem).join('')}
+        <span class="menu-label">আরো</span>
+        ${ADMIN_MORE.map(moreItem).join('')}
+        <a href="${BASE}/">${icon('eye')}সাইট দেখুন</a>
+        <button type="button" data-act="adminReload">${icon('refresh')}হালনাগাদ</button>
+      </nav>
+      <div class="admin-side-foot"><nav class="admin-menu">
+        <button type="button" data-act="adminOut">${icon('logout')}লগআউট</button>
+      </nav></div>
+    </aside>`,
+    bottom: `<nav class="admin-bottom" aria-label="অ্যাডমিন বটম মেনু">
+      ${ADMIN_MENUS.slice(0,2).map(bottomItem).join('')}
+      ${bottomItem(ADMIN_MENUS[2])}
+      ${bottomItem(ADMIN_MENUS[3])}
+      <button type="button" data-act="adminMenu" class="${['results','settings'].includes(section)?'on':''}" aria-label="সব মেনু খুলুন">${icon('dots')}<span>আরো</span></button>
+    </nav>`
+  };
+}
+async function adminMenuPopup() {
+  const section = routePath().startsWith('/admin/settings') ? 'settings'
+    : routePath().startsWith('/admin/results') ? 'results' : '';
+  const items = [
+    ...ADMIN_MENUS,
+    ...ADMIN_MORE.filter(m => m[0] !== 'results')
+  ];
+  const choice = await openPopup({
+    title:'সব মেনু',
+    msg:'যেখানে যেতে চান, সেটি বেছে নিন।',
+    html:`<div class="menu-sheet">
+      ${items.map(([key,label,ic,href],i) =>
+        `<button type="button" data-menu-i="${i}" class="${section===key && i>=ADMIN_MENUS.length?'':''}">${icon(ic)}${label}</button>`).join('')}
+      <button type="button" data-menu-i="site">${icon('eye')}সাইট দেখুন</button>
+      <button type="button" data-menu-i="reload">${icon('refresh')}হালনাগাদ</button>
+      <button type="button" data-menu-i="out">${icon('logout')}লগআউট</button>
+    </div>`,
+    buttons:[{ label:'বন্ধ করুন', value:null, ghost:true }]
+  });
+  return choice;
+}
+function shell(inner, page = '', adminSection = '') {
   const u = me();
   const dark = theme === 'dark';
   const siteName = settings.siteName || 'Quiz Barry';
@@ -855,8 +989,10 @@ function shell(inner, page = '') {
     ${settings.notice ? `<div class="wrap" style="margin-top:16px"><p class="notice">${icon('info')}<span>${esc(settings.notice)}</span></p></div>` : ''}
     ${settings.maintenanceMode && !routePath().startsWith('/admin') ? `<div class="wrap" style="margin-top:16px">${maintenanceNotice()}</div>` : ''}
     ${!WORKER_URL ? `<div class="wrap" style="margin-top:16px"><p class="notice">${icon('alert')}<span><b>সেটআপ চলছে।</b> পরীক্ষা দেওয়ার সার্ভার (Worker) এখনো যুক্ত হয়নি, তাই এখন পরীক্ষা শুরু করা যাবে না। অ্যাডমিন SETUP-BN.md অনুযায়ী সেটআপ শেষ করলে সব চালু হবে।</span></p></div>` : ''}
-    <main class="wrap enter" id="main">${inner}</main>
-    <footer class="foot">
+    <main class="wrap enter ${adminSection ? 'admin-page' : ''}" id="main">${adminSection && adminUser
+      ? `<div class="admin-layout">${adminNav(adminSection).side}<div class="admin-content">${inner}</div></div>${adminNav(adminSection).bottom}`
+      : inner}</main>
+    <footer class="foot ${adminSection ? 'admin-page' : '' }">
       <div class="wrap foot-in">
         <div class="foot-brand"><a class="brand" href="${BASE}/">${LOGO_SVG}<span>${esc(siteName)}</span></a>
         <p style="margin-top:12px">সম্পূর্ণ ফ্রি MCQ পরীক্ষা। নিজের প্রস্তুতি যাচাই করুন, কোনো পেমেন্ট ছাড়াই।</p>
@@ -1458,7 +1594,7 @@ const fmtBytes = b => b < 1024 ? bn(b) + ' B'
   : b < 1024 * 1024 ? num(r1(b / 1024)) + ' KB'
   : num(r1(b / 1024 / 1024)) + ' MB';
 
-function vAdmin() {
+function vAdmin(section = 'overview') {
   setMeta('অ্যাডমিন | Quiz Barry'); setRobots(true);
   if (!adminUser) return vAdminLogin();
   if (!adminData && !adminLoading && !adminError) loadAdmin();
@@ -1469,7 +1605,7 @@ function vAdmin() {
          <button class="btn sm" data-act="copy" data-copy="${esc(adminUser.uid)}">কপি করুন</button></p>
          <div class="row" style="margin-top:16px"><button class="btn" data-act="adminReload">আবার চেষ্টা করুন</button>
          <button class="btn ghost" data-act="adminOut">বের হন</button></div>`
-      : empty('অ্যাডমিন ডেটা লোড হচ্ছে…')}</div>`);
+      : empty('অ্যাডমিন ডেটা লোড হচ্ছে…')}</div>`, '', section);
   }
   const { exams: allExams, users, attempts } = adminData;
   const list = allExams.filter(e => ui.trash ? e.trashed : !e.trashed);
@@ -1485,19 +1621,44 @@ function vAdmin() {
     .filter(a => !resQ || (a.name || '').toLowerCase().includes(resQ) || (a.username || '').includes(resQ)
       || ((allExams.find(e => e.id === a.examId) || {}).title || '').toLowerCase().includes(resQ))
     .slice(0, 100);
-  return shell(`
-  <div class="sec enter" style="margin-top:48px">
+  const recent = allExams.filter(e => !e.trashed).slice(0, 5);
+  const head = (title, sub) => `<div class="sec enter">
     <div><p class="kicker">অ্যাডমিন · ${esc(adminUser.email || '')}</p>
-      <h1 style="font-size:clamp(26px,3.4vw,34px)">পরীক্ষা ব্যবস্থাপনা</h1></div>
-    <div class="row"><a class="btn primary sm" href="${BASE}/admin/new">${icon('pencil')}নতুন পরীক্ষা</a>
-      <button class="btn sm" data-act="adminReload">হালনাগাদ করুন</button>
-      <button class="btn ghost sm" data-act="adminOut">বের হন</button></div>
-  </div>
-  <div class="stats enter enter-d" style="margin-top:0">
-    ${stat('মোট পরীক্ষা', bn(allExams.filter(e => !e.trashed).length))}
-    ${stat('চলমান', bn(live))}${stat('প্রার্থী', bn(users.length))}
-    ${stat('মোট অংশগ্রহণ', bn(pointAttempts.length))}${stat('গত ২৪ ঘণ্টা', bn(today))}
-  </div>
+      <h1 style="font-size:clamp(25px,3.2vw,32px)">${title}</h1>
+      ${sub ? `<p class="muted" style="margin-top:6px">${sub}</p>` : ''}</div>
+    <div class="row"><button class="btn sm" data-act="adminReload">${icon('refresh')}হালনাগাদ</button></div>
+  </div>`;
+  if (section === 'overview') {
+    return shell(`
+    ${head('ড্যাশবোর্ড', 'সবকিছু এক নজরে দেখুন। বাকি কাজ মেনু থেকে বেছে নিন।')}
+    <div class="stats enter enter-d" style="margin-top:0">
+      ${stat('মোট পরীক্ষা', bn(allExams.filter(e => !e.trashed).length))}
+      ${stat('চলমান', bn(live))}${stat('প্রার্থী', bn(users.length))}
+      ${stat('মোট অংশগ্রহণ', bn(pointAttempts.length))}${stat('গত ২৪ ঘণ্টা', bn(today))}
+    </div>
+    <div class="admin-quick">
+      <a href="${BASE}/admin/new">${icon('plus')}নতুন পরীক্ষা</a>
+      <a href="${BASE}/admin/exams">${icon('book')}সব পরীক্ষা</a>
+      <a href="${BASE}/admin/users">${icon('users')}ইউজার</a>
+      <a href="${BASE}/admin/results">${icon('chart')}ফলাফল</a>
+      <a href="${BASE}/admin/settings" data-admin-anchor="notice">${icon('info')}নোটিশ পপআপ</a>
+      <a href="${BASE}/admin/settings">${icon('gear')}সিস্টেম সেটিংস</a>
+    </div>
+    <div class="sec"><div><p class="kicker">সাম্প্রতিক</p><h2>শেষ পরীক্ষাগুলো</h2></div>
+      <a class="btn sm" href="${BASE}/admin/exams">সব দেখুন</a></div>
+    <div class="panel" style="padding:8px 20px">
+      ${recent.length ? `<div class="table-wrap"><table><thead><tr><th>পরীক্ষা</th><th>অবস্থা</th><th class="hide-sm">অংশগ্রহণ</th><th></th></tr></thead><tbody>
+      ${recent.map(e => `<tr>
+        <td><a href="${BASE}/admin/exam/${e.id}" style="font-weight:600;text-decoration:none">${esc(e.title || 'নামহীন পরীক্ষা')}</a>
+          <div class="muted" style="font-size:13px">${bn((e.questions || []).length)} / ${bn(e.declared || 0)} টি প্রশ্ন${e.pinEnabled ? ' · PIN চালু' : ''}</div></td>
+        <td>${badge(state(e))}</td><td class="hide-sm">${bn(attCount(e.id))}</td>
+        <td style="text-align:right"><a class="btn sm" href="${BASE}/admin/exam/${e.id}">সম্পাদনা</a></td></tr>`).join('')}
+      </tbody></table></div>` : empty('এখনো কোনো পরীক্ষা নেই। "নতুন পরীক্ষা" দিয়ে শুরু করুন।')}
+    </div>`, '', 'overview');
+  }
+  if (section === 'exams') {
+    return shell(`${head('পরীক্ষা', 'সব পরীক্ষা এখানে পাবেন। ট্র্যাশও এখান থেকেই দেখা যাবে।')}
+    <div class="row" style="margin-bottom:14px"><a class="btn primary sm" href="${BASE}/admin/new">${icon('plus')}নতুন পরীক্ষা</a></div>
 
   <div class="sec"><div><p class="kicker">সব পরীক্ষা</p><h2>তালিকা</h2></div>
     <button class="chip" aria-pressed="${ui.trash}" data-act="trashView">${ui.trash ? 'মূল তালিকায় ফিরুন' : 'ট্র্যাশ দেখুন'}</button></div>
@@ -1515,6 +1676,10 @@ function vAdmin() {
            <button class="btn sm ghost danger" data-act="trash" data-id="${e.id}">ট্র্যাশ</button>`}</div></td></tr>`).join('')}
     </tbody></table></div>` : empty(ui.trash ? 'ট্র্যাশে কিছু নেই।' : 'এখনো কোনো পরীক্ষা নেই। "নতুন পরীক্ষা" দিয়ে শুরু করুন।')}
   </div>
+`, '', 'exams');
+  }
+  if (section === 'users') {
+    return shell(`${head('ইউজার', 'প্রার্থীদের তথ্য, কোড রিসেট আর অ্যাকাউন্ট চালু বা বন্ধ করা যাবে এখান থেকে।')}
 
   <div class="sec"><div><p class="kicker">প্রার্থী</p><h2>ইউজারের তালিকা</h2></div>
     <label class="search" style="max-width:280px"><span class="sr">ইউজার খুঁজুন</span>${icon('search')}
@@ -1532,6 +1697,10 @@ function vAdmin() {
       </tbody></table></div>`
     : empty('কোনো প্রার্থী পাওয়া যায়নি।')}</div>
   <p class="hint" style="margin:10px 4px">রিকভারি কোড কেউ দেখতে পারে না, অ্যাডমিনও না। প্রার্থী কোড ভুলে গেলে "কোড রিসেট" দিয়ে নতুন কোড বসিয়ে তাঁকে জানিয়ে দিন।</p>
+`, '', 'users');
+  }
+  if (section === 'results') {
+    return shell(`${head('ফলাফল', 'সব অংশগ্রহণের ফলাফল এক জায়গায়।')}
 
   <div class="sec"><div><p class="kicker">ফলাফল</p><h2>সব অংশগ্রহণ</h2></div>
     <label class="search" style="max-width:280px"><span class="sr">ফলাফল খুঁজুন</span>${icon('search')}
@@ -1544,19 +1713,19 @@ function vAdmin() {
         <td class="hide-sm">${a.submittedAt ? bn(fmtDate(a.submittedAt)) : ''}</td></tr>`).join('')}
       </tbody></table></div>`
     : empty('এখনো কেউ পরীক্ষা জমা দেননি।')}</div>
-
-  <div class="split" style="margin-top:36px">
-    <section class="panel stack">
-      <p class="kicker" style="margin:0">Storage Status</p><h3>ডেটাবেজের জায়গা (আনুমানিক)</h3>
-      <div class="bar-track" role="progressbar" aria-valuenow="${Math.min(100, Math.round(st.total / st.limit * 100))}" aria-valuemin="0" aria-valuemax="100">
-        <div class="bar-fill" data-w="${Math.max(1, Math.min(100, st.total / st.limit * 100))}"></div></div>
-      <p class="muted" style="margin:0">${fmtBytes(st.total)} ব্যবহৃত · ফ্রি সীমা ১ GiB · বাকি প্রায় ${fmtBytes(st.limit - st.total)}</p>
-      ${st.parts.map(([label, v]) => `<div class="spread"><span>${label}</span><b>${fmtBytes(v)}</b></div>`).join('')}
-      <p class="hint">এটি আনুমানিক হিসাব, কারণ Firestore সরাসরি quota দেখায় না। আসল অবস্থা:
-        <a href="https://console.firebase.google.com/project/quizbari-eea14/firestore/usage" target="_blank" rel="noopener">Firebase Console → Firestore → Usage</a></p>
-      ${st.total / st.limit > 0.8 ? `<p class="notice">${icon('alert')}<span>জায়গা প্রায় শেষের দিকে। পুরোনো পরীক্ষা ট্র্যাশ থেকে চিরতরে মুছে ফেলুন।</span></p>` : ''}
-    </section>
-    <form data-form="settings" class="panel stack">
+`, '', 'results');
+  }
+  // settings
+  return shell(`${head('সিস্টেম সেটিংস', 'সাইটের সব নিয়ম এখান থেকে বদলানো যাবে।')}
+  <div class="settings-tabs">
+    <button type="button" class="chip" data-act="adminAnchor" data-id="admin-system">সিস্টেম</button>
+    <button type="button" class="chip" data-act="adminAnchor" data-id="admin-notice">নোটিশ পপআপ</button>
+    <button type="button" class="chip" data-act="adminAnchor" data-id="admin-privacy">গোপনীয়তা নীতি</button>
+    <button type="button" class="chip" data-act="adminAnchor" data-id="admin-terms">শর্তাবলি</button>
+    <button type="button" class="chip" data-act="adminAnchor" data-id="admin-storage">Storage Status</button>
+  </div>
+  <div class="stack">
+    <form data-form="settings" class="panel stack settings-anchor" id="admin-system">
       <p class="kicker" style="margin:0">সেটিংস</p><h3>সিস্টেম সেটিংস</h3>
       <p class="hint" style="margin:0">এখানকার সব নিয়ম ড্যাশবোর্ড থেকেই বদলানো যায়। Firestore Rules আবার প্রকাশ করতে হবে না।</p>
       <label class="f">সাইটের নাম<input name="siteName" maxlength="40" value="${esc(settings.siteName || 'Quiz Barry')}"></label>
@@ -1576,7 +1745,7 @@ function vAdmin() {
         <label class="f">পাস নম্বর %<input name="defaultCutPct" type="number" min="0" max="100" step="1" inputmode="numeric" value="${settings.defaultCutPct}"></label>
       </div>
       <p class="hint" style="margin:0">এই ডিফল্ট শুধু নতুন পরীক্ষা তৈরির সময় বসবে। আগের পরীক্ষার নম্বর বদলাবে না, প্রতি পরীক্ষায় আলাদাভাবেও বদলানো যাবে।</p>
-      <p class="kicker" style="margin:8px 0 0">নোটিশ পপআপ</p>
+      <p class="kicker settings-anchor" id="admin-notice" style="margin:8px 0 0">নোটিশ পপআপ</p>
       <p class="hint" style="margin:0">চালু করলে সাইটে ঢুকলেই সবাই প্রথমে এই নোটিশ দেখবে। একবার দেখার পর আবার দেখাবে না; নোটিশ বদলালে সবাই নতুন করে দেখবে।</p>
       <label class="toggle-row"><span><b>নোটিশ পপআপ চালু</b><span>বন্ধ থাকলে কেউ পপআপ দেখবে না।</span></span>
         <input type="checkbox" name="popupEnabled" ${settings.popupEnabled ? 'checked' : ''}></label>
@@ -1591,11 +1760,11 @@ function vAdmin() {
         ? `<img class="popup-preview" src="${esc(popupImageDraft !== undefined ? popupImageDraft : settings.popupImage)}" alt="নোটিশের ছবি">
            <div class="row" style="margin-top:10px"><button type="button" class="btn sm ghost danger" data-act="popupImgRemove">ছবি সরান</button></div>`
         : '<p class="hint" style="margin:0">ছবি দিলে পপআপের উপরে দেখাবে।</p>'}</div>
-      <p class="kicker" style="margin:8px 0 0">গোপনীয়তা নীতি পাতা</p>
+      <p class="kicker settings-anchor" id="admin-privacy" style="margin:8px 0 0">গোপনীয়তা নীতি পাতা</p>
       <p class="hint" style="margin:0">এই লেখা <b>/privacy</b> পাতায় দেখাবে। ফাঁকা লাইন দিলে নতুন অনুচ্ছেদ, লাইনের শুরুতে <b>##</b> দিলে শিরোনাম, <b>-</b> দিলে তালিকা হবে।</p>
       <label class="f">শিরোনাম<input name="privacyTitle" maxlength="120" value="${esc(settings.privacyTitle || 'গোপনীয়তা নীতি')}"></label>
       <label class="f">বিস্তারিত<textarea name="privacyBody" rows="12" maxlength="20000">${esc(settings.privacyBody || DEFAULT_PRIVACY_BODY)}</textarea></label>
-      <p class="kicker" style="margin:8px 0 0">শর্তাবলি পাতা</p>
+      <p class="kicker settings-anchor" id="admin-terms" style="margin:8px 0 0">শর্তাবলি পাতা</p>
       <p class="hint" style="margin:0">এই লেখা <b>/terms</b> পাতায় দেখাবে। একই নিয়ম: ফাঁকা লাইন = অনুচ্ছেদ, <b>##</b> = শিরোনাম, <b>-</b> = তালিকা।</p>
       <label class="f">শিরোনাম<input name="termsTitle" maxlength="120" value="${esc(settings.termsTitle || 'শর্তাবলি')}"></label>
       <label class="f">বিস্তারিত<textarea name="termsBody" rows="12" maxlength="20000">${esc(settings.termsBody || DEFAULT_TERMS_BODY)}</textarea></label>
@@ -1603,7 +1772,18 @@ function vAdmin() {
       <p class="hint">আপনার Admin UID: <b>${esc(adminUser.uid)}</b>
         <button type="button" class="btn sm ghost" data-act="copy" data-copy="${esc(adminUser.uid)}">কপি</button></p>
     </form>
-  </div>`);
+
+    <section class="panel stack settings-anchor" id="admin-storage">
+      <p class="kicker" style="margin:0">Storage Status</p><h3>ডেটাবেজের জায়গা (আনুমানিক)</h3>
+      <div class="bar-track" role="progressbar" aria-valuenow="${Math.min(100, Math.round(st.total / st.limit * 100))}" aria-valuemin="0" aria-valuemax="100">
+        <div class="bar-fill" data-w="${Math.max(1, Math.min(100, st.total / st.limit * 100))}"></div></div>
+      <p class="muted" style="margin:0">${fmtBytes(st.total)} ব্যবহৃত · ফ্রি সীমা ১ GiB · বাকি প্রায় ${fmtBytes(st.limit - st.total)}</p>
+      ${st.parts.map(([label, v]) => `<div class="spread"><span>${label}</span><b>${fmtBytes(v)}</b></div>`).join('')}
+      <p class="hint">এটি আনুমানিক হিসাব, কারণ Firestore সরাসরি quota দেখায় না। আসল অবস্থা:
+        <a href="https://console.firebase.google.com/project/quizbari-eea14/firestore/usage" target="_blank" rel="noopener">Firebase Console → Firestore → Usage</a></p>
+      ${st.total / st.limit > 0.8 ? `<p class="notice">${icon('alert')}<span>জায়গা প্রায় শেষের দিকে। পুরোনো পরীক্ষা ট্র্যাশ থেকে চিরতরে মুছে ফেলুন।</span></p>` : ''}
+    </section>
+  </div>`, '', 'settings');
 }
 
 /* ---------- একসাথে অনেক MCQ পেস্ট: অটো সাজানো ---------- */
@@ -1847,7 +2027,7 @@ function vEditor(id) {
     return shell(empty('পরীক্ষা লোড হচ্ছে…'));
   }
   if (edLoading) return shell(empty('পরীক্ষা লোড হচ্ছে…'));
-  if (!ed) return shell(empty('পরীক্ষাটি পাওয়া যায়নি।', '<div style="margin-top:14px"><a class="btn primary" href="'+BASE+'/admin">সব পরীক্ষায় ফিরুন</a></div>'));
+  if (!ed) return shell(empty('পরীক্ষাটি পাওয়া যায়নি।', '<div style="margin-top:14px"><a class="btn primary" href="'+BASE+'/admin/exams">সব পরীক্ষায় ফিরুন</a></div>'));
   const e = ed;
   const st = state(e);
   const missing = e.declared - e.questions.length;
@@ -1862,7 +2042,7 @@ function vEditor(id) {
   const shareMsg = `${e.title}\nসম্পূর্ণ ফ্রি MCQ পরীক্ষা দিন: ${link}${ui.flashPin ? `\nExam PIN: ${ui.flashPin}` : ''}`;
   return shell(`
   <div class="sec enter" style="margin-top:44px">
-    <div><a class="muted" href="${BASE}/admin" style="font-size:14px;text-decoration:none">← সব পরীক্ষায় ফিরুন</a>
+    <div><a class="muted" href="${BASE}/admin/exams" style="font-size:14px;text-decoration:none">← সব পরীক্ষায় ফিরুন</a>
       <h1 style="font-size:clamp(24px,3vw,30px);margin-top:8px">${esc(e.title || 'নতুন পরীক্ষা')}</h1></div>
     <div class="row">${badge(st)}
       <button class="btn sm" data-act="saveExam" ${ui.busy ? 'disabled' : ''}>সেভ করুন</button>
@@ -1997,7 +2177,7 @@ function vEditor(id) {
         <button class="btn sm ghost danger" data-act="trashCurrent" style="justify-self:start">পরীক্ষাটি ট্র্যাশে পাঠান</button>
       </section>
     </aside>
-  </div>`);
+  </div>`, '', 'exams');
 }
 
 
@@ -2139,7 +2319,11 @@ const ROUTES = [
   [/^\/privacy$/, () => vLegal('privacy')],
   [/^\/terms$/, () => vLegal('terms')],
   [/^\/me$/, vProfile],
-  [/^\/admin$/, vAdmin],
+  [/^\/admin$/, () => vAdmin('overview')],
+  [/^\/admin\/exams$/, () => vAdmin('exams')],
+  [/^\/admin\/users$/, () => vAdmin('users')],
+  [/^\/admin\/results$/, () => vAdmin('results')],
+  [/^\/admin\/settings$/, () => vAdmin('settings')],
   [/^\/admin\/new$/, () => vEditor(null)],
   [/^\/admin\/exam\/([\w-]+)$/, vEditor]
 ];
@@ -2190,7 +2374,12 @@ function render() {
   app.innerHTML = out;
   if (!/^\/(take|result|me|login|admin|exam\/[\w-]+\/start)/.test(h)) setRobots(false);
   animateIn();
-  if (fresh) { scrollTo(0, 0); lastH = h; } else scrollTo(0, y);
+  if (ui.adminAnchor) {
+    const target = document.getElementById('admin-' + ui.adminAnchor);
+    ui.adminAnchor = '';
+    if (target) { lastH = h; setTimeout(() => target.scrollIntoView({ behavior:'smooth', block:'start' }), 60); }
+    else if (fresh) { scrollTo(0, 0); lastH = h; }
+  } else if (fresh) { scrollTo(0, 0); lastH = h; } else scrollTo(0, y);
   setTimeout(maybeShowNoticePopup, 650);
   syncHeader();
   bindInputs();
@@ -2347,6 +2536,11 @@ document.addEventListener('click', async ev => {
       if (!ok) return;
       await signOut(auth); adminData = null; ed = null; edFor = null; to('//admin'); }
     else if (act === 'adminReload') { adminData = null; adminError = ''; loadAdmin(); }
+    else if (act === 'adminAnchor') {
+      const target = document.getElementById(id);
+      if (target) target.scrollIntoView({ behavior:'smooth', block:'start' });
+    }
+    else if (act === 'adminMenu') { await adminMenuPopup(); }
     else if (act === 'popupImgRemove') {
       popupImageDraft = '';
       const box = document.getElementById('popupImgPreview');
@@ -2680,6 +2874,7 @@ document.addEventListener('click', ev => {
   if (url.origin !== location.origin) return;
   if (BASE && url.pathname !== BASE && !url.pathname.startsWith(BASE + '/')) return;
   ev.preventDefault();
+  ui.adminAnchor = a.dataset.adminAnchor || '';
   if (url.pathname !== location.pathname) history.pushState(null, '', url.pathname);
   render();
 });
