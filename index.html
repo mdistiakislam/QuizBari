@@ -300,6 +300,13 @@ tbody tr:hover{background:var(--surface2)}
 .tabs button{font:inherit;font-size:15px;font-weight:500;border:0;background:transparent;color:var(--muted);padding:11px;border-radius:11px;cursor:pointer;transition:background-color .25s,color .25s,box-shadow .25s}
 .tabs button:hover{color:var(--text)}
 .tabs button[aria-selected="true"]{background:var(--surface);color:var(--text);box-shadow:var(--shadow)}
+.bulk-card{padding:17px;border:1px solid var(--line);border-radius:15px;display:grid;gap:12px;background:var(--surface)}
+.bulk-card.warn{border-color:var(--warn);box-shadow:0 0 0 3px color-mix(in srgb,var(--warn) 18%,transparent)}
+.bulk-ans{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.bulk-ans .btn[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:transparent;font-weight:700}
+.bulk-help{border:1px dashed var(--line2);border-radius:var(--radius-sm);padding:12px 15px;background:var(--surface2)}
+.bulk-help summary{cursor:pointer;font-weight:600;font-size:15px}
+.bulk-help pre{white-space:pre-wrap;font:inherit;font-size:14px;line-height:1.7;margin:10px 0 0;color:var(--muted)}
 .qitem{padding:17px;border:1px solid var(--line);border-radius:15px;display:grid;gap:10px;background:var(--surface2)}
 .sticky{position:sticky;top:94px}
 .auth{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,440px);gap:44px;align-items:center;min-height:calc(100vh - 230px);padding:36px 0}
@@ -499,7 +506,8 @@ let myAttempts = null, myLoading = false;
 let timer = null, lastH = '', fresh = true, tt = null;
 const ui = { q:'', subj:'সব', confirm:false, board:'all', boardRowsCache:{}, trash:false,
   flashPin:null, next:null, authTab:'login', justRegistered:null, lastSubject:'',
-  examId:null, qkey:'', editQid:null, userQ:'', resQ:'', review:{}, busy:false };
+  examId:null, qkey:'', editQid:null, userQ:'', resQ:'', review:{}, busy:false,
+  bulkSubject:'', bulkText:'', bulkParsed:null, showReview:false };
 const app = $('#app');
 /* Clean URL routing (hash নয়): GitHub Pages-এ /QuizBari/ subpath,
    নিজের ডোমেইনে root — দুটোতেই চলবে। 404.html এই ফাইলের হুবহু কপি
@@ -1005,9 +1013,14 @@ function vResult(attemptId) {
     ${subs.length > 1 ? `<div style="margin-top:30px;border-top:1px solid var(--line);padding-top:24px"><p class="kicker" style="margin-bottom:14px">বিষয়ভিত্তিক হিসাব</p>
       ${subs.map(([k, s]) => `<div class="sbar"><div class="spread"><span>${esc(k)}</span><span class="muted">${bn(s.c)} / ${bn(s.t)}</span></div><div class="bar-track"><div class="bar-fill" data-w="${s.t ? Math.round(s.c/s.t*100) : 0}"></div></div></div>`).join('')}</div>` : ''}
     ${weak && subs.length > 1 ? `<p class="notice" style="margin-top:20px">${icon('info')}<span>সবচেয়ে দুর্বল জায়গা ${esc(weak[0])}। এখান থেকে শুরু করলে ভালো হবে।</span></p>` : ''}
-    <div class="row" style="margin-top:26px"><a class="btn" href="${BASE}/exam/${e.id}">পরীক্ষার পাতায় ফিরুন</a><a class="btn ghost" href="${BASE}/board">${icon('trophy')}লিডারবোর্ড দেখুন</a></div>
+    <div class="row" style="margin-top:26px">
+      <button type="button" class="btn primary" data-act="showReview">${icon('check')}সংশোধন দেখুন</button>
+      <a class="btn" href="${BASE}/board">${icon('trophy')}লিডারবোর্ড দেখুন</a>
+      <a class="btn ghost" href="${BASE}/exam/${e.id}">পরীক্ষার পাতায় ফিরুন</a>
+    </div>
+    <p class="hint" style="margin-top:14px">সঠিক ${bn(a.correct)}টি · ভুল ${bn(a.wrong)}টি · ফাঁকা ${bn(a.blank)}টি${a.rank ? ` · এই পরীক্ষায় আপনার র‍্যাংক ${bn(a.rank)}` : ''}। সংশোধনে প্রতিটি প্রশ্নের সঠিক উত্তর ও ব্যাখ্যা দেখতে পাবেন${e.resultMode === 'after' ? ' (মেয়াদ শেষ হওয়ার পর)' : ''}।</p>
   </section>
-  <div class="sec"><div><p class="kicker">পর্যালোচনা</p><h2>কোন উত্তর কেমন হলো</h2></div></div>
+  <div class="sec" id="correction"><div><p class="kicker">সংশোধন</p><h2>কোন উত্তর কেমন হলো</h2></div></div>
   <section class="panel enter">
     ${review && review.answers ? e.questions.map((q, i) => {
       const given = (a.answers || {})[q.id];
@@ -1018,11 +1031,11 @@ function vResult(attemptId) {
         <p class="qtext" style="font-size:17px;margin:0">${esc(q.text)}</p>
         <p class="ans-row">আপনার উত্তর: ${given === undefined ? 'দেওয়া হয়নি' : esc(q.opts[given])}</p>
         <p class="ans-row correct">সঠিক উত্তর: ${esc(q.opts[correctIdx])}</p>
-        ${review.explanations && review.explanations[q.id] ? `<p class="muted" style="font-size:15px">${esc(review.explanations[q.id])}</p>` : ''}
+        ${review.explanations && review.explanations[q.id] ? `<p class="muted" style="font-size:15px"><b>ব্যাখ্যা:</b> ${esc(review.explanations[q.id])}</p>` : ''}
       </div>`;
     }).join('')
     : `<p class="notice">${icon('info')}<span>${review === 'denied'
-        ? 'সঠিক উত্তর ও ব্যাখ্যা মেয়াদ শেষ হওয়ার পর দেখা যাবে।'
+        ? 'এই পরীক্ষায় সঠিক উত্তর ও ব্যাখ্যা মেয়াদ শেষ হওয়ার পর দেখা যাবে। স্কোর ও র‍্যাংক এখনই দেখতে পাচ্ছেন, লিডারবোর্ডও দেখতে পারবেন।'
         : 'সঠিক উত্তর লোড হচ্ছে…'}</span></p>`}
   </section>`);
 }
@@ -1297,6 +1310,136 @@ function vAdmin() {
   </div>`);
 }
 
+/* ---------- একসাথে অনেক MCQ পেস্ট: অটো সাজানো ---------- */
+function parseBulkMCQ(raw) {
+  const BN = '০১২৩৪৫৬৭৮৯';
+  const toNum = s => parseInt(String(s).replace(/[০-৯]/g, d => BN.indexOf(d)), 10);
+  const clean = s => String(s || '').replace(/\s+/g, ' ').trim();
+  const letterIdx = ch => {
+    const bn = 'কখগঘ'.indexOf(ch);
+    if (bn >= 0) return bn;
+    const en = 'abcd'.indexOf(String(ch).toLowerCase());
+    return en >= 0 ? en : -1;
+  };
+  const questions = [];
+  let cur = null, mode = 'q'; // q | opt | exp
+  const startQ = (text, num) => {
+    cur = { text: clean(text), opts: [], ans: null, exp: '', _num: num || null };
+    questions.push(cur); mode = 'q';
+    if (cur.text) splitInline(cur.text, true);
+  };
+  const appendText = s => {
+    s = clean(s); if (!s || !cur) return;
+    if (mode === 'exp') cur.exp = clean(cur.exp + ' ' + s);
+    else if (cur.opts.length) cur.opts[cur.opts.length - 1] = clean(cur.opts[cur.opts.length - 1] + ' ' + s);
+    else cur.text = clean(cur.text + ' ' + s);
+  };
+  function setAns(value) {
+    if (!cur) return;
+    let v = clean(value).replace(/^[(:\-]\s*/, '');
+    let m = v.match(/^\(?([কখগঘ])\s*[).:\-]?/);
+    if (m) { cur.ans = letterIdx(m[1]); return; }
+    m = v.match(/^\(?([A-Da-d])\s*[).:\-]/) || v.match(/^([A-Da-d])$/);
+    if (m) { cur.ans = letterIdx(m[1]); return; }
+    m = v.match(/^\(?([1-4১-৪])\s*[).:\-]?/);
+    if (m) { cur.ans = toNum(m[1]) - 1; return; }
+    const hit = cur.opts.findIndex(o => o && (clean(o) === v || v.startsWith(clean(o))));
+    if (hit >= 0) cur.ans = hit;
+  }
+  // এক লাইনে থাকা অপশন আলাদা করা: "ক) ঢাকা খ) খুলনা ..." / "A. Dhaka B. Khulna"
+  function splitInline(line, isQuestionText) {
+    const re = /(?:^|\s)(?:\(([কখগঘA-Da-d])\)|([কখগঘA-Da-d])\s*[).])\s+/g;
+    const hits = [];
+    let m;
+    while ((m = re.exec(line))) {
+      hits.push({ idx: letterIdx(m[1] || m[2]), at: m.index, end: re.lastIndex });
+    }
+    // ক্রম ঠিক আছে কি না (প্রত্যাশিত অপশন থেকে পরপর)
+    const expected = cur ? cur.opts.length : 0;
+    const seq = hits.filter((h, i) => h.idx === expected + i);
+    if (!cur || seq.length < 2 || seq[0].idx !== expected) return false;
+    const before = clean(line.slice(0, seq[0].at));
+    if (isQuestionText) cur.text = before;
+    else if (before) appendText(before);
+    seq.forEach((h, i) => {
+      const end = i + 1 < seq.length ? seq[i + 1].at : line.length;
+      cur.opts[h.idx] = clean(line.slice(h.end, end));
+    });
+    cur.opts.length = Math.max(cur.opts.length, expected + seq.length);
+    mode = 'opt';
+    return true;
+  }
+  const ANS_RE = /^(?:সঠিক\s*উত্তর|উত্তর|Ans(?:wer)?|Correct\s*answer)\s*[:：\-]?\s*(.*)$/i;
+  const EXP_RE = /^(?:ব্যাখ্যা|বিশ্লেষণ|Explanation)\s*[:：\-]?\s*(.*)$/i;
+  const lines = String(raw || '').replace(/\r/g, '').split('\n');
+  for (let rawLine of lines) {
+    let line = rawLine.replace(/\t/g, ' ').trim();
+    if (!line) continue;
+    // লাইনের মাঝখানে উত্তর/ব্যাখ্যা থাকলে আলাদা করা
+    const inlineTail = line.match(/^(.*?)\s+(উত্তর|সঠিক\s*উত্তর|Ans(?:wer)?|ব্যাখ্যা|Explanation)\s*[:：]\s*(.+)$/i);
+    if (inlineTail && cur && cur.opts.length) {
+      const head = clean(inlineTail[1]);
+      if (head && !splitInline(head, false)) appendText(head);
+      if (/ব্যাখ্যা|Explanation/i.test(inlineTail[2])) { mode = 'exp'; cur.exp = clean(cur.exp + ' ' + inlineTail[3]); }
+      else setAns(inlineTail[3]);
+      continue;
+    }
+    let m = line.match(ANS_RE);
+    if (m && cur) { setAns(m[1]); mode = 'opt'; continue; }
+    m = line.match(EXP_RE);
+    if (m && cur) { mode = 'exp'; if (m[1]) cur.exp = clean(cur.exp + ' ' + m[1]); continue; }
+    // অপশন লাইন: ক) / (ক) / ক. / A. / a)
+    m = line.match(/^\(?([কখগঘ])\s*[).:\-]\s*(.*)$/) || line.match(/^\(([কখগঘ])\)\s*(.*)$/)
+      || line.match(/^\(?([A-Da-d])\s*[).:\-]\s+(.*)$/) || line.match(/^\(([A-Da-d])\)\s*(.*)$/);
+    if (m && cur) {
+      const idx = letterIdx(m[1]);
+      if (idx === cur.opts.length && idx < 4) {
+        if (!splitInline(line, false)) { cur.opts[idx] = clean(m[2]); mode = 'opt'; }
+        continue;
+      }
+      if (idx === 0 && cur.opts.length >= 4) { /* নতুন প্রশ্নের অপশন, প্রশ্ন লেখা বাদ পড়েছে */ startQ('', null); cur.opts[0] = clean(m[2]); mode = 'opt'; continue; }
+    }
+    // প্রশ্নের নম্বর / সংখ্যা-অপশন
+    const qm = line.match(/^(?:প্রশ্ন\s*)?([0-9০-৯]+)\s*([).।:\-])\s*(.*)$/)
+      || line.match(/^Q\s*([0-9]+)\s*[).।:\-]?\s*(.*)$/i)
+      || line.match(/^প্রশ্ন\s*([0-9০-৯]+)\s*[:).।\-]?\s*(.*)$/);
+    if (qm) {
+      const num = toNum(qm[1]);
+      const rest = qm[3] !== undefined ? qm[3] : qm[2];
+      const delim = qm[3] !== undefined ? qm[2] : '.';
+      // সংখ্যা দিয়ে অপশন: ১) ২) ৩) ৪) — পরপর এলে অপশন
+      if (cur && cur.opts.length < 4 && num === cur.opts.length + 1 && num <= 4
+          && (delim === ')' || cur.opts.length > 0) && mode !== 'exp') {
+        cur.opts[num - 1] = clean(rest); mode = 'opt'; continue;
+      }
+      startQ(rest, num); continue;
+    }
+    if (/^(বিষয়|Subject)\s*[:：]/i.test(line)) continue;
+    // এক লাইনে একাধিক অপশন
+    if (cur && mode !== 'exp' && splitInline(line, false)) continue;
+    // সাধারণ লাইন: আগের প্রশ্ন পূর্ণ হলে নতুন প্রশ্ন, নইলে জোড়া লাগানো (wrapped)
+    if (!cur) startQ(line, null);
+    else if (mode !== 'exp' && cur.opts.length >= 4) startQ(line, null);
+    else appendText(line);
+  }
+  return questions
+    .filter(q => q.text || q.opts.some(o => o))
+    .map(q => ({
+      text: clean(q.text),
+      opts: [0, 1, 2, 3].map(i => clean(q.opts[i] || '')),
+      ans: (q.ans === null || q.ans === undefined || q.ans < 0 || q.ans > 3) ? null : q.ans,
+      exp: clean(q.exp)
+    }));
+}
+function bulkIssues(q) {
+  const issues = [];
+  if (!q.text.trim()) issues.push('প্রশ্ন লেখা নেই');
+  const missingOpts = q.opts.filter(o => !o.trim()).length;
+  if (missingOpts) issues.push(bn(missingOpts) + 'টি অপশন বাকি');
+  if (q.ans === null) issues.push('সঠিক উত্তর বাছাই করুন');
+  return issues;
+}
+
 /* ---------- পরীক্ষা সম্পাদনা ---------- */
 function blankExam() {
   return { id: uid('e'), title:'', desc:'', icon:'book', minutes:0,
@@ -1468,6 +1611,47 @@ function vEditor(id) {
           ${q.exp ? `<p class="muted" style="margin:0;font-size:14px">ব্যাখ্যা: ${esc(q.exp)}</p>` : ''}
         </div>`).join('') : empty('এখনো কোনো প্রশ্ন যোগ হয়নি।')}
 
+
+        <section class="stack" style="margin-top:8px;border-top:1px solid var(--line);padding-top:22px">
+          <h3>একসাথে অনেক প্রশ্ন পেস্ট করুন</h3>
+          <p class="hint" style="margin:0">যেকোনো জায়গা থেকে MCQ কপি করে নিচে পেস্ট করুন। ফরম্যাট ভাঙা থাকলেও প্রশ্ন ও অপশন নিজে থেকে সাজিয়ে দেওয়া হবে। তারপর প্রতিটি প্রশ্নে সঠিক উত্তর বাছাই করে ব্যাখ্যা লিখে যোগ করুন। সঠিক উত্তর ও ব্যাখ্যা প্রার্থী দেখতে পাবেন পরীক্ষা জমা দেওয়ার পরেই।</p>
+          <label class="f">এই প্রশ্নগুলোর বিষয়<input data-bulk-subject list="subj" maxlength="40" value="${esc(ui.bulkSubject || ui.lastSubject)}" placeholder="যেমন: সাধারণ জ্ঞান"></label>
+          <label class="f">প্রশ্ন পেস্ট করুন<textarea data-bulk-text rows="9" placeholder="১. বাংলাদেশের রাজধানী কোনটি?&#10;ক) ঢাকা  খ) খুলনা  গ) রাজশাহী  ঘ) সিলেট&#10;উত্তর: ক&#10;ব্যাখ্যা: ঢাকা বাংলাদেশের রাজধানী।">${esc(ui.bulkText)}</textarea></label>
+          <details class="bulk-help"><summary>কোন ফরম্যাটে পেস্ট করলে ভালো হবে?</summary>
+            <pre>১. প্রশ্নের লেখা?
+ক) অপশন ১
+খ) অপশন ২
+গ) অপশন ৩
+ঘ) অপশন ৪
+উত্তর: খ
+ব্যাখ্যা: কেন খ সঠিক, তা লিখুন।
+
+ইংরেজি A. B. C. D. বা a) b) c) d), এক লাইনে সব অপশন,
+উত্তর/Ans ও ব্যাখ্যা/Explanation লাইনও চলবে।
+উত্তর লাইন না থাকলে পরে নিজে বাছাই করতে হবে।</pre></details>
+          <div class="row"><button type="button" class="btn primary" data-act="bulkParse">সাজিয়ে দেখুন</button>
+            ${ui.bulkParsed ? `<button type="button" class="btn ghost" data-act="bulkClear">মুছে ফেলুন</button>` : ''}</div>
+          ${ui.bulkParsed ? (() => {
+            const ready = ui.bulkParsed.filter(q => !bulkIssues(q).length).length;
+            const bad = ui.bulkParsed.length - ready;
+            return `<p class="notice">${icon('info')}<span>মোট ${bn(ui.bulkParsed.length)}টি প্রশ্ন সাজানো হয়েছে। ${bn(ready)}টি যোগ করার জন্য তৈরি${bad ? `, ${bn(bad)}টিতে কিছু বাকি আছে (নিচে হলুদ করে দেখানো হয়েছে)` : ''}।</span></p>
+            ${ui.bulkParsed.map((q, i) => { const issues = bulkIssues(q); return `
+            <div class="bulk-card ${issues.length ? 'warn' : ''}">
+              <div class="spread"><span class="tag">প্রশ্ন ${bn(i+1)}</span>
+                <button type="button" class="btn sm ghost danger" data-act="bulkDel" data-i="${i}">মুছুন</button></div>
+              ${issues.length ? `<p class="hint" style="color:var(--warn);font-weight:600">⚠ ${esc(issues.join(' · '))}</p>` : ''}
+              <label class="f">প্রশ্ন<textarea data-bulk-field="text" data-i="${i}" rows="2" maxlength="500">${esc(q.text)}</textarea></label>
+              ${[0,1,2,3].map(j => `<label class="f">${LETTERS[j]} অপশন<input data-bulk-field="o${j}" data-i="${i}" maxlength="200" value="${esc(q.opts[j])}"></label>`).join('')}
+              <div class="bulk-ans"><span class="muted" style="font-size:14px">সঠিক উত্তর:</span>
+                ${[0,1,2,3].map(j => `<button type="button" class="btn sm" data-act="bulkAns" data-i="${i}" data-v="${j}" aria-pressed="${q.ans === j}">${LETTERS[j]}</button>`).join('')}
+                ${q.ans === null ? '<span class="hint" style="color:var(--warn)">এখনো বাছাই হয়নি</span>' : ''}</div>
+              <label class="f">ব্যাখ্যা (প্রার্থী পরীক্ষা জমা দেওয়ার পর দেখবেন)<textarea data-bulk-field="exp" data-i="${i}" rows="2" maxlength="400" placeholder="কেন এই উত্তরটি সঠিক…">${esc(q.exp)}</textarea></label>
+            </div>`; }).join('')}
+            <div class="row"><button type="button" class="btn primary" data-act="bulkAdd">সব প্রশ্ন যোগ করুন (${bn(ready)}টি তৈরি)</button></div>
+            <p class="hint">যে প্রশ্নে সঠিক উত্তর বা অপশন বাকি, সেটি যোগ হবে না — এখানেই থেকে যাবে, ঠিক করে আবার যোগ করতে পারবেন। যোগ করার পর উপরে "সেভ করুন" বা "প্রকাশ করুন" চাপতে হবে।</p>`;
+          })() : ''}
+        </section>
+
         <form data-form="addq" class="stack" style="margin-top:8px;border-top:1px solid var(--line);padding-top:22px">
           <h3>${editing ? 'প্রশ্ন সম্পাদনা করুন' : 'নতুন প্রশ্ন যোগ করুন'}</h3>
           <label class="f">বিষয়<input name="subject" list="subj" required value="${esc(editing ? editing.subject : ui.lastSubject)}" maxlength="40" placeholder="যেমন: গণিত"></label>
@@ -1618,6 +1802,20 @@ function bindInputs() {
   }
 }
 
+/* পেস্ট-প্রিভিউর লেখা সরাসরি state-এ রাখা (render ছাড়া, যাতে লিখতে অসুবিধা না হয়) */
+document.addEventListener('input', ev => {
+  const el = ev.target;
+  if (el.matches && el.matches('[data-bulk-text]')) { ui.bulkText = el.value; return; }
+  if (el.matches && el.matches('[data-bulk-subject]')) { ui.bulkSubject = el.value; return; }
+  if (!el.matches || !el.matches('[data-bulk-field]') || !ui.bulkParsed) return;
+  const q = ui.bulkParsed[+el.dataset.i];
+  if (!q) return;
+  const f = el.dataset.bulkField;
+  if (f === 'text') q.text = el.value;
+  else if (f === 'exp') q.exp = el.value;
+  else if (/^o[0-3]$/.test(f)) q.opts[+f[1]] = el.value;
+});
+
 /* ---------- অ্যাকশন ---------- */
 document.addEventListener('click', async ev => {
   const el = ev.target.closest('[data-act]');
@@ -1677,6 +1875,53 @@ document.addEventListener('click', async ev => {
       toast('PIN বন্ধ করা হয়েছে। কার্যকর করতে সেভ করুন।', 'check'); render();
     } else if (act === 'editq') { ui.editQid = el.dataset.qid; render(); scrollTo(0, document.body.scrollHeight); }
     else if (act === 'cancelEditq') { ui.editQid = null; render(); }
+    else if (act === 'bulkParse') {
+      const subject = (document.querySelector('[data-bulk-subject]') || {}).value || '';
+      const text = (document.querySelector('[data-bulk-text]') || {}).value || '';
+      ui.bulkSubject = subject.trim(); ui.bulkText = text;
+      if (!ui.bulkSubject) { toast('আগে এই প্রশ্নগুলোর বিষয় লিখুন', 'alert'); return; }
+      if (!text.trim()) { toast('আগে প্রশ্ন পেস্ট করুন', 'alert'); return; }
+      ui.bulkParsed = parseBulkMCQ(text);
+      if (!ui.bulkParsed.length) { ui.bulkParsed = null; toast('কোনো প্রশ্ন খুঁজে পাওয়া যায়নি। ফরম্যাটের উদাহরণ দেখে আবার চেষ্টা করুন।', 'alert'); return; }
+      toast(bn(ui.bulkParsed.length) + 'টি প্রশ্ন সাজানো হয়েছে। সঠিক উত্তর যাচাই করুন।', 'check');
+      render();
+    }
+    else if (act === 'bulkClear') { ui.bulkParsed = null; ui.bulkText = ''; render(); }
+    else if (act === 'bulkAns') {
+      const q = (ui.bulkParsed || [])[+el.dataset.i];
+      if (q) { q.ans = +el.dataset.v; render(); }
+    }
+    else if (act === 'bulkDel') {
+      if (ui.bulkParsed) ui.bulkParsed.splice(+el.dataset.i, 1);
+      if (ui.bulkParsed && !ui.bulkParsed.length) ui.bulkParsed = null;
+      render();
+    }
+    else if (act === 'bulkAdd') {
+      const subject = ui.bulkSubject.trim();
+      if (!subject) { toast('বিষয় লিখুন', 'alert'); return; }
+      const ready = [], left = [];
+      (ui.bulkParsed || []).forEach((q, i) => (bulkIssues(q).length ? left : ready).push({ q, i }));
+      if (!ready.length) {
+        toast('কোনো প্রশ্নই তৈরি নয়। প্রতিটিতে চারটি অপশন ও সঠিক উত্তর বাছাই করুন।', 'alert');
+        return;
+      }
+      ready.forEach(({ q }) => ed.questions.push({
+        id: uid('q'), subject, text: q.text.trim(),
+        opts: q.opts.map(o => o.trim()), ans: q.ans, exp: q.exp.trim()
+      }));
+      ui.lastSubject = subject;
+      ui.bulkParsed = left.length ? left.map(x => x.q) : null;
+      if (!left.length) ui.bulkText = '';
+      toast(bn(ready.length) + 'টি প্রশ্ন যোগ হয়েছে' +
+        (left.length ? '। ' + bn(left.length) + 'টি বাকি আছে: প্রশ্ন নম্বর ' + left.map(x => bn(x.i + 1)).join(', ') : '') +
+        '। সেভ করতে ভুলবেন না।', 'check');
+      render();
+    }
+    else if (act === 'showReview') {
+      ui.showReview = true; render();
+      const sec = document.getElementById('correction');
+      if (sec) sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
     else if (act === 'delq') {
       ed.questions = ed.questions.filter(q => q.id !== el.dataset.qid);
       if (ui.editQid === el.dataset.qid) ui.editQid = null;
