@@ -3,13 +3,9 @@ rules_version = '2';
 // ============================================================
 // Quiz Barry — Firestore Rules
 //
-// ⚠️ প্রকাশের আগে একটি কাজ বাকি:
-// নিচের 'REPLACE_WITH_ADMIN_UID' লেখাটির জায়গায় আপনার নিজের
-// Firebase Admin UID বসান। UID কোথায় পাবেন:
-// Firebase Console → Authentication → Users → আপনার ইমেইলের পাশে
-// "User UID" কলামে লম্বা কোডটি। সেটি কপি করে এখানে বসান।
-// উদাহরণ:  return request.auth != null
-//             && request.auth.uid == 'xY7abc123...আপনার UID...';
+// অ্যাডমিন UID বসানো হয়ে গেছে (Md Istiak Islam)।
+// শুধু এই UID-র অ্যাকাউন্টই অ্যাডমিন ড্যাশবোর্ডের ডেটা
+// পড়তে/লিখতে পারবে।
 //
 // নীতি: ক্লায়েন্টকে বিশ্বাস নয়।
 // - প্রকাশিত পরীক্ষা, লিডারবোর্ড ও সাইট সেটিংস সবাই পড়তে পারবে।
@@ -24,7 +20,7 @@ service cloud.firestore {
 
     function isAdmin() {
       return request.auth != null
-        && request.auth.uid == 'REPLACE_WITH_ADMIN_UID';
+        && request.auth.uid == 'JXyRVImWtAS3uDItu3goPPovGID3';
     }
 
     // পরীক্ষা: প্রকাশিত হলে সবাই পড়তে পারবে; অ্যাডমিন সব পারবে
