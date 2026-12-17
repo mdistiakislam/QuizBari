@@ -292,6 +292,12 @@ tbody tr:hover{background:var(--surface2)}
 .foot-points li{display:flex;align-items:center;gap:8px}
 .foot-points .ic{width:16px;height:16px;color:var(--accent)}
 .foot-bottom{border-top:1px solid var(--line);padding:14px 0;font-size:13.5px;color:var(--muted)}
+.legal{max-width:820px;margin:36px auto 8px}
+.legal h1{font-size:clamp(28px,4.5vw,38px);line-height:1.25;margin:10px 0 6px}
+.legal h2{font-size:20px;margin:26px 0 8px;color:var(--accent)}
+.legal p{color:var(--muted);line-height:1.85;margin:0 0 12px;font-size:16px}
+.legal ul{color:var(--muted);line-height:1.85;margin:0 0 14px;padding-left:22px;font-size:16px}
+.legal .legal-updated{font-size:14px}
 .foot-bottom .wrap{display:flex;justify-content:space-between;gap:8px 16px;flex-wrap:wrap;align-items:center}
 .foot-credit b{color:var(--text);font-weight:600}
 .flash{padding:16px 18px;border-radius:var(--radius-sm);border:1px dashed var(--accent);background:var(--accent-soft);display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
@@ -507,7 +513,9 @@ const SETTINGS_DEFAULTS = { siteName:'Quiz Barry', notice:'', supportText:'',
   leaderboardMinExams:3, defaultCorrectMark:1, defaultWrongMark:0.5,
   defaultBlankMark:0, defaultCutPct:50,
   popupEnabled:false, popupTitle:'', popupDescription:'',
-  popupButtonText:'', popupButtonLink:'', popupImage:'', popupUpdatedAt:0 };
+  popupButtonText:'', popupButtonLink:'', popupImage:'', popupUpdatedAt:0,
+  privacyTitle:'', privacyBody:'', privacyUpdatedAt:0,
+  termsTitle:'', termsBody:'', termsUpdatedAt:0 };
 let exams = [], boardRows = [], settings = { ...SETTINGS_DEFAULTS };
 const clampNum = (v, lo, hi, fallback) => {
   const n = Number(v);
@@ -546,6 +554,12 @@ function normalizeSettings(raw) {
   s.popupImage = (typeof s.popupImage === 'string' && s.popupImage.startsWith('data:image/')
     && s.popupImage.length < 190000) ? s.popupImage : '';
   s.popupUpdatedAt = Number.isFinite(+s.popupUpdatedAt) ? +s.popupUpdatedAt : 0;
+  s.privacyTitle = String(s.privacyTitle || '').slice(0, 120);
+  s.privacyBody = String(s.privacyBody || '').slice(0, 20000);
+  s.privacyUpdatedAt = Number.isFinite(+s.privacyUpdatedAt) ? +s.privacyUpdatedAt : 0;
+  s.termsTitle = String(s.termsTitle || '').slice(0, 120);
+  s.termsBody = String(s.termsBody || '').slice(0, 20000);
+  s.termsUpdatedAt = Number.isFinite(+s.termsUpdatedAt) ? +s.termsUpdatedAt : 0;
   return s;
 }
 const boardMin = () => settings.leaderboardMinExams || 3;
@@ -845,6 +859,8 @@ function shell(inner, page = '') {
           <li><a href="${BASE}/">পরীক্ষা</a></li>
           <li><a href="${BASE}/board">লিডারবোর্ড</a></li>
           <li><a href="${BASE}/login">লগইন</a></li>
+          <li><a href="${BASE}/privacy">গোপনীয়তা নীতি</a></li>
+          <li><a href="${BASE}/terms">শর্তাবলি</a></li>
           <li><a href="${BASE}/admin">অ্যাডমিন</a></li>
         </ul></nav>
         <div><h3>কেন ${esc(siteName)}</h3><ul class="foot-points">
@@ -1054,6 +1070,7 @@ function vAuth() {
         <button class="btn primary block" ${ui.busy ? 'disabled' : ''}>লগইন করুন ${icon('arrow')}</button>
         <p class="hint">কোড ভুলে গেলে অ্যাডমিনের সঙ্গে যোগাযোগ করুন। একই ফোনে পরের বার কোড লাগবে না।</p>
       </form>`}
+      <p class="hint" style="text-align:center;margin-top:16px">অ্যাকাউন্ট খুললে আপনি আমাদের <a href="${BASE}/terms">শর্তাবলি</a> ও <a href="${BASE}/privacy">গোপনীয়তা নীতি</a> মেনে নিচ্ছেন।</p>
     </div>
   </section>`);
 }
@@ -1568,6 +1585,14 @@ function vAdmin() {
         ? `<img class="popup-preview" src="${esc(popupImageDraft !== undefined ? popupImageDraft : settings.popupImage)}" alt="নোটিশের ছবি">
            <div class="row" style="margin-top:10px"><button type="button" class="btn sm ghost danger" data-act="popupImgRemove">ছবি সরান</button></div>`
         : '<p class="hint" style="margin:0">ছবি দিলে পপআপের উপরে দেখাবে।</p>'}</div>
+      <p class="kicker" style="margin:8px 0 0">গোপনীয়তা নীতি পাতা</p>
+      <p class="hint" style="margin:0">এই লেখা <b>/privacy</b> পাতায় দেখাবে। ফাঁকা লাইন দিলে নতুন অনুচ্ছেদ, লাইনের শুরুতে <b>##</b> দিলে শিরোনাম, <b>-</b> দিলে তালিকা হবে।</p>
+      <label class="f">শিরোনাম<input name="privacyTitle" maxlength="120" value="${esc(settings.privacyTitle || 'গোপনীয়তা নীতি')}"></label>
+      <label class="f">বিস্তারিত<textarea name="privacyBody" rows="12" maxlength="20000">${esc(settings.privacyBody || DEFAULT_PRIVACY_BODY)}</textarea></label>
+      <p class="kicker" style="margin:8px 0 0">শর্তাবলি পাতা</p>
+      <p class="hint" style="margin:0">এই লেখা <b>/terms</b> পাতায় দেখাবে। একই নিয়ম: ফাঁকা লাইন = অনুচ্ছেদ, <b>##</b> = শিরোনাম, <b>-</b> = তালিকা।</p>
+      <label class="f">শিরোনাম<input name="termsTitle" maxlength="120" value="${esc(settings.termsTitle || 'শর্তাবলি')}"></label>
+      <label class="f">বিস্তারিত<textarea name="termsBody" rows="12" maxlength="20000">${esc(settings.termsBody || DEFAULT_TERMS_BODY)}</textarea></label>
       <div class="row"><button class="btn primary">সেভ করুন</button></div>
       <p class="hint">আপনার Admin UID: <b>${esc(adminUser.uid)}</b>
         <button type="button" class="btn sm ghost" data-act="copy" data-copy="${esc(adminUser.uid)}">কপি</button></p>
@@ -1969,6 +1994,115 @@ function vEditor(id) {
   </div>`);
 }
 
+
+/* ---------- গোপনীয়তা নীতি ও শর্তাবলি ----------
+   লেখা settings/site থেকে আসে, অ্যাডমিন ড্যাশবোর্ড থেকে বদলানো যায়।
+   settings খালি থাকলে নিচের ডিফল্ট লেখা দেখায়। */
+const DEFAULT_PRIVACY_BODY = `Quiz Barry একটি সম্পূর্ণ ফ্রি MCQ পরীক্ষার ওয়েবসাইট। আপনার তথ্য কীভাবে ব্যবহার হয়, তা এখানে পরিষ্কার করে বলা হয়েছে।
+
+## আমরা কোন তথ্য রাখি
+- আপনার নাম ও নিজের বেছে নেওয়া ইউজারনেম
+- রিকভারি কোড — এটি সরাসরি রাখা হয় না, গোপন hash আকারে থাকে, আমরাও আসল কোড দেখতে পারি না
+- একই ডিভাইসে বারবার লগইন এড়াতে একটি ডিভাইস টোকেন — এটিও hash আকারে থাকে
+- কোন পরীক্ষা দিয়েছেন, আপনার উত্তর, স্কোর ও র‍্যাংক
+- অ্যাডমিনের ক্ষেত্রে শুধু তার ইমেইল দিয়ে লগইন হয়
+
+প্রার্থীদের কোনো পাসওয়ার্ড, ফোন নম্বর বা OTP লাগে না, তাই সেসব তথ্য আমরা নিইও না।
+
+## তথ্য কোথায় থাকে
+সাইটের ডেটা Google Firebase (Firestore)-এ থাকে, স্কোর হিসাবের সার্ভার Cloudflare-এ এবং ওয়েবসাইট Vercel ও GitHub Pages-এ হোস্ট করা। এসব সেবার নিজস্ব গোপনীয়তা নীতি তাদের ক্ষেত্রে প্রযোজ্য।
+
+## তথ্য কী কাজে লাগে
+- পরীক্ষা দেওয়া, স্কোর হিসাব ও ফলাফল দেখানো
+- লিডারবোর্ডে আপনার নাম, ইউজারনেম, গড় ও মোট নম্বর দেখানো
+- একই পরীক্ষায় বারবার পয়েন্ট নেওয়া বা অন্যের অ্যাকাউন্ট ব্যবহার ঠেকানো
+
+আপনার তথ্য কারও কাছে বিক্রি করা হয় না এবং বিজ্ঞাপনের জন্য ব্যবহার করা হয় না।
+
+## ব্রাউজারে যা থাকে
+লগইন মনে রাখতে, অন্ধকার মোডের পছন্দ ও চলমান পরীক্ষার খসড়া উত্তর আপনার ব্রাউজারের localStorage-এ থাকে। ব্রাউজারের ডেটা মুছলে এগুলোও মুছে যাবে, তবে সার্ভারে আপনার পয়েন্ট ও ইতিহাস থেকে যাবে।
+
+## আপনার তথ্য মুছতে চাইলে
+অ্যাকাউন্ট ও তথ্য মুছতে চাইলে সাইটের সাপোর্ট/যোগাযোগের মাধ্যমে অ্যাডমিনকে জানান। যাচাইয়ের পর আপনার অ্যাকাউন্ট ও ফলাফল মুছে দেওয়া হবে।
+
+## শিশুদের জন্য
+এই সাইট শিক্ষার্থী ও চাকরিপ্রার্থীদের জন্য। কম বয়সী ব্যবহারকারীদের অভিভাবকের জানাশোনায় ব্যবহার করা উচিত।
+
+## নীতি বদলালে
+এই নীতি বদলালে এই পাতাতেই নতুন লেখা ও হালনাগাদের তারিখ দেওয়া হবে।`;
+
+const DEFAULT_TERMS_BODY = `Quiz Barry ব্যবহার করলে নিচের শর্তগুলো মেনে নেওয়া হয়েছে বলে ধরা হবে।
+
+## সেবা সম্পর্কে
+- Quiz Barry সম্পূর্ণ ফ্রি MCQ পরীক্ষার ওয়েবসাইট, কোনো পেমেন্ট লাগে না
+- পরীক্ষা, প্রশ্ন ও ফলাফল প্রস্তুতি যাচাইয়ের জন্য, কোনো সরকারি বা প্রাতিষ্ঠানিক পরীক্ষার বিকল্প নয়
+
+## অ্যাকাউন্টের নিয়ম
+- একজন ব্যক্তি একটি অ্যাকাউন্টই ব্যবহার করবেন
+- নিজের ইউজারনেম ও রিকভারি কোড নিজের কাছে নিরাপদে রাখুন, অন্যের সঙ্গে ভাগ করবেন না
+- অন্যের অ্যাকাউন্ট ব্যবহার করা বা অন্যের নামে অ্যাকাউন্ট খোলা যাবে না
+
+## সৎভাবে পরীক্ষা দিন
+- উত্তর ফাঁস করা, অন্যের উত্তর নকল করা বা Exam PIN অন্যকে দেওয়া নিষেধ
+- সিস্টেমের দুর্বলতা কাজে লাগিয়ে স্কোর বাড়ানোর চেষ্টা করা যাবে না
+- এমন কিছু ধরা পড়লে অ্যাডমিন অ্যাকাউন্ট বন্ধ বা ফলাফল বাতিল করতে পারবেন
+
+## ফলাফল ও লিডারবোর্ড
+- লিডারবোর্ডে আপনার নাম, ইউজারনেম, গড় ও মোট নম্বর সবার কাছে দেখা যাবে
+- এক পরীক্ষায় একবারই পয়েন্ট পাওয়া যাবে, পরে আবার দিলে তা অনুশীলন হিসেবে গণনা হবে
+- স্কোরের হিসাব সার্ভারেই হয় এবং সেটাই চূড়ান্ত
+
+## অ্যাডমিনের অধিকার
+- অ্যাডমিন যেকোনো পরীক্ষা বদলাতে, বন্ধ করতে বা মুছে ফেলতে পারবেন
+- নিয়ম ভাঙলে অ্যাডমিন যেকোনো অ্যাকাউন্ট নিষ্ক্রিয় করতে পারবেন
+- প্রয়োজনে সাইট সাময়িক বন্ধ (রক্ষণাবেক্ষণ) রাখা হতে পারে
+
+## দায় সীমাবদ্ধতা
+সেবাটি যেমন আছে তেমনভাবেই দেওয়া হয়। প্রশ্ন বা উত্তরে ভুল থাকতে পারে, সার্ভার সমস্যায় সাময়িক বিঘ্ন ঘটতে পারে — এসবের জন্য কর্তৃপক্ষ দায়ী থাকবে না। ভুল চোখে পড়লে অ্যাডমিনকে জানান, ঠিক করে দেওয়া হবে।
+
+## শর্ত বদলালে
+শর্ত বদলালে এই পাতাতেই নতুন লেখা ও হালনাগাদের তারিখ দেওয়া হবে। বদলের পর সাইট ব্যবহার চালিয়ে গেলে নতুন শর্ত মেনে নেওয়া হয়েছে বলে ধরা হবে।`;
+
+/* সহজ ফরম্যাট: ফাঁকা লাইন = অনুচ্ছেদ, ## = শিরোনাম, - = তালিকা।
+   আগে HTML escape, তাই লেখার ভেতরে কোড ঢোকানো যায় না। */
+function legalHTML(body) {
+  const lines = String(body || '').split('\n');
+  let html = '', para = [], list = [];
+  const flushPara = () => { if (para.length) { html += `<p>${para.map(esc).join('<br>')}</p>`; para = []; } };
+  const flushList = () => { if (list.length) { html += `<ul>${list.map(i => `<li>${esc(i)}</li>`).join('')}</ul>`; list = []; } };
+  for (const raw of lines) {
+    const line = raw.trim();
+    if (!line) { flushPara(); flushList(); continue; }
+    if (line.startsWith('##')) { flushPara(); flushList(); html += `<h2>${esc(line.replace(/^#+\s*/, ''))}</h2>`; continue; }
+    if (/^[-•]\s+/.test(line)) { flushPara(); list.push(line.replace(/^[-•]\s+/, '')); continue; }
+    flushList(); para.push(line);
+  }
+  flushPara(); flushList();
+  return html;
+}
+function vLegal(kind) {
+  const isPrivacy = kind === 'privacy';
+  const title = (isPrivacy ? settings.privacyTitle : settings.termsTitle)
+    || (isPrivacy ? 'গোপনীয়তা নীতি' : 'শর্তাবলি');
+  const body = (isPrivacy ? settings.privacyBody : settings.termsBody)
+    || (isPrivacy ? DEFAULT_PRIVACY_BODY : DEFAULT_TERMS_BODY);
+  const updated = isPrivacy ? settings.privacyUpdatedAt : settings.termsUpdatedAt;
+  setMeta(`${title} | ${settings.siteName || 'Quiz Barry'}`,
+    isPrivacy ? 'Quiz Barry-তে আপনার তথ্য কীভাবে ব্যবহার ও সংরক্ষণ করা হয়।'
+              : 'Quiz Barry ব্যবহারের শর্তাবলি।');
+  return shell(`
+  <section class="legal enter">
+    <p class="kicker" style="margin:0">${esc(settings.siteName || 'Quiz Barry')}</p>
+    <h1>${esc(title)}</h1>
+    ${updated ? `<p class="legal-updated">সর্বশেষ হালনাগাদ: ${bn(fmtDate(updated))}</p>` : ''}
+    <div class="panel" style="margin-top:18px;padding:28px">${legalHTML(body)}</div>
+    <div class="row" style="margin-top:22px">
+      <a class="btn primary" href="${BASE}/">${icon('arrow')}হোমে ফিরে যান</a>
+      <a class="btn" href="${BASE}/${isPrivacy ? 'terms' : 'privacy'}">${isPrivacy ? 'শর্তাবলি দেখুন' : 'গোপনীয়তা নীতি দেখুন'}</a>
+    </div>
+  </section>`, isPrivacy ? 'privacy' : 'terms');
+}
+
 /* ---------- নিজের 404 / error পাতা ---------- */
 function vNotFound() {
   setMeta('পাতাটি পাওয়া যায়নি | Quiz Barry'); setRobots(true);
@@ -1996,6 +2130,8 @@ const ROUTES = [
   [/^\/take\/([\w-]+)$/, vTake],
   [/^\/result\/([\w-]+)$/, vResult],
   [/^\/board$/, vBoard],
+  [/^\/privacy$/, () => vLegal('privacy')],
+  [/^\/terms$/, () => vLegal('terms')],
   [/^\/me$/, vProfile],
   [/^\/admin$/, vAdmin],
   [/^\/admin\/new$/, () => vEditor(null)],
@@ -2481,8 +2617,24 @@ document.addEventListener('submit', async ev => {
         popupButtonText: String(fd.get('popupButtonText') || '').trim(),
         popupButtonLink: String(fd.get('popupButtonLink') || '').trim(),
         popupImage: popupImageDraft !== undefined ? popupImageDraft : settings.popupImage,
-        popupUpdatedAt: settings.popupUpdatedAt
+        popupUpdatedAt: settings.popupUpdatedAt,
+        privacyTitle: String(fd.get('privacyTitle') || '').trim(),
+        privacyBody: String(fd.get('privacyBody') || '').trim(),
+        privacyUpdatedAt: settings.privacyUpdatedAt,
+        termsTitle: String(fd.get('termsTitle') || '').trim(),
+        termsBody: String(fd.get('termsBody') || '').trim(),
+        termsUpdatedAt: settings.termsUpdatedAt
       });
+      /* ডিফল্ট লেখা অপরিবর্তিত থাকলে খালি রাখা হয়, যাতে অকারণে
+         হালনাগাদের তারিখ না বদলায়। বদলালেই নতুন তারিখ বসে। */
+      if (data.privacyTitle === 'গোপনীয়তা নীতি') data.privacyTitle = '';
+      if (data.privacyBody === DEFAULT_PRIVACY_BODY.trim()) data.privacyBody = '';
+      if (data.termsTitle === 'শর্তাবলি') data.termsTitle = '';
+      if (data.termsBody === DEFAULT_TERMS_BODY.trim()) data.termsBody = '';
+      if (data.privacyTitle !== settings.privacyTitle || data.privacyBody !== settings.privacyBody)
+        data.privacyUpdatedAt = Date.now();
+      if (data.termsTitle !== settings.termsTitle || data.termsBody !== settings.termsBody)
+        data.termsUpdatedAt = Date.now();
       if (String(fd.get('popupButtonLink') || '').trim() && !data.popupButtonLink) {
         toast('বাটনের লিংক ঠিক নেই। https:// দিয়ে পুরো লিংক, অথবা /board-এর মতো সাইটের ভেতরের ঠিকানা দিন।', 'alert');
         return;
