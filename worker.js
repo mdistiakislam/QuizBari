@@ -3,6 +3,9 @@
    ঐচ্ছিক: env.ALLOWED_ORIGIN (যেমন https://mdistiakislam.github.io) — না দিলে * চলবে,
            তবে production-এ নিজের সাইটের origin বসানোই ভালো।
            env.ADMIN_UID (শুধু তথ্যের জন্য; Worker admin কাজ করে না)
+   সিস্টেম সেটিংস (নিবন্ধন খোলা/বন্ধ, রক্ষণাবেক্ষণ, লিডারবোর্ডের সর্বনিম্ন পরীক্ষা)
+   অ্যাডমিন ড্যাশবোর্ড থেকে settings/site-এ বদলানো হয় — Firestore Rules স্থির থাকে,
+   এসব বদলাতে rules আবার প্রকাশ করতে হয় না।
    নীতি: ক্লায়েন্টকে বিশ্বাস নয়। স্কোর, PIN, মেয়াদ, টাইমার — সব সিদ্ধান্ত এখানে।
    সঠিক উত্তর (answerKeys) কখনো ক্লায়েন্টে যায় না, শুধু resultMode অনুমতি দিলে। */
 
@@ -193,8 +196,41 @@ const publicUser = u => ({
   avgPct: u.attemptCount ? r1((u.sumPct || 0) / u.attemptCount) : 0
 });
 
+/* ---------- সিস্টেম সেটিংস (settings/site, ড্যাশবোর্ড থেকে নিয়ন্ত্রিত) ---------- */
+const SETTINGS_DEFAULTS = {
+  registrationOpen: true, maintenanceMode: false,
+  maintenanceMessage: 'সাইটে রক্ষণাবেক্ষণের কাজ চলছে। একটু পরে আবার চেষ্টা করুন।',
+  leaderboardMinExams: 3
+};
+let settingsCache = { value: null, exp: 0 };
+function normalizeSettings(raw) {
+  const s = { ...SETTINGS_DEFAULTS, ...(raw && typeof raw === 'object' ? raw : {}) };
+  s.registrationOpen = s.registrationOpen !== false;
+  s.maintenanceMode = s.maintenanceMode === true;
+  s.maintenanceMessage = isStr(s.maintenanceMessage, 300) && s.maintenanceMessage.trim()
+    ? s.maintenanceMessage.trim() : SETTINGS_DEFAULTS.maintenanceMessage;
+  const min = Number(s.leaderboardMinExams);
+  s.leaderboardMinExams = Number.isFinite(min)
+    ? Math.min(20, Math.max(1, Math.round(min))) : SETTINGS_DEFAULTS.leaderboardMinExams;
+  return s;
+}
+async function getSettings(env) {
+  if (settingsCache.value && Date.now() < settingsCache.exp) return settingsCache.value;
+  let value;
+  try {
+    value = normalizeSettings(await getDoc(env, 'settings/site'));
+  } catch (_) {
+    value = { ...SETTINGS_DEFAULTS };
+  }
+  settingsCache = { value, exp: Date.now() + 30000 }; // ৩০ সেকেন্ড cache
+  return value;
+}
+const maintenanceFail = (env, req, s) =>
+  fail(env, req, 503, 'রক্ষণাবেক্ষণ চলছে। ' + s.maintenanceMessage);
+
 /* ---------- লিডারবোর্ড summary হালনাগাদ ---------- */
 async function updateLeaderboard(env, user) {
+  const siteSettings = await getSettings(env);
   const doc = (await getDoc(env, 'leaderboardSummary/current')) || { rows: [] };
   let rows = Array.isArray(doc.rows) ? doc.rows : [];
   const row = {
@@ -202,7 +238,7 @@ async function updateLeaderboard(env, user) {
     avg: user.attemptCount ? r1((user.sumPct || 0) / user.attemptCount) : 0,
     pts: r1(user.totalPoints || 0),
     n: user.attemptCount || 0,
-    eligible: (user.attemptCount || 0) >= 3
+    eligible: (user.attemptCount || 0) >= siteSettings.leaderboardMinExams
   };
   rows = rows.filter(r => r.username !== user.username);
   rows.push(row);
@@ -261,6 +297,11 @@ export default {
 
       /* ----- নতুন প্রার্থী নিবন্ধন ----- */
       if (path === '/api/register' && request.method === 'POST') {
+        const siteSettings = await getSettings(env);
+        if (siteSettings.maintenanceMode) return maintenanceFail(env, request, siteSettings);
+        if (!siteSettings.registrationOpen) {
+          return fail(env, request, 403, 'নতুন অ্যাকাউন্ট তৈরি আপাতত বন্ধ আছে। আগের অ্যাকাউন্ট থাকলে লগইন করুন।');
+        }
         const body = await readBody(request);
         const name = isStr(body.name, 60) ? body.name.trim() : '';
         const username = String(body.username || '').trim().toLowerCase();
@@ -312,6 +353,8 @@ export default {
 
       /* ----- পরীক্ষা শুরু ----- */
       if (path === '/api/start' && request.method === 'POST') {
+        const siteSettings = await getSettings(env);
+        if (siteSettings.maintenanceMode) return maintenanceFail(env, request, siteSettings);
         const body = await readBody(request);
         const username = String(body.username || '').trim().toLowerCase();
         const examId = cleanId(body.examId);
@@ -363,6 +406,8 @@ export default {
 
       /* ----- উত্তর জমা ও স্কোর (শুধু সার্ভারে) ----- */
       if (path === '/api/submit' && request.method === 'POST') {
+        const siteSettings = await getSettings(env);
+        if (siteSettings.maintenanceMode) return maintenanceFail(env, request, siteSettings);
         const body = await readBody(request);
         const username = String(body.username || '').trim().toLowerCase();
         const attemptId = cleanId(body.attemptId);
@@ -439,8 +484,15 @@ export default {
 
       /* ----- লিডারবোর্ড ----- */
       if (path === '/api/leaderboard' && request.method === 'GET') {
+        const siteSettings = await getSettings(env);
         const doc = await getDoc(env, 'leaderboardSummary/current');
-        return json(env, request, 200, { ok: true, rows: (doc && doc.rows) || [], updatedAt: (doc && doc.updatedAt) || null });
+        const rows = ((doc && doc.rows) || []).map(r => ({
+          ...r, eligible: (r.n || 0) >= siteSettings.leaderboardMinExams
+        }));
+        return json(env, request, 200, {
+          ok: true, rows, leaderboardMinExams: siteSettings.leaderboardMinExams,
+          updatedAt: (doc && doc.updatedAt) || null
+        });
       }
 
       /* ----- একটি পরীক্ষার র‍্যাংকিং ----- */

@@ -124,6 +124,10 @@ label.f{display:grid;gap:8px;font-size:14px;color:var(--muted);font-weight:500}
 .radio input{width:auto;box-shadow:none}
 .check{display:flex;gap:11px;align-items:center;font-size:15px;margin:16px 0 4px;cursor:pointer}
 .check input{width:18px;height:18px;accent-color:var(--accent);box-shadow:none;padding:0}
+.toggle-row{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:14px 16px;border:1px solid var(--line);border-radius:var(--radius-sm);background:var(--surface2);cursor:pointer}
+.toggle-row b{display:block;font-size:15px;color:var(--text)}
+.toggle-row span{font-size:13px;color:var(--muted);line-height:1.55}
+.toggle-row input{width:24px;height:24px;flex:none;accent-color:var(--accent);box-shadow:none;padding:0;cursor:pointer}
 .stack{display:grid;gap:16px}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
 .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
@@ -429,7 +433,36 @@ const randHex = n => hexOf(crypto.getRandomValues(new Uint8Array(n)).buffer);
 let theme = localStorage.getItem('qb_theme') || 'light';
 let session = null;
 try { session = JSON.parse(localStorage.getItem('qb_session')); } catch (_) {}
-let exams = [], boardRows = [], settings = { siteName:'Quiz Barry', notice:'' };
+const SETTINGS_DEFAULTS = { siteName:'Quiz Barry', notice:'', supportText:'',
+  registrationOpen:true, maintenanceMode:false,
+  maintenanceMessage:'সাইটে রক্ষণাবেক্ষণের কাজ চলছে। একটু পরে আবার চেষ্টা করুন।',
+  leaderboardMinExams:3, defaultCorrectMark:1, defaultWrongMark:0.5,
+  defaultBlankMark:0, defaultCutPct:50 };
+let exams = [], boardRows = [], settings = { ...SETTINGS_DEFAULTS };
+const clampNum = (v, lo, hi, fallback) => {
+  const n = Number(v);
+  return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : fallback;
+};
+/* settings/site থেকে আসা মান যাচাই করে নেওয়া হয় — ভুল মান থাকলেও সাইট ভাঙবে না।
+   এই সেটিংস অ্যাডমিন ড্যাশবোর্ড থেকেই বদলানো যায়, Firestore Rules বদলাতে হয় না। */
+function normalizeSettings(raw) {
+  const s = { ...SETTINGS_DEFAULTS, ...(raw && typeof raw === 'object' ? raw : {}) };
+  s.siteName = String(s.siteName || 'Quiz Barry').slice(0, 40) || 'Quiz Barry';
+  s.notice = String(s.notice || '').slice(0, 300);
+  s.supportText = String(s.supportText || '').slice(0, 200);
+  s.registrationOpen = s.registrationOpen !== false;
+  s.maintenanceMode = s.maintenanceMode === true;
+  s.maintenanceMessage = String(s.maintenanceMessage || SETTINGS_DEFAULTS.maintenanceMessage).slice(0, 300)
+    || SETTINGS_DEFAULTS.maintenanceMessage;
+  s.leaderboardMinExams = Math.round(clampNum(s.leaderboardMinExams, 1, 20, 3));
+  s.defaultCorrectMark = clampNum(s.defaultCorrectMark, 0.1, 10, 1);
+  s.defaultWrongMark = clampNum(s.defaultWrongMark, 0, 5, 0.5);
+  s.defaultBlankMark = clampNum(s.defaultBlankMark, -5, 0, 0);
+  s.defaultCutPct = clampNum(s.defaultCutPct, 0, 100, 50);
+  return s;
+}
+const boardMin = () => settings.leaderboardMinExams || 3;
+const maintenanceNotice = () => `<p class="notice">${icon('alert')}<span><b>রক্ষণাবেক্ষণ চলছে।</b> ${esc(settings.maintenanceMessage)}</span></p>`;
 let loading = true, loadError = '';
 let adminUser = null, adminData = null, adminLoading = false, adminError = '';
 let ed = null, edFor = null, edLoading = false;
@@ -506,7 +539,7 @@ async function loadPublic() {
       .filter(e => !e.trashed)
       .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
     boardRows = boardSnap.exists() ? (boardSnap.data().rows || []) : [];
-    if (setSnap.exists()) settings = { ...settings, ...setSnap.data() };
+    if (setSnap.exists()) settings = normalizeSettings(setSnap.data());
   } catch (err) {
     console.error(err);
     loadError = 'ডেটা লোড করা যাচ্ছে না। ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।';
@@ -536,12 +569,14 @@ function shell(inner, page = '') {
           : `<a class="btn primary sm" href="#/login">লগইন</a>`}
     </nav></div></header>
     ${settings.notice ? `<div class="wrap" style="margin-top:16px"><p class="notice">${icon('info')}<span>${esc(settings.notice)}</span></p></div>` : ''}
+    ${settings.maintenanceMode && !location.hash.startsWith('#/admin') ? `<div class="wrap" style="margin-top:16px">${maintenanceNotice()}</div>` : ''}
     ${!WORKER_URL ? `<div class="wrap" style="margin-top:16px"><p class="notice">${icon('alert')}<span><b>সেটআপ চলছে।</b> পরীক্ষা দেওয়ার সার্ভার (Worker) এখনো যুক্ত হয়নি, তাই এখন পরীক্ষা শুরু করা যাবে না। অ্যাডমিন SETUP-BN.md অনুযায়ী সেটআপ শেষ করলে সব চালু হবে।</span></p></div>` : ''}
     <main class="wrap enter" id="main">${inner}</main>
     <footer class="foot">
       <div class="wrap foot-in">
         <div><a class="brand" href="#/"><span class="mark" aria-hidden="true">QB</span><span>${esc(siteName)}</span></a>
-        <p class="muted" style="margin-top:10px;max-width:340px">সম্পূর্ণ ফ্রি MCQ পরীক্ষা। নিজের প্রস্তুতি যাচাই করুন, কোনো পেমেন্ট ছাড়াই।</p></div>
+        <p class="muted" style="margin-top:10px;max-width:340px">সম্পূর্ণ ফ্রি MCQ পরীক্ষা। নিজের প্রস্তুতি যাচাই করুন, কোনো পেমেন্ট ছাড়াই।</p>
+        ${settings.supportText ? `<p class="muted" style="margin-top:10px;max-width:340px">${esc(settings.supportText)}</p>` : ''}</div>
         <div class="row"><a class="link" href="#/">পরীক্ষা</a><a class="link" href="#/board">লিডারবোর্ড</a><a class="link" href="#/admin">অ্যাডমিন</a></div>
       </div>
       <div class="foot-bottom"><div class="wrap"><span>© ২০২৬ ${esc(siteName)}</span><span>সব পরীক্ষা বিনামূল্যে</span></div></div>
@@ -595,7 +630,7 @@ function vHome() {
   const filtered = live.filter(e =>
     (ui.subj === 'সব' || examSubjects(e).includes(ui.subj)) &&
     (!q || e.title.toLowerCase().includes(q) || (e.desc || '').toLowerCase().includes(q)));
-  const eligible = boardRows.filter(r => r.eligible || r.n >= 3);
+  const eligible = boardRows.filter(r => (r.n || 0) >= boardMin());
   const totalAttempts = boardRows.reduce((s, r) => s + (r.n || 0), 0);
   return shell(`
   <section class="hero" aria-labelledby="hero-title">
@@ -630,7 +665,7 @@ function vHome() {
   ${closed.length ? `<div class="sec"><div><p class="kicker">ফলাফল দেখা যাবে</p><h2>শেষ হওয়া পরীক্ষা</h2></div></div><div class="grid">${closed.map(card).join('')}</div>` : ''}
   <div class="sec"><div><p class="kicker">র‍্যাংকিং</p><h2>শীর্ষ প্রার্থীরা</h2></div><a class="btn ghost sm" href="#/board">পুরো তালিকা ${icon('arrow')}</a></div>
   <div class="panel" style="padding:8px 18px">${eligible.length ? rankTable(eligible.slice(0, 5))
-    : empty('এখনো কেউ তিনটি পরীক্ষা শেষ করেননি। তিনটি পরীক্ষা দিলেই গড়ের তালিকায় নাম উঠবে।')}</div>
+    : empty(`এখনো কেউ ${bn(boardMin())}টি পরীক্ষা শেষ করেননি। ${bn(boardMin())}টি পরীক্ষা দিলেই গড়ের তালিকায় নাম উঠবে।`)}</div>
   `, 'home');
 }
 
@@ -644,7 +679,8 @@ function vDetail(id) {
   const mine = Object.values(resultsCache()).find(r => r.examId === e.id && !r.practice);
   const link = location.href.split('#')[0] + '#/exam/' + e.id;
   let cta = '';
-  if (st === 'live') cta = mine
+  if (settings.maintenanceMode) cta = maintenanceNotice();
+  else if (st === 'live') cta = mine
     ? `<a class="btn block" href="#/result/${mine.attemptId}">আমার ফলাফল দেখুন ${icon('arrow')}</a>
        <a class="btn ghost block" href="#/exam/${e.id}/start">অনুশীলন হিসেবে আবার দিন</a>`
     : `<a class="btn primary block" href="#/exam/${e.id}/start">পরীক্ষা শুরু করুন ${icon('arrow')}</a>`;
@@ -719,7 +755,13 @@ function vAuth() {
         <button role="tab" aria-selected="${!reg}" data-act="authTab" data-v="login">লগইন</button>
         <button role="tab" aria-selected="${reg}" data-act="authTab" data-v="register">নতুন অ্যাকাউন্ট</button>
       </div>
-      ${reg ? `<form data-form="register" class="stack">
+      ${reg && (settings.maintenanceMode || !settings.registrationOpen) ? `<div class="stack">
+        <p class="notice">${icon('alert')}<span>${settings.maintenanceMode
+          ? `<b>রক্ষণাবেক্ষণ চলছে।</b> ${esc(settings.maintenanceMessage)}`
+          : 'নতুন অ্যাকাউন্ট তৈরি আপাতত বন্ধ আছে। আগের অ্যাকাউন্ট থাকলে লগইন করে পরীক্ষা দিতে পারবেন।'}</span></p>
+        <button class="btn primary block" data-act="authTab" data-v="login">লগইন করুন ${icon('arrow')}</button>
+      </div>`
+      : reg ? `<form data-form="register" class="stack">
         <label class="f">আপনার নাম<input name="name" maxlength="60" required autocomplete="name" placeholder="পুরো নাম লিখুন"></label>
         <label class="f">ইউজারনেম<input name="username" id="uname" maxlength="20" autocomplete="off" placeholder="যেমন rahim_2026"></label>
         <p class="hint" id="uhint">না লিখলে নাম থেকে একটি ইউজারনেম সাজিয়ে দেওয়া হবে। ইংরেজি ছোট অক্ষর, সংখ্যা, ডট ও আন্ডারস্কোর চলবে।</p>
@@ -741,6 +783,11 @@ function vAuth() {
 /* ---------- পরীক্ষা শুরু ---------- */
 function vStart(id) {
   if (loading) return loadingHTML();
+  if (settings.maintenanceMode) return shell(`<section class="panel narrow enter" style="margin-top:60px;max-width:520px;margin-left:auto;margin-right:auto">
+    <p class="kicker">পরীক্ষা শুরু করা যাচ্ছে না</p><h2 style="margin-bottom:16px">রক্ষণাবেক্ষণ চলছে</h2>
+    ${maintenanceNotice()}
+    <div class="row" style="margin-top:20px"><a class="btn primary" href="#/">হোমপেজে ফিরুন</a><a class="btn" href="#/board">লিডারবোর্ড দেখুন</a></div>
+  </section>`);
   const e = getExam(id);
   if (!e || state(e) !== 'live') return shell(empty('এই পরীক্ষা এখন খোলা নেই।', '<div style="margin-top:14px"><a class="btn primary" href="#/">সব পরীক্ষা দেখুন</a></div>'));
   const u = me();
@@ -785,6 +832,12 @@ function startTimer(e, d) {
   timer = setInterval(tick, 500);
 }
 function vTake(id) {
+  if (settings.maintenanceMode) return shell(`<section class="panel narrow enter" style="margin-top:60px;max-width:520px;margin-left:auto;margin-right:auto">
+    <p class="kicker">পরীক্ষা আপাতত বন্ধ</p><h2 style="margin-bottom:16px">রক্ষণাবেক্ষণ চলছে</h2>
+    ${maintenanceNotice()}
+    <p class="hint" style="margin-top:14px">আপনার আগের উত্তর এই ফোনেই সংরক্ষিত আছে। রক্ষণাবেক্ষণ শেষ হলে আবার শুরু করে জমা দিতে পারবেন।</p>
+    <div class="row" style="margin-top:20px"><a class="btn primary" href="#/">হোমপেজে ফিরুন</a></div>
+  </section>`);
   const e = getExam(id), u = me();
   if (!e || !u) { setTimeout(() => to('#/exam/' + id), 0); return shell(empty('…')); }
   const d = draftOf(id);
@@ -956,10 +1009,10 @@ function vBoard() {
   const sel = ui.board;
   let body;
   if (sel === 'all') {
-    const ranked = boardRows.filter(r => r.eligible || r.n >= 3);
-    body = ranked.length ? rankTable(ranked) : empty('এখনো কেউ তিনটি পরীক্ষা শেষ করেননি।');
+    const ranked = boardRows.filter(r => (r.n || 0) >= boardMin());
+    body = ranked.length ? rankTable(ranked) : empty(`এখনো কেউ ${bn(boardMin())}টি পরীক্ষা শেষ করেননি।`);
     const waiting = boardRows.length - ranked.length;
-    if (waiting > 0) body += `<p class="muted" style="margin:16px 4px 8px;font-size:14px">আরও ${bn(waiting)} জন প্রার্থী তিনটি পরীক্ষা শেষ করলে তালিকায় আসবেন।</p>`;
+    if (waiting > 0) body += `<p class="muted" style="margin:16px 4px 8px;font-size:14px">আরও ${bn(waiting)} জন প্রার্থী ${bn(boardMin())}টি পরীক্ষা শেষ করলে তালিকায় আসবেন।</p>`;
   } else {
     const rows = ui.boardRowsCache[sel];
     if (rows === undefined) { loadExamBoard(sel); body = empty('লোড হচ্ছে…'); }
@@ -977,7 +1030,7 @@ function vBoard() {
     ${boardExams.map(e => `<button class="chip" aria-pressed="${sel === e.id}" data-act="board" data-v="${e.id}">${esc(e.title)}</button>`).join('')}
   </div>
   <div class="panel enter" style="padding:8px 20px">${body}</div>
-  <p class="hint" style="margin:16px 4px">সামগ্রিক র‍্যাংক হয় গড় শতাংশ দিয়ে (কমপক্ষে তিনটি পরীক্ষা)। পাশের কলামে মোট নম্বর ও পরীক্ষার সংখ্যা থাকে।</p>`, 'board');
+  <p class="hint" style="margin:16px 4px">সামগ্রিক র‍্যাংক হয় গড় শতাংশ দিয়ে (কমপক্ষে ${bn(boardMin())}টি পরীক্ষা)। পাশের কলামে মোট নম্বর ও পরীক্ষার সংখ্যা থাকে।</p>`, 'board');
 }
 async function loadExamBoard(examId) {
   ui.boardRowsCache[examId] = null;
@@ -1046,7 +1099,7 @@ async function loadAdmin() {
       users: uSnap.docs.map(d => ({ id: d.id, ...d.data() })),
       attempts: aSnap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (b.submittedAt || 0) - (a.submittedAt || 0))
     };
-    if (sSnap.exists()) settings = { ...settings, ...sSnap.data() };
+    if (sSnap.exists()) settings = normalizeSettings(sSnap.data());
   } catch (err) {
     console.error(err);
     adminError = 'অ্যাডমিন ডেটা পড়া যাচ্ছে না। সম্ভবত Firestore Rules-এ আপনার UID বসানো হয়নি, অথবা rules প্রকাশ হয়নি। SETUP-BN.md-এর ধাপ ৩ দেখুন।';
@@ -1168,9 +1221,25 @@ function vAdmin() {
       ${st.total / st.limit > 0.8 ? `<p class="notice">${icon('alert')}<span>জায়গা প্রায় শেষের দিকে। পুরোনো পরীক্ষা ট্র্যাশ থেকে চিরতরে মুছে ফেলুন।</span></p>` : ''}
     </section>
     <form data-form="settings" class="panel stack">
-      <p class="kicker" style="margin:0">সেটিংস</p><h3>সাইটের তথ্য</h3>
+      <p class="kicker" style="margin:0">সেটিংস</p><h3>সিস্টেম সেটিংস</h3>
+      <p class="hint" style="margin:0">এখানকার সব নিয়ম ড্যাশবোর্ড থেকেই বদলানো যায়। Firestore Rules আবার প্রকাশ করতে হবে না।</p>
       <label class="f">সাইটের নাম<input name="siteName" maxlength="40" value="${esc(settings.siteName || 'Quiz Barry')}"></label>
       <label class="f">হোমপেজের নোটিশ (ফাঁকা রাখলে দেখাবে না)<textarea name="notice" rows="3" maxlength="300">${esc(settings.notice || '')}</textarea></label>
+      <label class="f">যোগাযোগ / সাপোর্ট লেখা (ফুটারে দেখাবে, ফাঁকা রাখলে দেখাবে না)<input name="supportText" maxlength="200" value="${esc(settings.supportText || '')}" placeholder="যেমন: সাহায্যের জন্য WhatsApp করুন"></label>
+      <label class="toggle-row"><span><b>নতুন নিবন্ধন খোলা</b><span>বন্ধ করলে নতুন প্রার্থী অ্যাকাউন্ট খুলতে পারবে না, পুরোনোরা লগইন করতে পারবে।</span></span>
+        <input type="checkbox" name="registrationOpen" ${settings.registrationOpen ? 'checked' : ''}></label>
+      <label class="toggle-row"><span><b>রক্ষণাবেক্ষণ মোড</b><span>চালু করলে প্রার্থীরা পরীক্ষা শুরু/জমা দিতে পারবে না। অ্যাডমিন ড্যাশবোর্ড খোলা থাকবে।</span></span>
+        <input type="checkbox" name="maintenanceMode" ${settings.maintenanceMode ? 'checked' : ''}></label>
+      <label class="f">রক্ষণাবেক্ষণের বার্তা<textarea name="maintenanceMessage" rows="2" maxlength="300">${esc(settings.maintenanceMessage || '')}</textarea></label>
+      <label class="f">লিডারবোর্ডে উঠতে কমপক্ষে কয়টি পরীক্ষা (১–২০)<input name="leaderboardMinExams" type="number" min="1" max="20" step="1" inputmode="numeric" value="${settings.leaderboardMinExams}"></label>
+      <p class="kicker" style="margin:0">নতুন পরীক্ষার ডিফল্ট নম্বর</p>
+      <div class="grid2">
+        <label class="f">সঠিক উত্তরে +<input name="defaultCorrectMark" type="number" min="0.1" max="10" step="0.25" inputmode="decimal" value="${settings.defaultCorrectMark}"></label>
+        <label class="f">ভুল উত্তরে −<input name="defaultWrongMark" type="number" min="0" max="5" step="0.25" inputmode="decimal" value="${settings.defaultWrongMark}"></label>
+        <label class="f">ফাঁকা প্রশ্নে −<input name="defaultBlankMark" type="number" min="0" max="5" step="0.25" inputmode="decimal" value="${Math.abs(settings.defaultBlankMark)}"></label>
+        <label class="f">পাস নম্বর %<input name="defaultCutPct" type="number" min="0" max="100" step="1" inputmode="numeric" value="${settings.defaultCutPct}"></label>
+      </div>
+      <p class="hint" style="margin:0">এই ডিফল্ট শুধু নতুন পরীক্ষা তৈরির সময় বসবে। আগের পরীক্ষার নম্বর বদলাবে না, প্রতি পরীক্ষায় আলাদাভাবেও বদলানো যাবে।</p>
       <div class="row"><button class="btn primary">সেভ করুন</button></div>
       <p class="hint">আপনার Admin UID: <b>${esc(adminUser.uid)}</b>
         <button type="button" class="btn sm ghost" data-act="copy" data-copy="${esc(adminUser.uid)}">কপি</button></p>
@@ -1180,8 +1249,9 @@ function vAdmin() {
 
 /* ---------- পরীক্ষা সম্পাদনা ---------- */
 function blankExam() {
-  return { id: uid('e'), title:'', desc:'', icon:'book', minutes:0, correctMark:1, wrongMark:0.5,
-    blankMark:0, cutPct:50, declared:10, published:false, trashed:false, scheduledAt:null,
+  return { id: uid('e'), title:'', desc:'', icon:'book', minutes:0,
+    correctMark: settings.defaultCorrectMark, wrongMark: settings.defaultWrongMark,
+    blankMark: settings.defaultBlankMark, cutPct: settings.defaultCutPct, declared:10, published:false, trashed:false, scheduledAt:null,
     expiresAt:null, resultMode:'instant', pinEnabled:false, _pinHash:null, _pinSalt:null,
     createdAt: Date.now(), questions: [] };
 }
@@ -1735,13 +1805,23 @@ document.addEventListener('submit', async ev => {
       }
       render();
     } else if (kind === 'settings') {
-      const data = {
+      const data = normalizeSettings({
         siteName: String(fd.get('siteName') || 'Quiz Barry').trim() || 'Quiz Barry',
         notice: String(fd.get('notice') || '').trim(),
-        updatedAt: Date.now()
-      };
-      await setDoc(doc(db, 'settings', 'site'), data);
-      settings = { ...settings, ...data };
+        supportText: String(fd.get('supportText') || '').trim(),
+        registrationOpen: fd.get('registrationOpen') === 'on',
+        maintenanceMode: fd.get('maintenanceMode') === 'on',
+        maintenanceMessage: String(fd.get('maintenanceMessage') || '').trim(),
+        leaderboardMinExams: fd.get('leaderboardMinExams'),
+        defaultCorrectMark: fd.get('defaultCorrectMark'),
+        defaultWrongMark: fd.get('defaultWrongMark'),
+        defaultBlankMark: -Math.abs(clampNum(fd.get('defaultBlankMark'), 0, 5, 0)),
+        defaultCutPct: fd.get('defaultCutPct')
+      });
+      /* merge:true — ভবিষ্যতে নতুন সেটিংস যোগ হলেও পুরোনো field মুছে যাবে না,
+         আর এসব বদলাতে Firestore Rules ছোঁয়ার দরকার নেই। */
+      await setDoc(doc(db, 'settings', 'site'), { ...data, updatedAt: Date.now() }, { merge: true });
+      settings = data;
       toast('সেটিংস সেভ হয়েছে', 'check');
       render();
     }
